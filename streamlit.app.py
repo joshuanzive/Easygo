@@ -240,22 +240,27 @@ def verify_password(password: str, stored_hash: str) -> bool:
 
 def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
     msg = f"Elimugo Portal: Your password reset code is {otp_code}. Valid for 10 minutes."
-    at_key = st.secrets.get("AT_API_KEY") or os.environ.get("AT_API_KEY")
-    at_user = st.secrets.get("AT_USERNAME") or os.environ.get("AT_USERNAME") or "Cbcschoolportal"
-    sender_id = st.secrets.get("AT_SENDER_ID") or os.environ.get("AT_SENDER_ID") or "GEONCILE"
+
+    at_sec = st.secrets.get("africastalking", {})
+    at_key = at_sec.get("api_key") or st.secrets.get("AT_API_KEY") or os.environ.get("AT_API_KEY")
+    at_user = at_sec.get("username") or st.secrets.get("AT_USERNAME") or os.environ.get("AT_USERNAME") or "Cbcschoolportal"
+    sender_id = (at_sec.get("sender_id") or st.secrets.get("AT_SENDER_ID") or os.environ.get("AT_SENDER_ID") or "").strip()
 
     if not at_key:
-        return False, "SMS gateway credentials (AT_API_KEY) not configured in Secrets."
+        return False, "Africa's Talking api_key not found in Secrets."
 
     try:
-        url = (
-            "https://africastalking.com"
-            if at_user == "sandbox"
-            else "https://africastalking.com"
-        )
-        payload = {"username": at_user, "to": f"+{phone_254}", "message": msg}
+        host = "africastalking.com" if at_user == "sandbox" else "africastalking.com"
+        url = f"https://{host}/version1/messaging"
+
+        payload = {
+            "username": at_user,
+            "to": f"+{phone_254}",
+            "message": msg,
+        }
         if sender_id and at_user != "sandbox":
             payload["from"] = sender_id
+
         resp = requests.post(
             url,
             data=payload,
@@ -263,8 +268,13 @@ def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
             timeout=10,
         )
         if resp.status_code in (200, 201):
-            return True, "OTP sent via Africa's Talking SMS."
-        return False, f"Africa's Talking error ({resp.status_code}): {resp.text}"
+            data = resp.json()
+            recipients = data.get("SMSMessageData", {}).get("Recipients", [])
+            if recipients and recipients[0].get("statusCode") in (100, 101, 102):
+                return True, "OTP sent via Africa's Talking SMS."
+            status_msg = recipients[0].get("status") if recipients else data.get("SMSMessageData", {}).get("Message", "Unknown")
+            return False, f"Africa's Talking rejected SMS: {status_msg}"
+        return False, f"Africa's Talking HTTP {resp.status_code}: {resp.text}"
     except Exception as e:
         return False, f"SMS request failed: {e}"
 
@@ -942,15 +952,24 @@ def require_teacher_login() -> dict | None:
 
     with tab_sa:
         with st.form("superadmin_login_form"):
-            sa_user = st.text_input("Username", placeholder="superadmin")
+            sa_id = st.text_input("Admin Phone or Username", placeholder="0704470022 or superadmin")
             sa_pass = st.text_input("Superadmin Password", type="password")
             if st.form_submit_button("Sign In as Superadmin", type="primary"):
-                expected_pw = st.secrets.get("SUPERADMIN_PASSWORD") or os.environ.get("SUPERADMIN_PASSWORD") or "Super@123"
-                if sa_user.strip().lower() == "superadmin" and sa_pass == expected_pw:
+                expected_pw = (
+                    st.secrets.get("SUPERADMIN_PASSWORD")
+                    or os.environ.get("SUPERADMIN_PASSWORD")
+                    or "Super@123"
+                )
+                admin_phone = normalize_ke_phone(st.secrets.get("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
+                valid_id = (
+                    sa_id.strip().lower() == "superadmin"
+                    or normalize_ke_phone(sa_id) == admin_phone
+                )
+                if valid_id and sa_pass == expected_pw:
                     st.session_state["is_superadmin"] = True
                     st.rerun()
                 else:
-                    st.error("Invalid Superadmin credentials.")
+                    st.error("Invalid Superadmin phone/username or password.")
 
     return None
 
