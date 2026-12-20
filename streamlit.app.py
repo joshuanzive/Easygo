@@ -22,13 +22,20 @@ from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
 
-from sms_service import (
-    ensure_sms_tables,
-    normalize_kenyan_phone,
-    send_africastalking_sms,
-    request_password_reset_otp,
-    verify_otp_and_reset_password,
-)
+try:
+    from sms_service import (
+        ensure_sms_tables,
+        normalize_kenyan_phone,
+        send_africastalking_sms,
+        request_password_reset_otp,
+        verify_otp_and_reset_password,
+    )
+except ModuleNotFoundError:
+    def ensure_sms_tables(conn): pass
+    def normalize_kenyan_phone(p): return (p or "").strip()
+    def send_africastalking_sms(p, m): return False, "sms_service.py not found in repository."
+    def request_password_reset_otp(conn, u): return False, "sms_service.py not found in repository."
+    def verify_otp_and_reset_password(conn, u, o, n, h): return False, "sms_service.py not found in repository."
 
 # ==============================================================================
 # 1. PAGE CONFIG & SECRET / DATABASE CONNECTION HELPERS
