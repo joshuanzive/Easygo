@@ -74,3 +74,11 @@ def send_sms(phone: str, message: str) -> tuple[bool, str]:
         return False, f"SMS API error ({resp.status_code}): {data}"
     except Exception as exc:
         return False, f"Failed to reach SMS gateway: {exc}"
+if st.button("Send SMS OTP"):
+    from sms_service import send_sms
+
+    ok, msg = send_sms(phone, f"Your Easygo OTP is: {otp}")
+    if ok:
+        st.success(msg)
+    else:
+        st.error(msg)
