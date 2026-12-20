@@ -32,7 +32,7 @@ def normalize_kenyan_phone(phone: str) -> str:
 
 
 def ensure_sms_tables(conn) -> None:
-    """Create OTP and SMS log tables in PostgreSQL if missing."""
+    """Create OTP table in PostgreSQL if it does not exist."""
     if conn is None:
         return
     try:
@@ -58,7 +58,7 @@ def ensure_sms_tables(conn) -> None:
 
 
 def send_africastalking_sms(phone: str, message: str) -> tuple[bool, str]:
-    """Send an SMS via Africa's Talking REST API. Returns (ok, status_message)."""
+    """Send an SMS via Africa's Talking API. Returns (ok, status_message)."""
     recipient = normalize_kenyan_phone(phone)
     if not recipient:
         return False, "Invalid Kenyan phone number. Use 07XXXXXXXX or +2547XXXXXXXX."
@@ -68,14 +68,10 @@ def send_africastalking_sms(phone: str, message: str) -> tuple[bool, str]:
     sender_id = _get_secret("AT_SENDER_ID")
 
     if not username or not api_key:
-        return False, "SMS credentials missing (set AT_USERNAME and AT_API_KEY in Railway)."
+        return False, "SMS credentials missing (set AT_USERNAME and AT_API_KEY)."
 
-    host = (
-        "africastalking.com"
-        if username.lower() == "sandbox"
-        else "africastalking.com"
-    )
-    url = "https://" + host + "/version1/messaging"
+    subdomain = "api.sandbox" if username.lower() == "sandbox" else "api"
+    url = f"https://{subdomain}about:sanitized"
 
     headers = {
         "apiKey": api_key,
@@ -104,7 +100,6 @@ def send_africastalking_sms(phone: str, message: str) -> tuple[bool, str]:
         return False, f"Failed to reach SMS gateway: {exc}"
 
 
-# Alias in case any code calls send_sms directly
 send_sms = send_africastalking_sms
 
 
@@ -113,7 +108,7 @@ def _hash_otp(otp: str) -> str:
 
 
 def request_password_reset_otp(conn, phone: str, app_name: str = "Easygo") -> tuple[bool, str]:
-    """Generate a 6-digit OTP, store it in PostgreSQL, and send it via SMS."""
+    """Generate a 6-digit OTP, save it in PostgreSQL, and send it via SMS."""
     recipient = normalize_kenyan_phone(phone)
     if not recipient:
         return False, "Enter a valid Kenyan phone number (e.g. 07XXXXXXXX)."
