@@ -159,7 +159,7 @@ def init_all_tables():
                     term TEXT NOT NULL,
                     year INT NOT NULL,
                     week INT NOT NULL,
-                    lesson INT NOT NULL,
+                    lesson TEXT NOT NULL,
                     strand TEXT NOT NULL,
                     sub_strand TEXT NOT NULL,
                     learning_outcomes TEXT NOT NULL,
@@ -185,6 +185,7 @@ def init_all_tables():
             cur.execute("ALTER TABLE cbe_schemes ADD COLUMN IF NOT EXISTS coursebook_3 TEXT DEFAULT '';")
             cur.execute("ALTER TABLE cbe_schemes ADD COLUMN IF NOT EXISTS is_covered BOOLEAN DEFAULT FALSE;")
             cur.execute("ALTER TABLE cbe_schemes ADD COLUMN IF NOT EXISTS carried_from_term TEXT DEFAULT '';")
+            cur.execute("ALTER TABLE cbe_schemes ALTER COLUMN lesson TYPE TEXT USING lesson::TEXT;")
 
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS cbe_curriculum_bank (
@@ -250,7 +251,7 @@ def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
         return False, "Africa's Talking api_key not found in Secrets."
 
     try:
-        host = "africastalking.com" if at_user == "sandbox" else "africastalking.com"
+        host = "africastalking.com"
         url = f"https://{host}/version1/messaging"
 
         payload = {
@@ -318,8 +319,6 @@ def get_teacher_balance(teacher_id: int) -> float:
             return float(row["wallet_balance_kes"] or 0.0) if row else 0.0
     finally:
         conn.close()
-
-
 # ==============================================================================
 # 3. SCHEME OF WORK PDF & WORD BUILDERS (CUSTOM HEADERS, 3 BOOKS, CC/VALUES/PCIs)
 # ==============================================================================
@@ -386,7 +385,7 @@ def build_scheme_pdf(rows: list, meta: dict) -> bytes:
             "Key Inquiry Qs", "Teaching / Learning Activities", "T/L Aids",
             "Coursebooks (1-3)", "Assessment", "Remarks"
         ]
-        col_widths = (9, 9, 23, 25, 43, 28, 43, 24, 33, 22, 18)
+        col_widths = (9, 11, 23, 25, 42, 28, 42, 24, 33, 22, 18)
         aligns = ("C", "C", "L", "L", "L", "L", "L", "L", "L", "L", "L")
     elif show_cc:
         headers = [
@@ -394,7 +393,7 @@ def build_scheme_pdf(rows: list, meta: dict) -> bytes:
             "Key Inquiry Qs", "Learning Experiences", "Competencies, Values & PCIs",
             "Resources", "Coursebooks (1-3)", "Assessment", "Refl."
         ]
-        col_widths = (8, 8, 21, 22, 38, 24, 37, 34, 21, 28, 20, 16)
+        col_widths = (8, 10, 21, 22, 37, 24, 36, 34, 21, 28, 20, 16)
         aligns = ("C", "C", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L")
     else:
         headers = [
@@ -402,7 +401,7 @@ def build_scheme_pdf(rows: list, meta: dict) -> bytes:
             "Key Inquiry Qs", "Learning Experiences", "Resources",
             "Coursebooks (1-3)", "Assessment", "Refl."
         ]
-        col_widths = (9, 9, 23, 25, 43, 28, 43, 24, 33, 22, 18)
+        col_widths = (9, 11, 23, 25, 42, 28, 42, 24, 33, 22, 18)
         aligns = ("C", "C", "L", "L", "L", "L", "L", "L", "L", "L", "L")
 
     pdf.set_font("Helvetica", size=7.0)
@@ -529,6 +528,8 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
+
+
 # ==============================================================================
 # 4. SIDEBAR: MY PROFILE, CHANGE PASSWORD, ABSA 303030 TOP-UP & WALLET HISTORY
 # ==============================================================================
@@ -972,16 +973,39 @@ def require_teacher_login() -> dict | None:
                     st.error("Invalid Superadmin phone/username or password.")
 
     return None
+# ==============================================================================
+# 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER (WITH DOUBLE LESSONS)
+# ==============================================================================
+def build_week_lesson_slots(
+    lessons_per_week: int,
+    double_pairs: list[tuple[int, int]],
+    skip_first: bool = False,
+) -> list[str]:
+    """Builds ordered lesson labels for a week, merging selected double-lesson pairs like (1, 2) -> '1 - 2'."""
+    lpw = int(lessons_per_week)
+    pair_starts = {a: b for a, b in double_pairs if b <= lpw}
+    paired_seconds = {b for _, b in double_pairs if b <= lpw}
+
+    slots = []
+    lsn = 2 if (skip_first and lpw > 1) else 1
+    while lsn <= lpw:
+        if lsn in pair_starts:
+            slots.append(f"{lsn} - {pair_starts[lsn]}")
+            lsn += 2
+        elif lsn in paired_seconds:
+            lsn += 1
+        else:
+            slots.append(str(lsn))
+            lsn += 1
+    return slots or ["1"]
 
 
-# ==============================================================================
-# 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER & UNCOVERED CONTENT ROLLOVER
-# ==============================================================================
 def spread_topics_across_term(
     selected_items: list[dict],
     start_week: int,
     end_week: int,
     lessons_per_week: int,
+    double_pairs: list[tuple[int, int]] | None = None,
     include_opener: bool = False,
     midterm_week: int | None = None,
     exams_week: int | None = None,
@@ -991,6 +1015,7 @@ def spread_topics_across_term(
     if not selected_items:
         return []
 
+    double_pairs = double_pairs or []
     blocked_weeks = {
         w for w in (midterm_week, exams_week, closing_week)
         if w is not None
@@ -1005,12 +1030,13 @@ def spread_topics_across_term(
 
     slots = []
     for wk in teaching_weeks:
-        first_lsn = 2 if (include_opener and wk == int(start_week) and int(lessons_per_week) > 1) else 1
-        for lsn in range(first_lsn, int(lessons_per_week) + 1):
-            slots.append((wk, lsn))
+        skip_first = bool(include_opener and wk == int(start_week) and int(lessons_per_week) > 1)
+        wk_slots = build_week_lesson_slots(int(lessons_per_week), double_pairs, skip_first=skip_first)
+        for lsn_lbl in wk_slots:
+            slots.append((wk, lsn_lbl))
 
     if not slots:
-        slots = [(teaching_weeks[0], 1)]
+        slots = [(teaching_weeks[0], "1")]
 
     total_slots = len(slots)
     n_items = len(selected_items)
@@ -1018,10 +1044,10 @@ def spread_topics_across_term(
 
     if n_items >= total_slots:
         for idx, item in enumerate(selected_items):
-            wk, lsn = slots[min(idx, total_slots - 1)]
+            wk, lsn_lbl = slots[min(idx, total_slots - 1)]
             entry = dict(item)
             entry["week"] = wk
-            entry["lesson"] = lsn
+            entry["lesson"] = lsn_lbl
             distributed.append(entry)
     else:
         base_span = total_slots // n_items
@@ -1031,11 +1057,11 @@ def spread_topics_across_term(
         for i, item in enumerate(selected_items):
             span = base_span + (1 if i < remainder else 0)
             for part in range(span):
-                wk, lsn = slots[slot_cursor]
+                wk, lsn_lbl = slots[slot_cursor]
                 slot_cursor += 1
                 entry = dict(item)
                 entry["week"] = wk
-                entry["lesson"] = lsn
+                entry["lesson"] = lsn_lbl
                 if span > 1:
                     entry["sub_strand"] = f"{item['sub_strand']} (Lesson {part + 1} of {span})"
                 distributed.append(entry)
@@ -1043,7 +1069,7 @@ def spread_topics_across_term(
     if include_opener:
         distributed.append({
             "week": int(start_week),
-            "lesson": 1,
+            "lesson": "1",
             "strand": "REPORTING & OPENER ASSESSMENT" if is_844 else "REPORTING & DIAGNOSTIC ASSESSMENT",
             "sub_strand": "School Opening, Book Issue & Opener Revision",
             "learning_outcomes": "By the end of the lesson, the learner should be able to:\na) settle into class and receive learning materials,\nb) review previous term concepts through a diagnostic opener assessment.",
@@ -1058,7 +1084,7 @@ def spread_topics_across_term(
     if midterm_week is not None:
         distributed.append({
             "week": int(midterm_week),
-            "lesson": 1,
+            "lesson": "1",
             "strand": "MID-TERM ASSESSMENT & BREAK",
             "sub_strand": "Mid-Term Continuous Assessment Test (CAT) & Half-Term Break",
             "learning_outcomes": "By the end of the week, the learner should be able to:\na) demonstrate mastery of concepts covered in the first half of the term,\nb) proceed for scheduled mid-term break.",
@@ -1073,7 +1099,7 @@ def spread_topics_across_term(
     if exams_week is not None:
         distributed.append({
             "week": int(exams_week),
-            "lesson": 1,
+            "lesson": "1",
             "strand": "END-OF-TERM EXAMINATIONS",
             "sub_strand": "Summative Assessment / End-Term Examinations",
             "learning_outcomes": "By the end of the week, the learner should be able to:\na) complete termly summative written and practical assessments under exam conditions.",
@@ -1088,7 +1114,7 @@ def spread_topics_across_term(
     if closing_week is not None:
         distributed.append({
             "week": int(closing_week),
-            "lesson": 1,
+            "lesson": "1",
             "strand": "MARKING, REPORT CARDS & CLOSING",
             "sub_strand": "Exam Revision, Script Return, Report Issuance & Closing",
             "learning_outcomes": "By the end of the week, the learner should be able to:\na) review marked scripts and correct misconceptions,\nb) receive termly progress reports and holiday tasks.",
@@ -1100,158 +1126,14 @@ def spread_topics_across_term(
             "assessment_methods": "Script review, termly progress report",
         })
 
-    distributed.sort(key=lambda r: (int(r["week"]), int(r["lesson"])))
+    def _lesson_sort_key(r: dict):
+        first_num = int(str(r["lesson"]).split("-")[0].strip())
+        return (int(r["week"]), first_num)
+
+    distributed.sort(key=_lesson_sort_key)
     return distributed
 
 
-def render_uncovered_rollover_section(
-    teacher: dict,
-    curriculum: str,
-    target_grade: str,
-    target_area: str,
-    target_term: str,
-    target_year: int,
-):
-    conn = get_db_conn()
-    try:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT * FROM cbe_schemes
-                WHERE teacher_id = %s
-                  AND COALESCE(curriculum, 'CBC / CBE') = %s
-                  AND grade = %s
-                  AND learning_area ILIKE %s
-                  AND COALESCE(is_covered, FALSE) = FALSE
-                  AND NOT (term = %s AND year = %s)
-                ORDER BY year DESC, term DESC, week ASC, lesson ASC;
-                """,
-                (
-                    teacher["id"],
-                    curriculum,
-                    target_grade.strip(),
-                    target_area.strip(),
-                    target_term,
-                    int(target_year),
-                ),
-            )
-            uncovered_rows = [dict(r) for r in cur.fetchall()]
-    finally:
-        conn.close()
-
-    if not uncovered_rows:
-        return
-
-    with st.expander(
-        f"Carry Forward Uncovered Content ({len(uncovered_rows)} previous lesson(s) not covered)",
-        expanded=False,
-    ):
-        st.caption(
-            f"Select uncovered lessons from previous terms to roll into "
-            f"**{target_grade} — {target_area} ({target_term} {target_year})**."
-        )
-
-        option_map = {}
-        for r in uncovered_rows:
-            label = (
-                f"[{r['term']} {r['year']} - Wk {r['week']} Lsn {r['lesson']}] "
-                f"{r['strand']} -> {r['sub_strand']}"
-            )
-            option_map[label] = r
-
-        ro_key = f"ro_sel_{curriculum}_{target_grade}_{target_area}_{target_term}_{target_year}".replace(" ", "_")
-        if ro_key not in st.session_state:
-            st.session_state[ro_key] = list(option_map.keys())
-
-        selected_labels = st.multiselect(
-            "Select Uncovered Lessons to Carry Forward",
-            options=list(option_map.keys()),
-            key=ro_key,
-        )
-
-        c1, c2, c3 = st.columns([1, 1, 2])
-        start_week = c1.number_input("Start at Week", min_value=1, max_value=14, value=1, key="ro_start_wk")
-        lessons_per_wk = c2.number_input("Lessons per Week", min_value=1, max_value=10, value=4, key="ro_lpw")
-        mark_old_rolled = c3.checkbox(
-            "Mark original entries as rolled over (hide from uncovered list)",
-            value=True,
-            key="ro_mark_old",
-        )
-
-        if st.button("Carry Forward Selected Lessons into Current Term", type="primary", key="btn_do_rollover"):
-            if not selected_labels:
-                st.warning("Select at least one uncovered lesson.")
-                return
-
-            cur_wk = int(start_week)
-            cur_lsn = 1
-            new_records = []
-            old_ids = []
-
-            for lbl in selected_labels:
-                src = option_map[lbl]
-                old_ids.append(src["id"])
-                origin_tag = f"Carried from {src['term']} {src['year']} (Wk {src['week']} Lsn {src['lesson']})"
-                refl_note = f"{src.get('reflection', '')} [{origin_tag}]".strip()
-
-                new_records.append((
-                    teacher.get("school_id", 1),
-                    teacher["id"],
-                    curriculum,
-                    teacher["full_name"],
-                    target_grade.strip(),
-                    target_area.strip(),
-                    target_term,
-                    int(target_year),
-                    cur_wk,
-                    cur_lsn,
-                    src["strand"],
-                    src["sub_strand"],
-                    src["learning_outcomes"],
-                    src.get("key_inquiry_q", ""),
-                    src.get("learning_experiences", ""),
-                    src.get("core_comp_values_pcis", ""),
-                    src.get("learning_resources", ""),
-                    src.get("coursebook_1", ""),
-                    src.get("coursebook_2", ""),
-                    src.get("coursebook_3", ""),
-                    src.get("assessment_methods", ""),
-                    refl_note,
-                    origin_tag,
-                ))
-
-                cur_lsn += 1
-                if cur_lsn > int(lessons_per_wk):
-                    cur_lsn = 1
-                    cur_wk += 1
-
-            conn = get_db_conn()
-            try:
-                with conn.cursor() as cur:
-                    execute_values(
-                        cur,
-                        """
-                        INSERT INTO cbe_schemes (
-                            school_id, teacher_id, curriculum, facilitator_name, grade, learning_area,
-                            term, year, week, lesson, strand, sub_strand, learning_outcomes,
-                            key_inquiry_q, learning_experiences, core_comp_values_pcis, learning_resources,
-                            coursebook_1, coursebook_2, coursebook_3,
-                            assessment_methods, reflection, carried_from_term
-                        ) VALUES %s;
-                        """,
-                        new_records,
-                    )
-                    if mark_old_rolled and old_ids:
-                        cur.execute(
-                            "UPDATE cbe_schemes SET is_covered = TRUE WHERE id = ANY(%s);",
-                            (old_ids,),
-                        )
-                conn.commit()
-                st.session_state.pop(ro_key, None)
-                st.success(f"Rolled over {len(new_records)} uncovered lesson(s) into {target_term} {target_year}!")
-                st.rerun()
-            finally:
-                conn.close()
 # ==============================================================================
 # 7. INLINE SCHEME CUSTOMIZER, ADMIN RECONCILIATION & SUPERADMIN DASHBOARD
 # ==============================================================================
@@ -1295,7 +1177,7 @@ def render_scheme_customizer(
             row_dict = {
                 "id": r["id"],
                 "Week": int(r["week"]),
-                "Lesson": int(r["lesson"]),
+                "Lesson": str(r["lesson"]),
                 "Topic / Strand": r["strand"],
                 "Sub-Topic / Sub-Strand": r["sub_strand"],
                 "Objectives / Outcomes": r["learning_outcomes"],
@@ -1324,7 +1206,7 @@ def render_scheme_customizer(
             column_config={
                 "id": None,
                 "Week": st.column_config.NumberColumn(min_value=1, max_value=14, step=1, width="small"),
-                "Lesson": st.column_config.NumberColumn(min_value=1, max_value=12, step=1, width="small"),
+                "Lesson": st.column_config.TextColumn(width="small"),
             },
             key=f"editor_sw_{teacher['id']}_{len(scheme_rows)}_{is_844}",
         )
@@ -1356,7 +1238,7 @@ def render_scheme_customizer(
                             """,
                             (
                                 int(row["Week"]),
-                                int(row["Lesson"]),
+                                str(row["Lesson"]).strip(),
                                 str(row["Topic / Strand"]).strip(),
                                 str(row["Sub-Topic / Sub-Strand"]).strip(),
                                 str(row["Objectives / Outcomes"]).strip(),
@@ -1643,10 +1525,8 @@ def render_superadmin_dashboard():
                 conn.close()
             st.success("All syllabus topics and sub-topics updated across all grades!")
             st.rerun()
-
-
 # ==============================================================================
-# 8. MAIN SCHEMES OF WORK WORKSPACE (4-STEP DROPDOWN + TERM SPREADER)
+# 8. MAIN SCHEMES OF WORK WORKSPACE (STRAND/SUB-STRAND + LESSONS/WEEK + DOUBLES)
 # ==============================================================================
 def render_schemes_workspace(teacher: dict):
     st.title("Schemes of Work Generator (CBC/CBE & 8-4-4)")
@@ -1697,17 +1577,7 @@ def render_schemes_workspace(teacher: dict):
     s_term = c3.selectbox("Term", ["Term 1", "Term 2", "Term 3"], key="sw_term")
     s_year = c4.number_input("Year", min_value=2024, max_value=2035, value=datetime.now().year, key="sw_year")
 
-    # 3. Carry Forward Uncovered Content from Previous Terms
-    render_uncovered_rollover_section(
-        teacher=teacher,
-        curriculum=selected_curr,
-        target_grade=s_grade,
-        target_area=s_area,
-        target_term=s_term,
-        target_year=int(s_year),
-    )
-
-    # 4. Fetch Pre-Populated Topics & Sub-Topics (Auto-seed if missing)
+    # 3. Fetch Pre-Populated Strands & Sub-Strands (Auto-seed if missing)
     conn = get_db_conn()
     try:
         with conn.cursor() as cur:
@@ -1743,9 +1613,9 @@ def render_schemes_workspace(teacher: dict):
     term_cb2 = matching_rows[0].get("coursebook_2", "") if matching_rows else ""
     term_cb3 = matching_rows[0].get("coursebook_3", "") if matching_rows else ""
 
-    # 5. Multi-Topic Selector & Teacher-Controlled Term Spreader
+    # 4. Strand & Sub-Strand Selector + Lessons per Week + Double Lessons
     with st.container(border=True):
-        st.markdown(f"### Select {lbl_strand}s & Spread Across {s_term} ({s_grade} — {s_area})")
+        st.markdown(f"### Select {lbl_strand}s, {lbl_sub}s & Weekly Lessons ({s_grade} — {s_area})")
 
         if not matching_rows:
             st.warning(f"No syllabus items found for **{s_grade} — {s_area}**.")
@@ -1760,7 +1630,7 @@ def render_schemes_workspace(teacher: dict):
 
             st_hdr1, st_hdr2, st_hdr3 = st.columns([6, 1.2, 1.2])
             st_hdr1.markdown(f"**3. Choose {lbl_strand}(s) to Teach in {s_term}**")
-            if st_hdr2.button("All Topics", key=f"all_st_{scope_key}", use_container_width=True):
+            if st_hdr2.button(f"All {lbl_strand}s", key=f"all_st_{scope_key}", use_container_width=True):
                 st.session_state[strands_key] = list(all_strands)
                 st.session_state.pop(subs_key, None)
                 st.rerun()
@@ -1788,8 +1658,8 @@ def render_schemes_workspace(teacher: dict):
                 ]
 
             sub_hdr1, sub_hdr2, sub_hdr3 = st.columns([6, 1.2, 1.2])
-            sub_hdr1.markdown(f"**4. Confirm {lbl_sub}(s) ({len(sub_labels)} available)**")
-            if sub_hdr2.button("All Sub-Topics", key=f"all_sub_{scope_key}", use_container_width=True):
+            sub_hdr1.markdown(f"**4. Select {lbl_sub}(s) Within Chosen {lbl_strand}(s) ({len(sub_labels)} available)**")
+            if sub_hdr2.button(f"All {lbl_sub}s", key=f"all_sub_{scope_key}", use_container_width=True):
                 st.session_state[subs_key] = list(sub_labels)
                 st.rerun()
             if sub_hdr3.button("Clear", key=f"clr_sub_{scope_key}", use_container_width=True):
@@ -1797,7 +1667,7 @@ def render_schemes_workspace(teacher: dict):
                 st.rerun()
 
             chosen_sub_labels = st.multiselect(
-                f"Confirm {lbl_sub}(s)",
+                f"Select {lbl_sub}(s)",
                 options=sub_labels,
                 key=subs_key,
                 label_visibility="collapsed",
@@ -1810,11 +1680,34 @@ def render_schemes_workspace(teacher: dict):
                 term_cb3 = chosen_items[0].get("coursebook_3", "")
 
             st.divider()
-            st.markdown("**Term Pacing & Calendar Setup (Decide Your Own Schedule)**")
+            st.markdown("**5. Choose Number of Lessons per Week, Double Lessons & Term Weeks**")
             p1, p2, p3 = st.columns(3)
-            start_wk = p1.number_input("Start Teaching Week", min_value=1, max_value=14, value=1, key="sp_start_wk")
-            end_wk = p2.number_input("End Teaching Week", min_value=1, max_value=14, value=11, key="sp_end_wk")
-            lpw = p3.number_input("Lessons per Week", min_value=1, max_value=10, value=4, key="sp_lpw")
+            lpw = p1.selectbox(
+                "Number of Lessons per Week",
+                options=list(range(1, 13)),
+                index=3,
+                key="sp_lpw",
+            )
+            start_wk = p2.number_input("Start Teaching Week", min_value=1, max_value=14, value=1, key="sp_start_wk")
+            end_wk = p3.number_input("End Teaching Week", min_value=1, max_value=14, value=11, key="sp_end_wk")
+
+            # Double Lesson selector (e.g., Lesson 1 & 2, Lesson 3 & 4)
+            possible_pairs = [(i, i + 1) for i in range(1, int(lpw))]
+            pair_labels = {f"Lessons {a} & {b} (Double)": (a, b) for a, b in possible_pairs}
+            selected_double_labels = st.multiselect(
+                "Double Lessons per Week (Optional — e.g. for Practicals / Lab Sessions)",
+                options=list(pair_labels.keys()),
+                default=[],
+                key=f"sp_doubles_{int(lpw)}",
+            )
+
+            chosen_double_pairs = []
+            used_slots = set()
+            for lbl in selected_double_labels:
+                a, b = pair_labels[lbl]
+                if a not in used_slots and b not in used_slots:
+                    chosen_double_pairs.append((a, b))
+                    used_slots.update({a, b})
 
             m1, m2, m3, m4 = st.columns(4)
             inc_opener = m1.checkbox("Week 1 Opener Exam", value=True, key="sp_inc_opener")
@@ -1844,7 +1737,7 @@ def render_schemes_workspace(teacher: dict):
             )
 
             if st.button(
-                f"Generate Scheme ({len(chosen_items)} Chosen {lbl_sub}(s) Spread Across {s_term})",
+                f"Generate Scheme ({len(chosen_items)} {lbl_sub}(s) | {lpw} Lessons/Wk)",
                 type="primary",
                 use_container_width=True,
                 key="btn_spread_term",
@@ -1859,6 +1752,7 @@ def render_schemes_workspace(teacher: dict):
                         start_week=int(start_wk),
                         end_week=int(end_wk),
                         lessons_per_week=int(lpw),
+                        double_pairs=chosen_double_pairs,
                         include_opener=inc_opener,
                         midterm_week=None if mid_choice == "None" else int(mid_choice),
                         exams_week=None if exam_choice == "None" else int(exam_choice),
@@ -1877,7 +1771,7 @@ def render_schemes_workspace(teacher: dict):
                             s_term,
                             int(s_year),
                             int(r["week"]),
-                            int(r["lesson"]),
+                            str(r["lesson"]),
                             r["strand"],
                             r["sub_strand"],
                             r["learning_outcomes"],
@@ -1933,13 +1827,13 @@ def render_schemes_workspace(teacher: dict):
                             )
                         conn.commit()
                         st.success(
-                            f"Generated {len(records)} scheme lessons across {s_term} {s_year}!"
+                            f"Generated {len(records)} scheme rows across {s_term} {s_year}!"
                         )
                         st.rerun()
                     finally:
                         conn.close()
 
-    # 6. Saved Scheme Entries, Coverage Metrics & Customizer
+    # 5. Saved Scheme Entries & Inline Customizer
     st.divider()
     conn = get_db_conn()
     try:
@@ -1953,7 +1847,7 @@ def render_schemes_workspace(teacher: dict):
                   AND learning_area ILIKE %s
                   AND term = %s
                   AND year = %s
-                ORDER BY week ASC, lesson ASC;
+                ORDER BY week ASC, SPLIT_PART(lesson::TEXT, ' ', 1)::INT ASC;
                 """,
                 (teacher["id"], selected_curr, s_grade.strip(), s_area.strip(), s_term, int(s_year)),
             )
@@ -1962,31 +1856,16 @@ def render_schemes_workspace(teacher: dict):
         conn.close()
 
     if not scheme_rows:
-        st.info("No scheme generated yet for this Class, Subject, and Term. Pick your topics above and click Generate Scheme.")
+        st.info("No scheme generated yet for this Class, Subject, and Term. Pick your Strands & Sub-Strands above and click Generate Scheme.")
         render_admin_absa_reconciliation(teacher)
         return
 
-    st.subheader(f"Generated {selected_curr} Scheme: {s_grade} — {s_area} ({s_term} {s_year}) [{len(scheme_rows)} Lessons]")
+    st.subheader(f"Generated {selected_curr} Scheme: {s_grade} — {s_area} ({s_term} {s_year}) [{len(scheme_rows)} Entries]")
     for row in scheme_rows:
-        c_txt, c_cov, c_del = st.columns([6, 2, 1])
-        carried_note = f" *({row['carried_from_term']})*" if row.get("carried_from_term") else ""
+        c_txt, c_del = st.columns([7, 1])
         c_txt.write(
-            f"**Wk {row['week']} Lsn {row['lesson']}** | {row['strand']} -> *{row['sub_strand']}*{carried_note}"
+            f"**Wk {row['week']} Lsn {row['lesson']}** | {row['strand']} -> *{row['sub_strand']}*"
         )
-
-        btn_cov_lbl = "Covered (Undo)" if row.get("is_covered") else "Mark Covered"
-        if c_cov.button(btn_cov_lbl, key=f"cov_sw_{row['id']}"):
-            conn = get_db_conn()
-            try:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        "UPDATE cbe_schemes SET is_covered = NOT COALESCE(is_covered, FALSE) WHERE id = %s AND teacher_id = %s;",
-                        (row["id"], teacher["id"]),
-                    )
-                conn.commit()
-                st.rerun()
-            finally:
-                conn.close()
 
         if c_del.button("Delete", key=f"del_sw_{row['id']}"):
             conn = get_db_conn()
@@ -1998,17 +1877,9 @@ def render_schemes_workspace(teacher: dict):
             finally:
                 conn.close()
 
-    covered_count = sum(1 for r in scheme_rows if r.get("is_covered"))
-    uncovered_count = len(scheme_rows) - covered_count
-    pct_covered = (covered_count / len(scheme_rows) * 100) if scheme_rows else 0.0
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Total Planned", f"{len(scheme_rows)} Lsns")
-    m2.metric("Covered", f"{covered_count} ({pct_covered:.0f}%)")
-    m3.metric("Not Covered (For Next Term Rollover)", f"{uncovered_count} Lsns")
-
     cust_opts = render_scheme_customizer(teacher, scheme_rows, is_844)
 
-    # 7. Download Gate: Schemes Only (1 Free Welcome Credit / KES 25 Per Scheme Per Session)
+    # 6. Download Gate: Schemes Only (1 Free Welcome Credit / KES 25 Per Scheme Per Session)
     s_key = f"{teacher['id']}|{selected_curr}|{s_grade.strip()}|{s_area.strip().lower()}|{s_term}|{int(s_year)}"
     if "unlocked_schemes" not in st.session_state:
         st.session_state["unlocked_schemes"] = set()
