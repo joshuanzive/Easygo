@@ -70,9 +70,10 @@ def send_africastalking_sms(phone: str, message: str) -> tuple[bool, str]:
     if not username or not api_key:
         return False, "SMS credentials missing (set AT_USERNAME and AT_API_KEY)."
 
-    subdomain = "api.sandbox" if username.lower() == "sandbox" else "api"
-    url = f"https://{subdomain}about:sanitized"
-
+    if username.lower() == "sandbox":
+        url = "https://africastalking.com"
+    else:
+        url = "https://africastalking.com"
     headers = {
         "apiKey": api_key,
         "Accept": "application/json",
