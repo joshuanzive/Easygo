@@ -7,42 +7,6 @@ from datetime import datetime
 import requests
 import pandas as pd
 import streamlit as st
-import os
-import streamlit as st
-
-def get_secret(key: str, default=None):
-    # 1. Check Railway / OS environment variables first
-    val = os.getenv(key)
-    if val:
-        return val
-    # 2. Fall back to .streamlit/secrets.toml if running locally or on Streamlit Cloud
-    try:
-        return st.secrets[key]
-    except Exception:
-        return default
-# 1. Existing imports at the top of streamlit_app.py
-import os
-import psycopg2
-import streamlit as st
-# ... your other imports ...
-
-# 2. Place these two functions right here, before any page or DB setup code
-def get_secret(key: str, default=None):
-    val = os.getenv(key)
-    if val:
-        return val
-    try:
-        return st.secrets[key]
-    except Exception:
-        return default
-
-def get_connection():
-    db_url = get_secret("DATABASE_URL")
-    if not db_url:
-        raise ValueError("DATABASE_URL is not set in environment variables or secrets.toml.")
-    return psycopg2.connect(db_url)
-
-# 3. Your existing st.set_page_config(), initialize_database(), and UI code go below this line
 
 st.set_page_config(page_title="Kenya Schemes of Work Portal", layout="wide")
 
@@ -60,6 +24,17 @@ from syllabus_seeder import (
     EIGHT_FOUR_FOUR_SECONDARY_SUBJECTS,
     seed_all_syllabus_entries,
 )
+
+
+def get_secret(key: str, default=None):
+    val = os.getenv(key)
+    if val:
+        return val
+    try:
+        return st.secrets[key]
+    except Exception:
+        return default
+
 
 # ==============================================================================
 # 0. CONSTANTS, PAYMENT SETTINGS & CURRICULUM CONFIGURATIONS (CBC/CBE & 8-4-4)
@@ -130,7 +105,9 @@ def get_level_badge(curriculum: str, grade: str) -> str:
 # 1. DATABASE CONNECTION & SCHEMA INITIALIZATION
 # ==============================================================================
 def get_db_conn():
-    db_url = st.secrets.get("DATABASE_URL") or os.environ.get("DATABASE_URL")
+    db_url = get_secret("DATABASE_URL")
+    if not db_url:
+        raise ValueError("DATABASE_URL is not set in environment variables or secrets.toml.")
     return psycopg2.connect(db_url, cursor_factory=RealDictCursor)
 
 
@@ -290,10 +267,10 @@ def verify_password(password: str, stored_hash: str) -> bool:
 def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
     msg = f"Elimugo Portal: Your password reset code is {otp_code}. Valid for 10 minutes."
 
-    at_sec = st.secrets.get("africastalking", {})
-    at_key = at_sec.get("api_key") or st.secrets.get("AT_API_KEY") or os.environ.get("AT_API_KEY")
-    at_user = at_sec.get("username") or st.secrets.get("AT_USERNAME") or os.environ.get("AT_USERNAME") or "Cbcschoolportal"
-    sender_id = (at_sec.get("sender_id") or st.secrets.get("AT_SENDER_ID") or os.environ.get("AT_SENDER_ID") or "").strip()
+    at_sec = get_secret("africastalking", {}) or {}
+    at_key = at_sec.get("api_key") or get_secret("AT_API_KEY")
+    at_user = at_sec.get("username") or get_secret("AT_USERNAME") or "Cbcschoolportal"
+    sender_id = (at_sec.get("sender_id") or get_secret("AT_SENDER_ID") or "").strip()
 
     if not at_key:
         return False, "Africa's Talking api_key not found in Secrets."
@@ -640,8 +617,8 @@ def render_sidebar_profile_and_wallet(user: dict):
     saved_areas = parse_csv_list(user.get("assigned_learning_areas", ""))
     balance = get_teacher_balance(user["id"])
 
-    absa_paybill = st.secrets.get("ABSA_PAYBILL", DEFAULT_ABSA_PAYBILL)
-    absa_acct = st.secrets.get("ABSA_ACCOUNT_NO", DEFAULT_ABSA_ACCOUNT)
+    absa_paybill = get_secret("ABSA_PAYBILL", DEFAULT_ABSA_PAYBILL)
+    absa_acct = get_secret("ABSA_ACCOUNT_NO", DEFAULT_ABSA_ACCOUNT)
 
     with st.sidebar.container(border=True):
         st.markdown("### My Profile")
@@ -870,8 +847,6 @@ def render_sidebar_profile_and_wallet(user: dict):
         st.session_state.pop("is_superadmin", None)
         st.session_state.pop("sa_view_mode", None)
         st.rerun()
-
-
 # ==============================================================================
 # 5. SINGLE UNIFIED LOGIN (TEACHERS & SUPERADMIN), REGISTRATION & SMS OTP RESET
 # ==============================================================================
@@ -899,12 +874,8 @@ def require_teacher_login() -> dict | None:
                 norm = normalize_ke_phone(raw_id)
                 clean_pw = pw.strip()
 
-                expected_sa_pw = str(
-                    st.secrets.get("SUPERADMIN_PASSWORD")
-                    or os.environ.get("SUPERADMIN_PASSWORD")
-                    or "Super@123"
-                ).strip()
-                admin_phone = normalize_ke_phone(st.secrets.get("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
+                expected_sa_pw = str(get_secret("SUPERADMIN_PASSWORD", "Super@123")).strip()
+                admin_phone = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
 
                 is_sa_id = (raw_id.lower() == "superadmin") or (norm == admin_phone and norm != "")
                 if is_sa_id and clean_pw == expected_sa_pw:
@@ -1073,6 +1044,8 @@ def require_teacher_login() -> dict | None:
                         st.success("Password updated! Switch to the Sign In tab to log in.")
 
     return None
+
+
 # ==============================================================================
 # 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER & UNCOVERED CONTENT ROLLOVER
 # ==============================================================================
@@ -1205,6 +1178,7 @@ def spread_topics_across_term(
 
     distributed.sort(key=lambda r: (int(r["week"]), int(r["lesson"])))
     return distributed
+
 
 def render_uncovered_rollover_section(
     teacher: dict,
@@ -1356,6 +1330,7 @@ def render_uncovered_rollover_section(
             finally:
                 conn.close()
 
+
 # ==============================================================================
 # 7. INLINE SCHEME CUSTOMIZER, BULK PAGE AUTO-FILL & ADMIN RECONCILIATION
 # ==============================================================================
@@ -1396,6 +1371,7 @@ def auto_distribute_page_ranges(
         updates.append((pg_label, int(r["id"])))
 
     return updates
+
 
 def render_scheme_customizer(
     teacher: dict,
@@ -1588,8 +1564,9 @@ def render_scheme_customizer(
         "include_cc_col": include_cc_col,
     }
 
+
 def render_admin_absa_reconciliation(teacher: dict):
-    admin_phone = normalize_ke_phone(st.secrets.get("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
+    admin_phone = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
     if normalize_ke_phone(teacher.get("phone_number", "")) != admin_phone:
         return
 
@@ -1655,12 +1632,14 @@ def render_admin_absa_reconciliation(teacher: dict):
                         conn.close()
             else:
                 col4.caption("Welcome Bonus")
+
+
 def render_superadmin_dashboard():
     st.sidebar.markdown("### Superadmin Session")
     st.sidebar.success("Logged in as **Superadmin**")
 
     if st.sidebar.button("Switch to Teacher Workspace", type="primary", use_container_width=True):
-        admin_phone = normalize_ke_phone(st.secrets.get("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
+        admin_phone = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
         conn = get_db_conn()
         try:
             with conn.cursor() as cur:
@@ -1872,7 +1851,6 @@ def render_superadmin_dashboard():
                 conn.close()
             st.success("All syllabus topics and sub-topics updated across all grades!")
             st.rerun()
-
 # ==============================================================================
 # 8. MAIN SCHEMES OF WORK WORKSPACE (4-STEP DROPDOWN + TERM SPREADER)
 # ==============================================================================
@@ -2398,8 +2376,8 @@ def render_schemes_workspace(teacher: dict):
         )
     else:
         balance = get_teacher_balance(teacher["id"])
-        absa_paybill = st.secrets.get("ABSA_PAYBILL", DEFAULT_ABSA_PAYBILL)
-        absa_acct = st.secrets.get("ABSA_ACCOUNT_NO", DEFAULT_ABSA_ACCOUNT)
+        absa_paybill = get_secret("ABSA_PAYBILL", DEFAULT_ABSA_PAYBILL)
+        absa_acct = get_secret("ABSA_ACCOUNT_NO", DEFAULT_ABSA_ACCOUNT)
 
         with st.container(border=True):
             st.markdown(f"### Download Scheme of Work — **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**")
@@ -2458,6 +2436,7 @@ def render_schemes_workspace(teacher: dict):
 
     render_admin_absa_reconciliation(teacher)
 
+
 # ==============================================================================
 # 9. APP ENTRY POINT
 # ==============================================================================
@@ -2466,7 +2445,7 @@ def main():
         init_all_tables()
     except Exception as e:
         st.error(f"Database initialization error: {e}")
-        st.info("Check DATABASE_URL in Streamlit App Settings -> Secrets, then refresh the page.")
+        st.info("Check DATABASE_URL in Railway Variables or Streamlit Secrets, then refresh the page.")
         st.stop()
 
     if st.session_state.get("is_superadmin"):
@@ -2486,4 +2465,6 @@ def main():
     if teacher:
         render_schemes_workspace(teacher)
 
-main()
+
+if __name__ == "__main__":
+    main()
