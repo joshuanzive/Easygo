@@ -1817,6 +1817,3 @@ def render_superadmin_dashboard():
                 conn.close()
             st.success("All syllabus topics and sub-topics updated across all grades!")
             st.rerun()
-url = "https://africastalking.com"
-if at_user == "sandbox":
-    url = "https://africastalking.com"
