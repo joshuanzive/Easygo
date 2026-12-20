@@ -7,6 +7,19 @@ from datetime import datetime
 import requests
 import pandas as pd
 import streamlit as st
+import os
+import streamlit as st
+
+def get_secret(key: str, default=None):
+    # 1. Check Railway / OS environment variables first
+    val = os.getenv(key)
+    if val:
+        return val
+    # 2. Fall back to .streamlit/secrets.toml if running locally or on Streamlit Cloud
+    try:
+        return st.secrets[key]
+    except Exception:
+        return default
 
 st.set_page_config(page_title="Kenya Schemes of Work Portal", layout="wide")
 
