@@ -1,8 +1,10 @@
 import io
 import os
+import random
 import hashlib
 import secrets
 from datetime import datetime
+import requests
 import pandas as pd
 import streamlit as st
 import psycopg2
@@ -54,12 +56,14 @@ CBC_ALL_LEARNING_AREAS = sorted({
 
 COMMON_LEARNING_AREAS = sorted(set(CBC_ALL_LEARNING_AREAS + EIGHT_FOUR_FOUR_ALL_SUBJECTS))
 
+
 def get_subjects_for_level(curriculum: str, grade: str) -> list[str]:
     if curriculum == "8-4-4":
         if grade.startswith("Standard"):
             return EIGHT_FOUR_FOUR_PRIMARY_SUBJECTS
         return EIGHT_FOUR_FOUR_SECONDARY_SUBJECTS
     return CBC_LEVEL_SUBJECT_MAP.get(grade, CBC_ALL_LEARNING_AREAS)
+
 
 def get_level_badge(curriculum: str, grade: str) -> str:
     if curriculum == "8-4-4":
@@ -80,12 +84,14 @@ def get_level_badge(curriculum: str, grade: str) -> str:
         return "Senior School Pathways (Grades 10-12)"
     return "CBC / CBE Level"
 
+
 # ==============================================================================
 # 1. DATABASE CONNECTION & SCHEMA INITIALIZATION
 # ==============================================================================
 def get_db_conn():
     db_url = st.secrets.get("DATABASE_URL") or os.environ.get("DATABASE_URL")
     return psycopg2.connect(db_url, cursor_factory=RealDictCursor)
+
 
 def init_all_tables():
     conn = get_db_conn()
@@ -213,13 +219,15 @@ def init_all_tables():
     finally:
         conn.close()
 
+
 # ==============================================================================
-# 2. AUTH, TEXT SANITIZATION & HELPERS
+# 2. AUTH, AFRICA'S TALKING SMS OTP, TEXT SANITIZATION & HELPERS
 # ==============================================================================
 def hash_password(password: str) -> str:
     salt = secrets.token_hex(16)
     dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000)
     return f"{salt}${dk.hex()}"
+
 
 def verify_password(password: str, stored_hash: str) -> bool:
     try:
@@ -229,18 +237,54 @@ def verify_password(password: str, stored_hash: str) -> bool:
     except Exception:
         return False
 
+
+def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
+    msg = f"Elimugo Portal: Your password reset code is {otp_code}. Valid for 10 minutes."
+    at_key = st.secrets.get("AT_API_KEY") or os.environ.get("AT_API_KEY")
+    at_user = st.secrets.get("AT_USERNAME") or os.environ.get("AT_USERNAME") or "Cbcschoolportal"
+    sender_id = st.secrets.get("AT_SENDER_ID") or os.environ.get("AT_SENDER_ID") or "GEONCILE"
+
+    if not at_key:
+        return False, "SMS gateway credentials (AT_API_KEY) not configured in Secrets."
+
+    try:
+        url = (
+            "https://africastalking.com"
+            if at_user == "sandbox"
+            else "https://africastalking.com"
+        )
+        payload = {"username": at_user, "to": f"+{phone_254}", "message": msg}
+        if sender_id and at_user != "sandbox":
+            payload["from"] = sender_id
+        resp = requests.post(
+            url,
+            data=payload,
+            headers={"apiKey": at_key, "Accept": "application/json"},
+            timeout=10,
+        )
+        if resp.status_code in (200, 201):
+            return True, "OTP sent via Africa's Talking SMS."
+        return False, f"Africa's Talking error ({resp.status_code}): {resp.text}"
+    except Exception as e:
+        return False, f"SMS request failed: {e}"
+
+
 def normalize_ke_phone(phone: str) -> str:
     digits = "".join(ch for ch in phone if ch.isdigit())
+    if digits.startswith("2540") and len(digits) == 13:
+        return "254" + digits[4:]
     if digits.startswith("0") and len(digits) == 10:
         return "254" + digits[1:]
     if digits.startswith("254") and len(digits) == 12:
         return digits
     return digits
 
+
 def parse_csv_list(raw: str) -> list[str]:
     if not raw:
         return []
     return [item.strip() for item in raw.split(",") if item.strip()]
+
 
 def clean_txt(val) -> str:
     if val is None:
@@ -254,6 +298,7 @@ def clean_txt(val) -> str:
         s = s.replace(k, v)
     return s.encode("latin-1", errors="replace").decode("latin-1")
 
+
 def get_teacher_balance(teacher_id: int) -> float:
     conn = get_db_conn()
     try:
@@ -263,6 +308,7 @@ def get_teacher_balance(teacher_id: int) -> float:
             return float(row["wallet_balance_kes"] or 0.0) if row else 0.0
     finally:
         conn.close()
+
 
 # ==============================================================================
 # 3. SCHEME OF WORK PDF & WORD BUILDERS (CUSTOM HEADERS, 3 BOOKS, CC/VALUES/PCIs)
@@ -275,6 +321,7 @@ def format_coursebooks_cell(r: dict) -> str:
     ]
     numbered = [f"{i}. {b}" for i, b in enumerate([b for b in books if b], start=1)]
     return "\n".join(numbered)
+
 
 def build_scheme_pdf(rows: list, meta: dict) -> bytes:
     pdf = FPDF(orientation="L", unit="mm", format="A4")
@@ -385,6 +432,7 @@ def build_scheme_pdf(rows: list, meta: dict) -> bytes:
 
     return bytes(pdf.output())
 
+
 def build_scheme_docx(rows: list, meta: dict) -> bytes:
     doc = Document()
     section = doc.sections[0]
@@ -472,7 +520,7 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     doc.save(buf)
     return buf.getvalue()
 # ==============================================================================
-# 4. SIDEBAR: MY PROFILE, ABSA 303030 (ACC Hcl6#) TOP-UP & TRANSACTION HISTORY
+# 4. SIDEBAR: MY PROFILE, CHANGE PASSWORD, ABSA 303030 TOP-UP & WALLET HISTORY
 # ==============================================================================
 def render_sidebar_profile_and_wallet(user: dict):
     saved_grades = parse_csv_list(user.get("assigned_grades", ""))
@@ -547,6 +595,33 @@ def render_sidebar_profile_and_wallet(user: dict):
                         st.rerun()
                     finally:
                         conn.close()
+
+        with st.expander("Change Password"):
+            with st.form("change_pw_sb_form", clear_on_submit=True):
+                cur_pw = st.text_input("Current Password", type="password")
+                new_pw1 = st.text_input("New Password (min 6 chars)", type="password")
+                new_pw2 = st.text_input("Confirm New Password", type="password")
+                if st.form_submit_button("Update Password"):
+                    if not verify_password(cur_pw, user["password_hash"]):
+                        st.error("Current password is incorrect.")
+                    elif len(new_pw1) < 6:
+                        st.error("New password must be at least 6 characters.")
+                    elif new_pw1 != new_pw2:
+                        st.error("New passwords do not match.")
+                    else:
+                        new_hash = hash_password(new_pw1)
+                        conn = get_db_conn()
+                        try:
+                            with conn.cursor() as cur:
+                                cur.execute(
+                                    "UPDATE cbe_teachers SET password_hash = %s WHERE id = %s;",
+                                    (new_hash, user["id"]),
+                                )
+                            conn.commit()
+                            st.session_state["teacher_user"]["password_hash"] = new_hash
+                            st.success("Password updated successfully!")
+                        finally:
+                            conn.close()
 
     # --- ACCOUNT WALLET, ABSA 303030 TOP-UP & TRANSACTION HISTORY ---
     with st.sidebar.container(border=True):
@@ -683,8 +758,9 @@ def render_sidebar_profile_and_wallet(user: dict):
         st.session_state.pop("unlocked_schemes", None)
         st.rerun()
 
+
 # ==============================================================================
-# 5. TEACHER LOGIN & SELF-REGISTRATION (WITH 1 FREE SCHEME WELCOME CREDIT)
+# 5. TEACHER LOGIN, REGISTRATION, SMS OTP PASSWORD RESET & SUPERADMIN LOGIN
 # ==============================================================================
 def require_teacher_login() -> dict | None:
     if "teacher_user" in st.session_state and st.session_state["teacher_user"]:
@@ -695,7 +771,12 @@ def require_teacher_login() -> dict | None:
     st.title("Kenya Schemes of Work Portal (CBC/CBE & 8-4-4)")
     st.caption("Pick your Class, Subject, Topics & Sub-Topics to generate KICD-aligned Schemes of Work in PDF & Word")
 
-    tab_login, tab_reg = st.tabs(["Sign In", "Create Teacher Account (1 Free Scheme)"])
+    tab_login, tab_reg, tab_reset, tab_sa = st.tabs([
+        "Sign In",
+        "Create Teacher Account (1 Free Scheme)",
+        "Reset Password",
+        "Superadmin",
+    ])
 
     with tab_login:
         with st.form("login_form"):
@@ -795,7 +876,84 @@ def require_teacher_login() -> dict | None:
                                 st.rerun()
                     finally:
                         conn.close()
+
+    with tab_reset:
+        st.caption("Reset your password via SMS verification code sent to your registered phone number.")
+        with st.form("otp_request_form"):
+            reset_phone = st.text_input("Registered Phone Number", placeholder="e.g. 0712345678")
+            if st.form_submit_button("Send Verification Code (OTP)", type="primary"):
+                norm = normalize_ke_phone(reset_phone)
+                conn = get_db_conn()
+                try:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "SELECT id, full_name FROM cbe_teachers WHERE phone_number = %s AND is_active = TRUE;",
+                            (norm,),
+                        )
+                        found = cur.fetchone()
+                finally:
+                    conn.close()
+
+                if not found:
+                    st.error("No active account found with that phone number.")
+                else:
+                    otp = f"{random.randint(100000, 999999)}"
+                    st.session_state["pw_reset_data"] = {
+                        "teacher_id": found["id"],
+                        "phone": norm,
+                        "otp": otp,
+                        "expires_at": datetime.now().timestamp() + 600,
+                    }
+                    ok, info = send_otp_sms(norm, otp)
+                    if ok:
+                        st.success(f"6-digit reset code sent to +{norm}.")
+                    else:
+                        st.warning(f"{info} You can also contact Admin ({DEFAULT_ADMIN_PHONE}) to reset your password.")
+
+        reset_state = st.session_state.get("pw_reset_data")
+        if reset_state:
+            with st.form("otp_confirm_form"):
+                entered_otp = st.text_input("Enter 6-Digit SMS Code", max_chars=6).strip()
+                new_p1 = st.text_input("New Password (min 6 chars)", type="password")
+                new_p2 = st.text_input("Confirm New Password", type="password")
+                if st.form_submit_button("Update Password", type="primary"):
+                    if datetime.now().timestamp() > reset_state["expires_at"]:
+                        st.session_state.pop("pw_reset_data", None)
+                        st.error("Verification code expired. Please request a new code.")
+                    elif entered_otp != reset_state["otp"]:
+                        st.error("Incorrect verification code.")
+                    elif len(new_p1) < 6:
+                        st.error("Password must be at least 6 characters.")
+                    elif new_p1 != new_p2:
+                        st.error("Passwords do not match.")
+                    else:
+                        conn = get_db_conn()
+                        try:
+                            with conn.cursor() as cur:
+                                cur.execute(
+                                    "UPDATE cbe_teachers SET password_hash = %s WHERE id = %s;",
+                                    (hash_password(new_p1), reset_state["teacher_id"]),
+                                )
+                            conn.commit()
+                        finally:
+                            conn.close()
+                        st.session_state.pop("pw_reset_data", None)
+                        st.success("Password updated! Switch to the Sign In tab to log in.")
+
+    with tab_sa:
+        with st.form("superadmin_login_form"):
+            sa_user = st.text_input("Username", placeholder="superadmin")
+            sa_pass = st.text_input("Superadmin Password", type="password")
+            if st.form_submit_button("Sign In as Superadmin", type="primary"):
+                expected_pw = st.secrets.get("SUPERADMIN_PASSWORD") or os.environ.get("SUPERADMIN_PASSWORD") or "Super@123"
+                if sa_user.strip().lower() == "superadmin" and sa_pass == expected_pw:
+                    st.session_state["is_superadmin"] = True
+                    st.rerun()
+                else:
+                    st.error("Invalid Superadmin credentials.")
+
     return None
+
 
 # ==============================================================================
 # 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER & UNCOVERED CONTENT ROLLOVER
@@ -925,6 +1083,7 @@ def spread_topics_across_term(
 
     distributed.sort(key=lambda r: (int(r["week"]), int(r["lesson"])))
     return distributed
+
 
 def render_uncovered_rollover_section(
     teacher: dict,
@@ -1075,7 +1234,7 @@ def render_uncovered_rollover_section(
             finally:
                 conn.close()
 # ==============================================================================
-# 7. INLINE SCHEME CUSTOMIZER & ADMIN ABSA 303030 RECONCILIATION
+# 7. INLINE SCHEME CUSTOMIZER, ADMIN RECONCILIATION & SUPERADMIN DASHBOARD
 # ==============================================================================
 def render_scheme_customizer(
     teacher: dict,
@@ -1208,6 +1367,7 @@ def render_scheme_customizer(
         "include_cc_col": include_cc_col,
     }
 
+
 def render_admin_absa_reconciliation(teacher: dict):
     admin_phone = normalize_ke_phone(st.secrets.get("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
     if normalize_ke_phone(teacher.get("phone_number", "")) != admin_phone:
@@ -1275,6 +1435,196 @@ def render_admin_absa_reconciliation(teacher: dict):
                         conn.close()
             else:
                 col4.caption("Welcome Bonus")
+
+
+def render_superadmin_dashboard():
+    st.sidebar.markdown("### Superadmin Session")
+    st.sidebar.success("Logged in as **Superadmin**")
+    if st.sidebar.button("Sign Out (Superadmin)", use_container_width=True):
+        st.session_state.pop("is_superadmin", None)
+        st.rerun()
+
+    st.title("Superadmin Control Center — Elimugo Schemes Portal")
+
+    conn = get_db_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) AS cnt, COALESCE(SUM(wallet_balance_kes), 0) AS total_bal FROM cbe_teachers;")
+            t_stats = cur.fetchone()
+
+            cur.execute("SELECT COUNT(*) AS cnt FROM cbe_schemes;")
+            s_stats = cur.fetchone()
+
+            cur.execute("""
+                SELECT COALESCE(SUM(amount_kes), 0) AS rev
+                FROM cbe_wallet_ledger
+                WHERE txn_type = 'CREDIT' AND reference NOT LIKE 'WELCOME-%%';
+            """)
+            r_stats = cur.fetchone()
+    finally:
+        conn.close()
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Registered Teachers", int(t_stats["cnt"]))
+    m2.metric("Generated Scheme Rows", int(s_stats["cnt"]))
+    m3.metric("Verified M-Pesa Revenue", f"KES {float(r_stats['rev']):,.2f}")
+    m4.metric("Total Unspent Wallets", f"KES {float(t_stats['total_bal']):,.2f}")
+
+    tab_pay, tab_teachers, tab_sys = st.tabs([
+        "Absa 303030 Reconciliation",
+        "Manage Teachers & Wallets",
+        "Syllabus & System Tools",
+    ])
+
+    # --- TAB 1: ABSA RECONCILIATION ---
+    with tab_pay:
+        conn = get_db_conn()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT l.id, l.teacher_id, t.full_name, t.phone_number,
+                           l.amount_kes, l.reference AS mpesa_code, l.description, l.created_at
+                    FROM cbe_wallet_ledger l
+                    JOIN cbe_teachers t ON t.id = l.teacher_id
+                    WHERE l.txn_type = 'CREDIT'
+                    ORDER BY l.created_at DESC
+                    LIMIT 100;
+                """)
+                credits = [dict(r) for r in cur.fetchall()]
+        finally:
+            conn.close()
+
+        if not credits:
+            st.info("No wallet credits recorded yet.")
+        else:
+            for c in credits:
+                col1, col2, col3, col4 = st.columns([3, 2, 2, 2])
+                col1.write(f"**{c['full_name']}** (`{c['phone_number']}`)")
+                col2.write(f"Ref: **`{c['mpesa_code']}`**")
+                col3.write(f"**KES {float(c['amount_kes']):,.2f}**")
+                if not str(c["mpesa_code"]).startswith("WELCOME-"):
+                    if col4.button("Revoke Fake Code", key=f"sa_rev_{c['id']}"):
+                        conn = get_db_conn()
+                        try:
+                            with conn.cursor() as cur:
+                                cur.execute(
+                                    """
+                                    UPDATE cbe_teachers
+                                    SET wallet_balance_kes = GREATEST(0, COALESCE(wallet_balance_kes, 0) - %s)
+                                    WHERE id = %s;
+                                    """,
+                                    (float(c["amount_kes"]), c["teacher_id"]),
+                                )
+                                cur.execute("DELETE FROM cbe_wallet_ledger WHERE id = %s;", (c["id"],))
+                                cur.execute("DELETE FROM cbe_payments WHERE mpesa_code = %s;", (c["mpesa_code"],))
+                            conn.commit()
+                            st.warning(f"Revoked {c['mpesa_code']} and deducted KES {float(c['amount_kes']):,.2f}.")
+                            st.rerun()
+                        finally:
+                            conn.close()
+                else:
+                    col4.caption("Welcome Bonus")
+
+    # --- TAB 2: MANAGE TEACHERS & WALLETS ---
+    with tab_teachers:
+        conn = get_db_conn()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT id, full_name, phone_number, school_name, tsc_number,
+                           wallet_balance_kes, is_active, created_at
+                    FROM cbe_teachers
+                    ORDER BY created_at DESC;
+                """)
+                teachers = [dict(r) for r in cur.fetchall()]
+        finally:
+            conn.close()
+
+        if teachers:
+            st.dataframe(pd.DataFrame(teachers), use_container_width=True, hide_index=True)
+
+            st.subheader("Manual Wallet Credit / Password Reset")
+            teacher_map = {
+                f"{t['full_name']} ({t['phone_number']}) - KES {float(t['wallet_balance_kes']):,.0f}": t
+                for t in teachers
+            }
+            sel_t_lbl = st.selectbox("Select Teacher", list(teacher_map.keys()), key="sa_sel_teacher")
+            sel_t = teacher_map[sel_t_lbl]
+
+            c1, c2 = st.columns(2)
+            with c1.form("sa_credit_form"):
+                add_amt = st.number_input("Credit Amount (KES)", min_value=25.0, max_value=10000.0, value=25.0, step=25.0)
+                note = st.text_input("Reason / Reference", value="Superadmin Manual Top-Up")
+                if st.form_submit_button("Credit Teacher Wallet", type="primary"):
+                    conn = get_db_conn()
+                    try:
+                        with conn.cursor() as cur:
+                            ref_code = f"SA-{sel_t['id']}-{datetime.now().strftime('%Y%m%d%H%M%S')}"
+                            cur.execute(
+                                "UPDATE cbe_teachers SET wallet_balance_kes = COALESCE(wallet_balance_kes, 0) + %s WHERE id = %s;",
+                                (float(add_amt), sel_t["id"]),
+                            )
+                            cur.execute(
+                                """
+                                INSERT INTO cbe_wallet_ledger (teacher_id, txn_type, amount_kes, reference, description)
+                                VALUES (%s, 'CREDIT', %s, %s, %s);
+                                """,
+                                (sel_t["id"], float(add_amt), ref_code, note.strip()),
+                            )
+                        conn.commit()
+                        st.success(f"Credited KES {add_amt:,.2f} to {sel_t['full_name']}.")
+                        st.rerun()
+                    finally:
+                        conn.close()
+
+            with c2.form("sa_pw_form"):
+                new_pw = st.text_input("New Password (min 6 chars)", type="password")
+                toggle_active = st.checkbox("Account Active", value=bool(sel_t["is_active"]))
+                if st.form_submit_button("Update Password / Status"):
+                    conn = get_db_conn()
+                    try:
+                        with conn.cursor() as cur:
+                            if new_pw.strip():
+                                if len(new_pw.strip()) < 6:
+                                    st.error("Password must be at least 6 characters.")
+                                    return
+                                cur.execute(
+                                    "UPDATE cbe_teachers SET password_hash = %s, is_active = %s WHERE id = %s;",
+                                    (hash_password(new_pw.strip()), toggle_active, sel_t["id"]),
+                                )
+                            else:
+                                cur.execute(
+                                    "UPDATE cbe_teachers SET is_active = %s WHERE id = %s;",
+                                    (toggle_active, sel_t["id"]),
+                                )
+                        conn.commit()
+                        st.success(f"Updated account for {sel_t['full_name']}.")
+                        st.rerun()
+                    finally:
+                        conn.close()
+
+    # --- TAB 3: SYLLABUS & SYSTEM TOOLS ---
+    with tab_sys:
+        conn = get_db_conn()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT curriculum, COUNT(*) AS entries FROM cbe_curriculum_bank GROUP BY curriculum;")
+                bank_counts = [dict(r) for r in cur.fetchall()]
+        finally:
+            conn.close()
+
+        if bank_counts:
+            st.table(pd.DataFrame(bank_counts))
+
+        if st.button("Sync / Refresh All Syllabus Topics (All Grades CBC & 8-4-4)", type="primary", key="sa_reseed"):
+            conn = get_db_conn()
+            try:
+                seed_all_syllabus_entries(conn)
+            finally:
+                conn.close()
+            st.success("All syllabus topics and sub-topics updated across all grades!")
+            st.rerun()
+
 
 # ==============================================================================
 # 8. MAIN SCHEMES OF WORK WORKSPACE (4-STEP DROPDOWN + TERM SPREADER)
@@ -1745,15 +2095,20 @@ def render_schemes_workspace(teacher: dict):
 
     render_admin_absa_reconciliation(teacher)
 
+
 # ==============================================================================
 # 9. APP ENTRY POINT
 # ==============================================================================
 def main():
     st.set_page_config(page_title="Kenya Schemes of Work Portal", layout="wide")
     init_all_tables()
+    if st.session_state.get("is_superadmin"):
+        render_superadmin_dashboard()
+        return
     teacher = require_teacher_login()
     if teacher:
         render_schemes_workspace(teacher)
+
 
 if __name__ == "__main__":
     main()
