@@ -8,19 +8,27 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 import streamlit as st
 
-from docx import Document
-from docx.shared import Inches, Pt
-from docx.enum.section import WD_ORIENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.oxml import OxmlElement
-from docx.oxml.ns import qn
+try:
+    from docx import Document
+    from docx.shared import Inches, Pt
+    from docx.enum.section import WD_ORIENT
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    HAS_DOCX = True
+except ModuleNotFoundError:
+    HAS_DOCX = False
 
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4, landscape
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import mm
-from reportlab.pdfgen import canvas
-from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+try:
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.pdfgen import canvas
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+    HAS_REPORTLAB = True
+except ModuleNotFoundError:
+    HAS_REPORTLAB = False
 
 try:
     from sms_service import (
@@ -31,11 +39,20 @@ try:
         verify_otp_and_reset_password,
     )
 except ModuleNotFoundError:
-    def ensure_sms_tables(conn): pass
-    def normalize_kenyan_phone(p): return (p or "").strip()
-    def send_africastalking_sms(p, m): return False, "sms_service.py not found in repository."
-    def request_password_reset_otp(conn, u): return False, "sms_service.py not found in repository."
-    def verify_otp_and_reset_password(conn, u, o, n, h): return False, "sms_service.py not found in repository."
+    def ensure_sms_tables(conn):
+        pass
+
+    def normalize_kenyan_phone(p: str) -> str:
+        return (p or "").strip()
+
+    def send_africastalking_sms(p: str, m: str) -> tuple[bool, str]:
+        return False, "sms_service.py not found in repository."
+
+    def request_password_reset_otp(conn, u: str) -> tuple[bool, str]:
+        return False, "sms_service.py not found in repository."
+
+    def verify_otp_and_reset_password(conn, u: str, o: str, n: str, h) -> tuple[bool, str]:
+        return False, "sms_service.py not found in repository."
 
 # ==============================================================================
 # 1. PAGE CONFIG & SECRET / DATABASE CONNECTION HELPERS
@@ -369,332 +386,348 @@ def build_scheme_schedule(
 # ==============================================================================
 # 5. BLACK-AND-WHITE PDF EXPORT WITH "PAGE X OF Y" & DEPUTY PRINCIPAL SIGN-OFF
 # ==============================================================================
-class NumberedBWCanvas(canvas.Canvas):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._saved_page_states = []
+if HAS_REPORTLAB:
+    class NumberedBWCanvas(canvas.Canvas):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self._saved_page_states = []
 
-    def showPage(self):
-        self._saved_page_states.append(dict(self.__dict__))
-        self._startPage()
+        def showPage(self):
+            self._saved_page_states.append(dict(self.__dict__))
+            self._startPage()
 
-    def save(self):
-        num_pages = len(self._saved_page_states)
-        for state in self._saved_page_states:
-            self.__dict__.update(state)
-            self.draw_page_footer(num_pages)
-            super().showPage()
-        super().save()
+        def save(self):
+            num_pages = len(self._saved_page_states)
+            for state in self._saved_page_states:
+                self.__dict__.update(state)
+                self.draw_page_footer(num_pages)
+                super().showPage()
+            super().save()
 
-    def draw_page_footer(self, page_count: int):
-        width, _ = landscape(A4)
-        self.setFont("Helvetica", 8)
-        self.setFillColor(colors.black)
-        self.drawString(12 * mm, 8 * mm, "EasyGo Kenya Schemes of Work Portal • Official Printable Copy")
-        self.drawRightString(width - 12 * mm, 8 * mm, f"Page {self._pageNumber} of {page_count}")
+        def draw_page_footer(self, page_count: int):
+            width, _ = landscape(A4)
+            self.setFont("Helvetica", 8)
+            self.setFillColor(colors.black)
+            self.drawString(12 * mm, 8 * mm, "EasyGo Kenya Schemes of Work Portal • Official Printable Copy")
+            self.drawRightString(width - 12 * mm, 8 * mm, f"Page {self._pageNumber} of {page_count}")
 
-def generate_bw_pdf(
-    df: pd.DataFrame,
-    meta: dict,
-    reference_books: list[str],
-) -> bytes:
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(
-        buffer,
-        pagesize=landscape(A4),
-        leftMargin=10 * mm,
-        rightMargin=10 * mm,
-        topMargin=10 * mm,
-        bottomMargin=15 * mm,
-    )
-
-    styles = getSampleStyleSheet()
-    title_style = ParagraphStyle(
-        "BWTitle",
-        parent=styles["Heading1"],
-        fontName="Helvetica-Bold",
-        fontSize=13,
-        textColor=colors.black,
-        alignment=1,
-        spaceAfter=2,
-    )
-    sub_style = ParagraphStyle(
-        "BWSub",
-        parent=styles["Normal"],
-        fontName="Helvetica-Bold",
-        fontSize=9.5,
-        textColor=colors.black,
-        alignment=1,
-        spaceAfter=6,
-    )
-    cell_style = ParagraphStyle(
-        "BWCell",
-        parent=styles["Normal"],
-        fontName="Helvetica",
-        fontSize=7.2,
-        leading=8.8,
-        textColor=colors.black,
-    )
-    hdr_style = ParagraphStyle(
-        "BWHdr",
-        parent=styles["Normal"],
-        fontName="Helvetica-Bold",
-        fontSize=7.5,
-        leading=9,
-        textColor=colors.black,
-        alignment=1,
-    )
-
-    elements = []
-    school_title = (meta.get("school_name") or "KENYA SCHEME OF WORK").upper()
-    elements.append(Paragraph(school_title, title_style))
-    elements.append(
-        Paragraph(
-            f"{meta['curriculum']} SCHEME OF WORK  |  {meta['grade']} — {meta['learning_area']}  |  {meta['term']} {meta['year']}",
-            sub_style,
+    def generate_bw_pdf(
+        df: pd.DataFrame,
+        meta: dict,
+        reference_books: list[str],
+    ) -> bytes:
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(
+            buffer,
+            pagesize=landscape(A4),
+            leftMargin=10 * mm,
+            rightMargin=10 * mm,
+            topMargin=10 * mm,
+            bottomMargin=15 * mm,
         )
-    )
 
-    books_str = " ; ".join([b for b in reference_books if b]) or "Approved KICD / KNEC Coursebooks"
-    meta_table_data = [
-        [
-            Paragraph(f"<b>Teacher:</b> {meta.get('teacher_name', '')}", cell_style),
-            Paragraph(f"<b>Lessons / Week:</b> {meta.get('lessons_per_week', 5)}", cell_style),
-            Paragraph(f"<b>Date Generated:</b> {datetime.date.today().strftime('%d %b %Y')}", cell_style),
-        ],
-        [
-            Paragraph(f"<b>Approved Reference Materials:</b> {books_str}", cell_style),
-            "",
-            "",
-        ],
-    ]
-    meta_tbl = Table(meta_table_data, colWidths=[110 * mm, 85 * mm, 82 * mm])
-    meta_tbl.setStyle(
-        TableStyle([
-            ("GRID", (0, 0), (-1, -1), 0.5, colors.black),
-            ("SPAN", (0, 1), (-1, 1)),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 3),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-        ])
-    )
-    elements.append(meta_tbl)
-    elements.append(Spacer(1, 4 * mm))
+        styles = getSampleStyleSheet()
+        title_style = ParagraphStyle(
+            "BWTitle",
+            parent=styles["Heading1"],
+            fontName="Helvetica-Bold",
+            fontSize=13,
+            textColor=colors.black,
+            alignment=1,
+            spaceAfter=2,
+        )
+        sub_style = ParagraphStyle(
+            "BWSub",
+            parent=styles["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=9.5,
+            textColor=colors.black,
+            alignment=1,
+            spaceAfter=6,
+        )
+        cell_style = ParagraphStyle(
+            "BWCell",
+            parent=styles["Normal"],
+            fontName="Helvetica",
+            fontSize=7.2,
+            leading=8.8,
+            textColor=colors.black,
+        )
+        hdr_style = ParagraphStyle(
+            "BWHdr",
+            parent=styles["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=7.5,
+            leading=9,
+            textColor=colors.black,
+            alignment=1,
+        )
 
-    is_cbc = "CBC" in meta["curriculum"].upper()
-    if is_cbc:
-        headers = [
-            "Wk", "Lsn", "Strand", "Sub-Strand",
-            "Specific Learning Outcomes", "Key Inquiry Q(s)",
-            "Learning Experiences", "Core Comp, Values & PCIs",
-            "Learning Resources", "References (Pages)", "Assessment", "Refl.",
-        ]
-        col_widths = [
-            9 * mm, 10 * mm, 22 * mm, 24 * mm,
-            40 * mm, 24 * mm, 36 * mm, 30 * mm,
-            24 * mm, 26 * mm, 20 * mm, 12 * mm,
-        ]
-        cols_map = [
-            "Week", "Lesson", "Strand / Topic", "Sub-Strand / Sub-Topic",
-            "Specific Learning Outcomes / Objectives", "Key Inquiry Question(s)",
-            "Learning Experiences / Activities", "Core Competencies, Values & PCIs",
-            "Learning Resources", "References (Book & Pages)", "Assessment", "Reflection",
-        ]
-    else:
-        headers = [
-            "Wk", "Lsn", "Topic", "Sub-Topic",
-            "Specific Objectives", "Teaching / Learning Activities",
-            "Teaching / Learning Aids", "References (Book & Pages)",
-            "Assessment", "Remarks",
-        ]
-        col_widths = [
-            10 * mm, 11 * mm, 28 * mm, 30 * mm,
-            48 * mm, 46 * mm, 32 * mm, 34 * mm,
-            23 * mm, 15 * mm,
-        ]
-        cols_map = [
-            "Week", "Lesson", "Strand / Topic", "Sub-Strand / Sub-Topic",
-            "Specific Learning Outcomes / Objectives", "Learning Experiences / Activities",
-            "Learning Resources", "References (Book & Pages)",
-            "Assessment", "Reflection",
-        ]
+        elements = []
+        school_title = (meta.get("school_name") or "KENYA SCHEME OF WORK").upper()
+        elements.append(Paragraph(school_title, title_style))
+        elements.append(
+            Paragraph(
+                f"{meta['curriculum']} SCHEME OF WORK  |  {meta['grade']} — {meta['learning_area']}  |  {meta['term']} {meta['year']}",
+                sub_style,
+            )
+        )
 
-    table_data = [[Paragraph(h, hdr_style) for h in headers]]
-    for _, r in df.iterrows():
-        row_cells = [Paragraph(str(r.get(c, "")).replace("\n", "<br/>"), cell_style) for c in cols_map]
-        table_data.append(row_cells)
+        books_str = " ; ".join([b for b in reference_books if b]) or "Approved KICD / KNEC Coursebooks"
+        meta_table_data = [
+            [
+                Paragraph(f"<b>Teacher:</b> {meta.get('teacher_name', '')}", cell_style),
+                Paragraph(f"<b>Lessons / Week:</b> {meta.get('lessons_per_week', 5)}", cell_style),
+                Paragraph(f"<b>Date Generated:</b> {datetime.date.today().strftime('%d %b %Y')}", cell_style),
+            ],
+            [
+                Paragraph(f"<b>Approved Reference Materials:</b> {books_str}", cell_style),
+                "",
+                "",
+            ],
+        ]
+        meta_tbl = Table(meta_table_data, colWidths=[110 * mm, 85 * mm, 82 * mm])
+        meta_tbl.setStyle(
+            TableStyle([
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.black),
+                ("SPAN", (0, 1), (-1, 1)),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+            ])
+        )
+        elements.append(meta_tbl)
+        elements.append(Spacer(1, 4 * mm))
 
-    main_tbl = Table(table_data, colWidths=col_widths, repeatRows=1)
-    main_tbl.setStyle(
-        TableStyle([
-            ("GRID", (0, 0), (-1, -1), 0.5, colors.black),
-            ("LINEBELOW", (0, 0), (-1, 0), 1.2, colors.black),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("TOPPADDING", (0, 0), (-1, -1), 3),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-            ("LEFTPADDING", (0, 0), (-1, -1), 2.5),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 2.5),
-        ])
-    )
-    elements.append(main_tbl)
-    elements.append(Spacer(1, 6 * mm))
+        is_cbc = "CBC" in meta["curriculum"].upper()
+        if is_cbc:
+            headers = [
+                "Wk", "Lsn", "Strand", "Sub-Strand",
+                "Specific Learning Outcomes", "Key Inquiry Q(s)",
+                "Learning Experiences", "Core Comp, Values & PCIs",
+                "Learning Resources", "References (Pages)", "Assessment", "Refl.",
+            ]
+            col_widths = [
+                9 * mm, 10 * mm, 22 * mm, 24 * mm,
+                40 * mm, 24 * mm, 36 * mm, 30 * mm,
+                24 * mm, 26 * mm, 20 * mm, 12 * mm,
+            ]
+            cols_map = [
+                "Week", "Lesson", "Strand / Topic", "Sub-Strand / Sub-Topic",
+                "Specific Learning Outcomes / Objectives", "Key Inquiry Question(s)",
+                "Learning Experiences / Activities", "Core Competencies, Values & PCIs",
+                "Learning Resources", "References (Book & Pages)", "Assessment", "Reflection",
+            ]
+        else:
+            headers = [
+                "Wk", "Lsn", "Topic", "Sub-Topic",
+                "Specific Objectives", "Teaching / Learning Activities",
+                "Teaching / Learning Aids", "References (Book & Pages)",
+                "Assessment", "Remarks",
+            ]
+            col_widths = [
+                10 * mm, 11 * mm, 28 * mm, 30 * mm,
+                48 * mm, 46 * mm, 32 * mm, 34 * mm,
+                23 * mm, 15 * mm,
+            ]
+            cols_map = [
+                "Week", "Lesson", "Strand / Topic", "Sub-Strand / Sub-Topic",
+                "Specific Learning Outcomes / Objectives", "Learning Experiences / Activities",
+                "Learning Resources", "References (Book & Pages)",
+                "Assessment", "Reflection",
+            ]
 
-    sign_data = [
-        [
-            Paragraph("<b>Prepared By (Teacher):</b> ______________________", cell_style),
-            Paragraph("<b>Signature:</b> ______________", cell_style),
-            Paragraph("<b>Date:</b> ______________", cell_style),
-        ],
-        [
-            Paragraph("<b>Checked By (H.O.D):</b> ________________________", cell_style),
-            Paragraph("<b>Signature:</b> ______________", cell_style),
-            Paragraph("<b>Date:</b> ______________", cell_style),
-        ],
-        [
-            Paragraph("<b>Approved By (Deputy Principal):</b> ______________", cell_style),
-            Paragraph("<b>Signature & Stamp:</b> ________", cell_style),
-            Paragraph("<b>Date:</b> ______________", cell_style),
-        ],
-    ]
-    sign_tbl = Table(sign_data, colWidths=[115 * mm, 85 * mm, 77 * mm])
-    sign_tbl.setStyle(
-        TableStyle([
-            ("BOX", (0, 0), (-1, -1), 0.6, colors.black),
-            ("TOPPADDING", (0, 0), (-1, -1), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-        ])
-    )
-    elements.append(sign_tbl)
+        table_data = [[Paragraph(h, hdr_style) for h in headers]]
+        for _, r in df.iterrows():
+            row_cells = [Paragraph(str(r.get(c, "")).replace("\n", "<br/>"), cell_style) for c in cols_map]
+            table_data.append(row_cells)
 
-    doc.build(elements, canvasmaker=NumberedBWCanvas)
-    return buffer.getvalue()
+        main_tbl = Table(table_data, colWidths=col_widths, repeatRows=1)
+        main_tbl.setStyle(
+            TableStyle([
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.black),
+                ("LINEBELOW", (0, 0), (-1, 0), 1.2, colors.black),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                ("LEFTPADDING", (0, 0), (-1, -1), 2.5),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 2.5),
+            ])
+        )
+        elements.append(main_tbl)
+        elements.append(Spacer(1, 6 * mm))
+
+        sign_data = [
+            [
+                Paragraph("<b>Prepared By (Teacher):</b> ______________________", cell_style),
+                Paragraph("<b>Signature:</b> ______________", cell_style),
+                Paragraph("<b>Date:</b> ______________", cell_style),
+            ],
+            [
+                Paragraph("<b>Checked By (H.O.D):</b> ________________________", cell_style),
+                Paragraph("<b>Signature:</b> ______________", cell_style),
+                Paragraph("<b>Date:</b> ______________", cell_style),
+            ],
+            [
+                Paragraph("<b>Approved By (Deputy Principal):</b> ______________", cell_style),
+                Paragraph("<b>Signature & Stamp:</b> ________", cell_style),
+                Paragraph("<b>Date:</b> ______________", cell_style),
+            ],
+        ]
+        sign_tbl = Table(sign_data, colWidths=[115 * mm, 85 * mm, 77 * mm])
+        sign_tbl.setStyle(
+            TableStyle([
+                ("BOX", (0, 0), (-1, -1), 0.6, colors.black),
+                ("TOPPADDING", (0, 0), (-1, -1), 5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ])
+        )
+        elements.append(sign_tbl)
+
+        doc.build(elements, canvasmaker=NumberedBWCanvas)
+        return buffer.getvalue()
+else:
+    def generate_bw_pdf(
+        df: pd.DataFrame,
+        meta: dict,
+        reference_books: list[str],
+    ) -> bytes:
+        return b""
 
 # ==============================================================================
 # 6. BLACK-AND-WHITE WORD (.DOCX) EXPORT WITH "PAGE X OF Y" & SIGN-OFF
 # ==============================================================================
-def _add_word_field(paragraph, field_text: str):
-    run = paragraph.add_run()
-    run.font.size = Pt(8.5)
-    fldChar1 = OxmlElement("w:fldChar")
-    fldChar1.set(qn("w:fldCharType"), "begin")
-    instrText = OxmlElement("w:instrText")
-    instrText.set(qn("xml:space"), "preserve")
-    instrText.text = field_text
-    fldChar2 = OxmlElement("w:fldChar")
-    fldChar2.set(qn("w:fldCharType"), "separate")
-    fldChar3 = OxmlElement("w:fldChar")
-    fldChar3.set(qn("w:fldCharType"), "end")
-    r = run._r
-    r.append(fldChar1)
-    r.append(instrText)
-    r.append(fldChar2)
-    r.append(fldChar3)
+if HAS_DOCX:
+    def _add_word_field(paragraph, field_text: str):
+        run = paragraph.add_run()
+        run.font.size = Pt(8.5)
+        fldChar1 = OxmlElement("w:fldChar")
+        fldChar1.set(qn("w:fldCharType"), "begin")
+        instrText = OxmlElement("w:instrText")
+        instrText.set(qn("xml:space"), "preserve")
+        instrText.text = field_text
+        fldChar2 = OxmlElement("w:fldChar")
+        fldChar2.set(qn("w:fldCharType"), "separate")
+        fldChar3 = OxmlElement("w:fldChar")
+        fldChar3.set(qn("w:fldCharType"), "end")
+        r = run._r
+        r.append(fldChar1)
+        r.append(instrText)
+        r.append(fldChar2)
+        r.append(fldChar3)
 
-def generate_bw_docx(
-    df: pd.DataFrame,
-    meta: dict,
-    reference_books: list[str],
-) -> bytes:
-    doc = Document()
+    def generate_bw_docx(
+        df: pd.DataFrame,
+        meta: dict,
+        reference_books: list[str],
+    ) -> bytes:
+        doc = Document()
 
-    section = doc.sections[0]
-    section.orientation = WD_ORIENT.LANDSCAPE
-    section.page_width = Inches(11.69)
-    section.page_height = Inches(8.27)
-    section.top_margin = Inches(0.45)
-    section.bottom_margin = Inches(0.55)
-    section.left_margin = Inches(0.45)
-    section.right_margin = Inches(0.45)
+        section = doc.sections[0]
+        section.orientation = WD_ORIENT.LANDSCAPE
+        section.page_width = Inches(11.69)
+        section.page_height = Inches(8.27)
+        section.top_margin = Inches(0.45)
+        section.bottom_margin = Inches(0.55)
+        section.left_margin = Inches(0.45)
+        section.right_margin = Inches(0.45)
 
-    footer = section.footer
-    fp = footer.paragraphs[0]
-    fp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    r_left = fp.add_run("EasyGo Schemes of Work Portal   |   Page ")
-    r_left.font.size = Pt(8.5)
-    _add_word_field(fp, "PAGE")
-    r_mid = fp.add_run(" of ")
-    r_mid.font.size = Pt(8.5)
-    _add_word_field(fp, "NUMPAGES")
+        footer = section.footer
+        fp = footer.paragraphs[0]
+        fp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        r_left = fp.add_run("EasyGo Schemes of Work Portal   |   Page ")
+        r_left.font.size = Pt(8.5)
+        _add_word_field(fp, "PAGE")
+        r_mid = fp.add_run(" of ")
+        r_mid.font.size = Pt(8.5)
+        _add_word_field(fp, "NUMPAGES")
 
-    h1 = doc.add_paragraph()
-    h1.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r1 = h1.add_run((meta.get("school_name") or "KENYA SCHEME OF WORK").upper())
-    r1.bold = True
-    r1.font.size = Pt(14)
+        h1 = doc.add_paragraph()
+        h1.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r1 = h1.add_run((meta.get("school_name") or "KENYA SCHEME OF WORK").upper())
+        r1.bold = True
+        r1.font.size = Pt(14)
 
-    h2 = doc.add_paragraph()
-    h2.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r2 = h2.add_run(
-        f"{meta['curriculum']} SCHEME OF WORK  |  {meta['grade']} — {meta['learning_area']}  |  {meta['term']} {meta['year']}"
-    )
-    r2.bold = True
-    r2.font.size = Pt(10.5)
+        h2 = doc.add_paragraph()
+        h2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r2 = h2.add_run(
+            f"{meta['curriculum']} SCHEME OF WORK  |  {meta['grade']} — {meta['learning_area']}  |  {meta['term']} {meta['year']}"
+        )
+        r2.bold = True
+        r2.font.size = Pt(10.5)
 
-    books_str = " ; ".join([b for b in reference_books if b]) or "Approved KICD / KNEC Coursebooks"
-    info_p = doc.add_paragraph()
-    r_info = info_p.add_run(
-        f"Teacher: {meta.get('teacher_name', '')}   |   Lessons/Week: {meta.get('lessons_per_week', 5)}   |   "
-        f"Approved Reference Materials: {books_str}"
-    )
-    r_info.font.size = Pt(9)
+        books_str = " ; ".join([b for b in reference_books if b]) or "Approved KICD / KNEC Coursebooks"
+        info_p = doc.add_paragraph()
+        r_info = info_p.add_run(
+            f"Teacher: {meta.get('teacher_name', '')}   |   Lessons/Week: {meta.get('lessons_per_week', 5)}   |   "
+            f"Approved Reference Materials: {books_str}"
+        )
+        r_info.font.size = Pt(9)
 
-    is_cbc = "CBC" in meta["curriculum"].upper()
-    if is_cbc:
-        headers = [
-            "Wk", "Lsn", "Strand", "Sub-Strand",
-            "Specific Learning Outcomes", "Key Inquiry Q(s)",
-            "Learning Experiences", "Core Comp, Values & PCIs",
-            "Learning Resources", "References (Pages)", "Assessment", "Refl.",
-        ]
-        cols_map = [
-            "Week", "Lesson", "Strand / Topic", "Sub-Strand / Sub-Topic",
-            "Specific Learning Outcomes / Objectives", "Key Inquiry Question(s)",
-            "Learning Experiences / Activities", "Core Competencies, Values & PCIs",
-            "Learning Resources", "References (Book & Pages)", "Assessment", "Reflection",
-        ]
-    else:
-        headers = [
-            "Wk", "Lsn", "Topic", "Sub-Topic",
-            "Specific Objectives", "Teaching / Learning Activities",
-            "Teaching / Learning Aids", "References (Book & Pages)",
-            "Assessment", "Remarks",
-        ]
-        cols_map = [
-            "Week", "Lesson", "Strand / Topic", "Sub-Strand / Sub-Topic",
-            "Specific Learning Outcomes / Objectives", "Learning Experiences / Activities",
-            "Learning Resources", "References (Book & Pages)",
-            "Assessment", "Reflection",
-        ]
+        is_cbc = "CBC" in meta["curriculum"].upper()
+        if is_cbc:
+            headers = [
+                "Wk", "Lsn", "Strand", "Sub-Strand",
+                "Specific Learning Outcomes", "Key Inquiry Q(s)",
+                "Learning Experiences", "Core Comp, Values & PCIs",
+                "Learning Resources", "References (Pages)", "Assessment", "Refl.",
+            ]
+            cols_map = [
+                "Week", "Lesson", "Strand / Topic", "Sub-Strand / Sub-Topic",
+                "Specific Learning Outcomes / Objectives", "Key Inquiry Question(s)",
+                "Learning Experiences / Activities", "Core Competencies, Values & PCIs",
+                "Learning Resources", "References (Book & Pages)", "Assessment", "Reflection",
+            ]
+        else:
+            headers = [
+                "Wk", "Lsn", "Topic", "Sub-Topic",
+                "Specific Objectives", "Teaching / Learning Activities",
+                "Teaching / Learning Aids", "References (Book & Pages)",
+                "Assessment", "Remarks",
+            ]
+            cols_map = [
+                "Week", "Lesson", "Strand / Topic", "Sub-Strand / Sub-Topic",
+                "Specific Learning Outcomes / Objectives", "Learning Experiences / Activities",
+                "Learning Resources", "References (Book & Pages)",
+                "Assessment", "Reflection",
+            ]
 
-    tbl = doc.add_table(rows=1, cols=len(headers))
-    tbl.style = "Table Grid"
-    hdr_cells = tbl.rows[0].cells
-    for idx, text in enumerate(headers):
-        p = hdr_cells[idx].paragraphs[0]
-        run = p.add_run(text)
-        run.bold = True
-        run.font.size = Pt(8)
+        tbl = doc.add_table(rows=1, cols=len(headers))
+        tbl.style = "Table Grid"
+        hdr_cells = tbl.rows[0].cells
+        for idx, text in enumerate(headers):
+            p = hdr_cells[idx].paragraphs[0]
+            run = p.add_run(text)
+            run.bold = True
+            run.font.size = Pt(8)
 
-    for _, r in df.iterrows():
-        row_cells = tbl.add_row().cells
-        for idx, col_name in enumerate(cols_map):
-            p = row_cells[idx].paragraphs[0]
-            run = p.add_run(str(r.get(col_name, "")))
-            run.font.size = Pt(7.5)
+        for _, r in df.iterrows():
+            row_cells = tbl.add_row().cells
+            for idx, col_name in enumerate(cols_map):
+                p = row_cells[idx].paragraphs[0]
+                run = p.add_run(str(r.get(col_name, "")))
+                run.font.size = Pt(7.5)
 
-    doc.add_paragraph()
-    sign_p = doc.add_paragraph()
-    r_sign = sign_p.add_run(
-        "Prepared By (Teacher): ______________________   Signature: ______________   Date: ______________\n"
-        "Checked By (H.O.D): ________________________   Signature: ______________   Date: ______________\n"
-        "Approved By (Deputy Principal): ______________   Signature & Stamp: ________   Date: ______________"
-    )
-    r_sign.bold = True
-    r_sign.font.size = Pt(9)
+        doc.add_paragraph()
+        sign_p = doc.add_paragraph()
+        r_sign = sign_p.add_run(
+            "Prepared By (Teacher): ______________________   Signature: ______________   Date: ______________\n"
+            "Checked By (H.O.D): ________________________   Signature: ______________   Date: ______________\n"
+            "Approved By (Deputy Principal): ______________   Signature & Stamp: ________   Date: ______________"
+        )
+        r_sign.bold = True
+        r_sign.font.size = Pt(9)
 
-    out = io.BytesIO()
-    doc.save(out)
-    return out.getvalue()
+        out = io.BytesIO()
+        doc.save(out)
+        return out.getvalue()
+else:
+    def generate_bw_docx(
+        df: pd.DataFrame,
+        meta: dict,
+        reference_books: list[str],
+    ) -> bytes:
+        return b""
 # ==============================================================================
 # 7. AUTHENTICATION HELPERS (UNIFIED TEACHER & SUPERADMIN LOGIN + SMS OTP)
 # ==============================================================================
@@ -913,7 +946,6 @@ def render_teacher_workspace(conn, user: dict):
                 conn.commit()
                 st.success("Scheme saved to your account!")
 
-                # Send Africa's Talking SMS confirmation if teacher has a phone number
                 with conn.cursor() as cur:
                     cur.execute("SELECT phone_number FROM portal_users WHERE username = %s;", (user["username"],))
                     p_row = cur.fetchone()
@@ -926,24 +958,30 @@ def render_teacher_workspace(conn, user: dict):
                         st.toast(sms_msg)
 
         with ex2:
-            pdf_bytes = generate_bw_pdf(edited_df, meta, ref_books)
-            st.download_button(
-                label="📄 Download Black & White PDF",
-                data=pdf_bytes,
-                file_name=f"Scheme_{meta['grade']}_{meta['learning_area']}_{meta['term']}.pdf".replace(" ", "_"),
-                mime="application/pdf",
-                use_container_width=True,
-            )
+            if HAS_REPORTLAB:
+                pdf_bytes = generate_bw_pdf(edited_df, meta, ref_books)
+                st.download_button(
+                    label="📄 Download Black & White PDF",
+                    data=pdf_bytes,
+                    file_name=f"Scheme_{meta['grade']}_{meta['learning_area']}_{meta['term']}.pdf".replace(" ", "_"),
+                    mime="application/pdf",
+                    use_container_width=True,
+                )
+            else:
+                st.warning("PDF export unavailable: add `reportlab` to `requirements.txt` and redeploy.")
 
         with ex3:
-            docx_bytes = generate_bw_docx(edited_df, meta, ref_books)
-            st.download_button(
-                label="📝 Download Black & White Word (.docx)",
-                data=docx_bytes,
-                file_name=f"Scheme_{meta['grade']}_{meta['learning_area']}_{meta['term']}.docx".replace(" ", "_"),
-                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                use_container_width=True,
-            )
+            if HAS_DOCX:
+                docx_bytes = generate_bw_docx(edited_df, meta, ref_books)
+                st.download_button(
+                    label="📝 Download Black & White Word (.docx)",
+                    data=docx_bytes,
+                    file_name=f"Scheme_{meta['grade']}_{meta['learning_area']}_{meta['term']}.docx".replace(" ", "_"),
+                    mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    use_container_width=True,
+                )
+            else:
+                st.warning("Word export unavailable: add `python-docx` to `requirements.txt` and redeploy.")
 
     # Saved Schemes History
     with st.expander("🗂️ My Saved Schemes", expanded=False):
