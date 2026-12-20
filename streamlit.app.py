@@ -262,8 +262,7 @@ def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
     if not at_key:
         return False, "Africa's Talking api_key not found in Secrets."
 
-    try:
-        url = "https://africastalking.com"
+    try:   url = "https://africastalking.com"
         if at_user == "sandbox":
             url = "https://africastalking.com"
 
