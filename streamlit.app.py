@@ -1817,5 +1817,6 @@ def render_superadmin_dashboard():
                 conn.close()
             st.success("All syllabus topics and sub-topics updated across all grades!")
             st.rerun()
-if __name__ == "__main__":
+            if __name__ == "__main__":
     main()
+
