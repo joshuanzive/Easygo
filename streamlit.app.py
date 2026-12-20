@@ -1817,6 +1817,610 @@ def render_superadmin_dashboard():
                 conn.close()
             st.success("All syllabus topics and sub-topics updated across all grades!")
             st.rerun()
-            if __name__ == "__main__":
-    main()
+# ==============================================================================
+# 8. MAIN SCHEMES OF WORK WORKSPACE (4-STEP DROPDOWN + TERM SPREADER)
+# ==============================================================================
+def render_schemes_workspace(teacher: dict):
+    st.title("Schemes of Work Generator (CBC/CBE & 8-4-4)")
 
+    # 1. Curriculum System Selector
+    curr_col1, _ = st.columns([2, 3])
+    selected_curr = curr_col1.radio(
+        "Curriculum System",
+        options=CURRICULUM_OPTIONS,
+        horizontal=True,
+        key="active_curriculum",
+    )
+    is_844 = selected_curr == "8-4-4"
+    lbl_grade = "Class / Form" if is_844 else "Class / Grade"
+    lbl_area = "Subject" if is_844 else "Subject / Learning Area"
+    lbl_strand = "Topic" if is_844 else "Strand"
+    lbl_sub = "Sub-Topic" if is_844 else "Sub-Strand"
+
+    # 2. Pick Class (Grade/Form), Subject, Term & Year
+    assigned_grades = parse_csv_list(teacher.get("assigned_grades", ""))
+    assigned_areas = parse_csv_list(teacher.get("assigned_learning_areas", ""))
+
+    level_pool = EIGHT_FOUR_FOUR_FORMS if is_844 else CBC_GRADES
+    matching_grades = [g for g in assigned_grades if g in level_pool]
+    grade_options = list(dict.fromkeys(matching_grades + level_pool))
+    default_grade = matching_grades[0] if matching_grades else ("Form 4" if is_844 else "Grade 7")
+    grade_idx = grade_options.index(default_grade) if default_grade in grade_options else 0
+
+    c1, c2, c3, c4 = st.columns([1.4, 1.8, 1.1, 1.0])
+    s_grade = c1.selectbox(
+        f"1. Select {lbl_grade}",
+        options=grade_options,
+        index=grade_idx,
+        key=f"sw_grade_{selected_curr}",
+    )
+    level_badge = get_level_badge(selected_curr, s_grade)
+    c1.caption(f"Level: **{level_badge}**")
+
+    subject_pool = get_subjects_for_level(selected_curr, s_grade)
+    matching_areas = [a for a in assigned_areas if a in subject_pool]
+    subject_options = list(dict.fromkeys(matching_areas + subject_pool))
+    default_area = matching_areas[0] if matching_areas else subject_pool[0]
+    area_idx = subject_options.index(default_area) if default_area in subject_options else 0
+
+    s_area = c2.selectbox(
+        f"2. Select {lbl_area}",
+        options=subject_options,
+        index=area_idx,
+        key=f"sw_area_sel_{selected_curr}_{s_grade}",
+    )
+    c2.caption(f"Showing **{len(subject_pool)}** level subjects")
+
+    s_term = c3.selectbox("3. Term", ["Term 1", "Term 2", "Term 3"], key="sw_term")
+    s_year = c4.number_input("4. Year", min_value=2024, max_value=2035, value=datetime.now().year, key="sw_year")
+
+    # 3. Carry Forward Uncovered Content from Previous Terms
+    render_uncovered_rollover_section(
+        teacher=teacher,
+        curriculum=selected_curr,
+        target_grade=s_grade,
+        target_area=s_area,
+        target_term=s_term,
+        target_year=int(s_year),
+    )
+
+    # 4. Fetch Pre-Populated Topics & Sub-Topics (Strict Per-Class Filter)
+    conn = get_db_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT * FROM cbe_curriculum_bank
+                WHERE curriculum = %s
+                  AND grade = %s
+                  AND learning_area ILIKE %s
+                ORDER BY id ASC;
+                """,
+                (selected_curr, s_grade.strip(), s_area.strip()),
+            )
+            matching_rows = [dict(r) for r in cur.fetchall()]
+
+            if not matching_rows:
+                seed_all_syllabus_entries(conn)
+                cur.execute(
+                    """
+                    SELECT * FROM cbe_curriculum_bank
+                    WHERE curriculum = %s
+                      AND grade = %s
+                      AND learning_area ILIKE %s
+                    ORDER BY id ASC;
+                    """,
+                    (selected_curr, s_grade.strip(), s_area.strip()),
+                )
+                matching_rows = [dict(r) for r in cur.fetchall()]
+    finally:
+        conn.close()
+
+    term_cb1 = matching_rows[0].get("coursebook_1", "") if matching_rows else ""
+    term_cb2 = matching_rows[0].get("coursebook_2", "") if matching_rows else ""
+    term_cb3 = matching_rows[0].get("coursebook_3", "") if matching_rows else ""
+
+    # 5. Multi-Topic Selector, Content Customizer & Teacher-Controlled Term Spreader
+    with st.container(border=True):
+        st.markdown(f"### Select {lbl_strand}s & Spread Across {s_term} ({s_grade} — {s_area})")
+
+        scope_key = f"{selected_curr}_{s_grade}_{s_area}".replace(" ", "_").replace("/", "_")
+        raw_chosen = []
+
+        if not matching_rows:
+            st.warning(f"No default syllabus items found for **{s_grade} — {s_area}**. You can add custom {lbl_strand}s below.")
+        else:
+            all_strands = list(dict.fromkeys(r["strand"] for r in matching_rows))
+            strands_key = f"ms_strands_{scope_key}"
+            subs_key = f"ms_subs_{scope_key}"
+
+            if strands_key not in st.session_state:
+                st.session_state[strands_key] = list(all_strands)
+
+            st_hdr1, st_hdr2, st_hdr3 = st.columns([6, 1.2, 1.2])
+            st_hdr1.markdown(f"**3. Choose {lbl_strand}(s) to Teach in {s_term}**")
+            if st_hdr2.button("All Topics", key=f"all_st_{scope_key}", use_container_width=True):
+                st.session_state[strands_key] = list(all_strands)
+                st.session_state.pop(subs_key, None)
+                st.rerun()
+            if st_hdr3.button("Clear", key=f"clr_st_{scope_key}", use_container_width=True):
+                st.session_state[strands_key] = []
+                st.session_state[subs_key] = []
+                st.rerun()
+
+            chosen_strands = st.multiselect(
+                f"Choose {lbl_strand}(s)",
+                options=all_strands,
+                key=strands_key,
+                label_visibility="collapsed",
+            )
+
+            filtered_by_strand = [r for r in matching_rows if r["strand"] in chosen_strands]
+            sub_labels = [f"{r['strand']} -> {r['sub_strand']}" for r in filtered_by_strand]
+            sub_lookup = {f"{r['strand']} -> {r['sub_strand']}": r for r in filtered_by_strand}
+
+            if subs_key not in st.session_state:
+                st.session_state[subs_key] = list(sub_labels)
+            else:
+                st.session_state[subs_key] = [
+                    s for s in st.session_state[subs_key] if s in sub_labels
+                ]
+
+            sub_hdr1, sub_hdr2, sub_hdr3 = st.columns([6, 1.2, 1.2])
+            sub_hdr1.markdown(f"**4. Confirm {lbl_sub}(s) ({len(sub_labels)} available)**")
+            if sub_hdr2.button("All Sub-Topics", key=f"all_sub_{scope_key}", use_container_width=True):
+                st.session_state[subs_key] = list(sub_labels)
+                st.rerun()
+            if sub_hdr3.button("Clear", key=f"clr_sub_{scope_key}", use_container_width=True):
+                st.session_state[subs_key] = []
+                st.rerun()
+
+            chosen_sub_labels = st.multiselect(
+                f"Confirm {lbl_sub}(s)",
+                options=sub_labels,
+                key=subs_key,
+                label_visibility="collapsed",
+            )
+
+            raw_chosen = [sub_lookup[lbl] for lbl in chosen_sub_labels]
+
+        # Pre-generation Content & Reference Page Customizer
+        custom_overrides = {}
+        if raw_chosen:
+            with st.expander(
+                f"Customise Content Covered, Coursebooks & Reference Pages ({len(raw_chosen)} selected)",
+                expanded=False,
+            ):
+                st.caption("Edit outcomes, activities, coursebooks, or exact reference page numbers before generating:")
+                for idx, item in enumerate(raw_chosen):
+                    item_key = f"{scope_key}_pre_{idx}_{item['sub_strand'][:20]}"
+                    st.markdown(f"**{idx + 1}. {item['strand']} -> {item['sub_strand']}**")
+                    e1, e2 = st.columns(2)
+                    c_out = e1.text_area(
+                        "Specific Objectives / Outcomes",
+                        value=item.get("learning_outcomes", ""),
+                        height=85,
+                        key=f"{item_key}_out",
+                    )
+                    c_exp = e2.text_area(
+                        "Learning Experiences / Activities",
+                        value=item.get("learning_experiences", ""),
+                        height=85,
+                        key=f"{item_key}_exp",
+                    )
+                    r1, r2, r3, r4 = st.columns([2, 2, 2, 1.5])
+                    c_cb1 = r1.text_input("Coursebook 1", value=item.get("coursebook_1", ""), key=f"{item_key}_cb1")
+                    c_cb2 = r2.text_input("Coursebook 2", value=item.get("coursebook_2", ""), key=f"{item_key}_cb2")
+                    c_cb3 = r3.text_input("Coursebook 3", value=item.get("coursebook_3", ""), key=f"{item_key}_cb3")
+                    c_pg = r4.text_input(
+                        "Ref Page Nos",
+                        value=item.get("reference_pages", ""),
+                        placeholder="e.g. pp. 12-18",
+                        key=f"{item_key}_pg",
+                    )
+                    custom_overrides[idx] = {
+                        "learning_outcomes": c_out.strip(),
+                        "learning_experiences": c_exp.strip(),
+                        "coursebook_1": c_cb1.strip(),
+                        "coursebook_2": c_cb2.strip(),
+                        "coursebook_3": c_cb3.strip(),
+                        "reference_pages": c_pg.strip(),
+                    }
+                    st.divider()
+
+        # Optional Custom Topic / Sub-Topic Adder
+        with st.expander(f"Add Custom {lbl_strand} / {lbl_sub} Not Listed Above", expanded=False):
+            ct1, ct2 = st.columns(2)
+            cust_strand = ct1.text_input(f"Custom {lbl_strand}", key=f"add_st_{scope_key}")
+            cust_sub = ct2.text_input(f"Custom {lbl_sub}", key=f"add_sub_{scope_key}")
+            ct3, ct4 = st.columns(2)
+            cust_out = ct3.text_area("Specific Objectives / Outcomes", height=75, key=f"add_out_{scope_key}")
+            cust_exp = ct4.text_area("Learning Experiences / Activities", height=75, key=f"add_exp_{scope_key}")
+            ct5, ct6, ct7 = st.columns([2, 2, 1.5])
+            cust_kiq = ct5.text_input("Key Inquiry Questions", key=f"add_kiq_{scope_key}")
+            cust_res = ct6.text_input("Learning Resources / Aids", key=f"add_res_{scope_key}")
+            cust_pgs = ct7.text_input("Reference Page Nos", placeholder="e.g. pp. 45-50", key=f"add_pgs_{scope_key}")
+
+        chosen_items = []
+        for idx, item in enumerate(raw_chosen):
+            merged = dict(item)
+            if idx in custom_overrides:
+                merged.update(custom_overrides[idx])
+            chosen_items.append(merged)
+
+        if cust_strand.strip() and cust_sub.strip():
+            chosen_items.append({
+                "strand": cust_strand.strip(),
+                "sub_strand": cust_sub.strip(),
+                "learning_outcomes": cust_out.strip() or f"By the end of the lesson, the learner should be able to explain {cust_sub.strip()}.",
+                "key_inquiry_q": cust_kiq.strip(),
+                "learning_experiences": cust_exp.strip(),
+                "core_comp_values_pcis": "",
+                "learning_resources": cust_res.strip(),
+                "coursebook_1": term_cb1,
+                "coursebook_2": term_cb2,
+                "coursebook_3": term_cb3,
+                "reference_pages": cust_pgs.strip(),
+                "assessment_methods": "Oral questions, written exercise",
+            })
+
+        if chosen_items:
+            term_cb1 = chosen_items[0].get("coursebook_1", "")
+            term_cb2 = chosen_items[0].get("coursebook_2", "")
+            term_cb3 = chosen_items[0].get("coursebook_3", "")
+
+        st.divider()
+        st.markdown("**Term Pacing & Calendar Setup (Decide Your Own Schedule)**")
+        p1, p2, p3 = st.columns(3)
+        start_wk = p1.number_input("Start Teaching Week", min_value=1, max_value=14, value=1, key="sp_start_wk")
+        end_wk = p2.number_input("End Teaching Week", min_value=1, max_value=14, value=11, key="sp_end_wk")
+        lpw = p3.number_input("Lessons per Week", min_value=1, max_value=12, value=4, key="sp_lpw")
+
+        m1, m2, m3, m4 = st.columns(4)
+        inc_opener = m1.checkbox("Week 1 Opener Exam", value=True, key="sp_inc_opener")
+        mid_choice = m2.selectbox(
+            "Mid-Term Break Week",
+            options=["None"] + list(range(4, 11)),
+            index=4,
+            key="sp_mid_wk",
+        )
+        exam_choice = m3.selectbox(
+            "End-Term Exams Week",
+            options=["None"] + list(range(9, 15)),
+            index=4,
+            key="sp_exam_wk",
+        )
+        close_choice = m4.selectbox(
+            "Closing & Reports Week",
+            options=["None"] + list(range(10, 15)),
+            index=4,
+            key="sp_close_wk",
+        )
+
+        st.markdown("**Bulk Reference Page Range Auto-Fill (Optional)**")
+        bpg1, bpg2, bpg3, bpg4 = st.columns([1.4, 1.1, 1.1, 1.6])
+        pre_auto_pages = bpg1.checkbox("Auto-fill pages on generate", value=False, key="pre_auto_pg_chk")
+        pre_start_pg = bpg2.number_input("From Page", min_value=1, max_value=2000, value=1, key="pre_start_pg")
+        pre_end_pg = bpg3.number_input("To Page", min_value=1, max_value=2000, value=60, key="pre_end_pg")
+        pre_pg_prefix = bpg4.text_input("Page Prefix", value="pp.", placeholder="e.g. Bk 1 pp.", key="pre_pg_prefix")
+
+        replace_term = st.checkbox(
+            f"Replace existing {s_term} {s_year} rows before generating scheme",
+            value=True,
+            key="sp_replace_term",
+        )
+
+        if st.button(
+            f"Generate Scheme ({len(chosen_items)} Chosen {lbl_sub}(s) Spread Across {s_term})",
+            type="primary",
+            use_container_width=True,
+            key="btn_spread_term",
+        ):
+            if not chosen_items:
+                st.warning(f"Select at least one {lbl_strand} and {lbl_sub}.")
+            elif int(end_wk) < int(start_wk):
+                st.error("End Teaching Week must be greater than or equal to Start Teaching Week.")
+            else:
+                spread_rows = spread_topics_across_term(
+                    selected_items=chosen_items,
+                    start_week=int(start_wk),
+                    end_week=int(end_wk),
+                    lessons_per_week=int(lpw),
+                    include_opener=inc_opener,
+                    midterm_week=None if mid_choice == "None" else int(mid_choice),
+                    exams_week=None if exam_choice == "None" else int(exam_choice),
+                    closing_week=None if close_choice == "None" else int(close_choice),
+                    is_844=is_844,
+                )
+
+                if pre_auto_pages and int(pre_end_pg) >= int(pre_start_pg):
+                    non_teaching = {
+                        "REPORTING & OPENER ASSESSMENT",
+                        "REPORTING & DIAGNOSTIC ASSESSMENT",
+                        "MID-TERM ASSESSMENT & BREAK",
+                        "END-OF-TERM EXAMINATIONS",
+                        "MARKING, REPORT CARDS & CLOSING",
+                    }
+                    teaching_rows = [r for r in spread_rows if r["strand"] not in non_teaching]
+                    n_teach = len(teaching_rows)
+                    if n_teach > 0:
+                        s_p, e_p = int(pre_start_pg), int(pre_end_pg)
+                        tot_p = e_p - s_p + 1
+                        pfx = f"{pre_pg_prefix.strip()} " if pre_pg_prefix.strip() else ""
+                        for idx, r in enumerate(teaching_rows):
+                            p1 = s_p + (idx * tot_p) // n_teach
+                            p2 = max(p1, s_p + ((idx + 1) * tot_p) // n_teach - 1)
+                            r["reference_pages"] = f"{pfx}{p1}" if p1 == p2 else f"{pfx}{p1}-{p2}"
+
+                records = [
+                    (
+                        teacher.get("school_id", 1),
+                        teacher["id"],
+                        selected_curr,
+                        teacher["full_name"],
+                        s_grade.strip(),
+                        s_area.strip(),
+                        s_term,
+                        int(s_year),
+                        int(r["week"]),
+                        int(r["lesson"]),
+                        r["strand"],
+                        r["sub_strand"],
+                        r["learning_outcomes"],
+                        r.get("key_inquiry_q", ""),
+                        r.get("learning_experiences", ""),
+                        "" if is_844 else r.get("core_comp_values_pcis", ""),
+                        r.get("learning_resources", ""),
+                        r.get("coursebook_1", ""),
+                        r.get("coursebook_2", ""),
+                        r.get("coursebook_3", ""),
+                        r.get("reference_pages", ""),
+                        r.get("assessment_methods", ""),
+                        "",
+                    )
+                    for r in spread_rows
+                ]
+
+                conn = get_db_conn()
+                try:
+                    with conn.cursor() as cur:
+                        if replace_term:
+                            cur.execute(
+                                """
+                                DELETE FROM cbe_schemes
+                                WHERE teacher_id = %s
+                                  AND COALESCE(curriculum, 'CBC / CBE') = %s
+                                  AND grade = %s
+                                  AND learning_area ILIKE %s
+                                  AND term = %s
+                                  AND year = %s;
+                                """,
+                                (
+                                    teacher["id"],
+                                    selected_curr,
+                                    s_grade.strip(),
+                                    s_area.strip(),
+                                    s_term,
+                                    int(s_year),
+                                ),
+                            )
+
+                        execute_values(
+                            cur,
+                            """
+                            INSERT INTO cbe_schemes (
+                                school_id, teacher_id, curriculum, facilitator_name, grade, learning_area,
+                                term, year, week, lesson, strand, sub_strand, learning_outcomes,
+                                key_inquiry_q, learning_experiences, core_comp_values_pcis, learning_resources,
+                                coursebook_1, coursebook_2, coursebook_3, reference_pages,
+                                assessment_methods, reflection
+                            ) VALUES %s;
+                            """,
+                            records,
+                        )
+                    conn.commit()
+                    st.success(
+                        f"Generated {len(records)} scheme lessons across {s_term} {s_year}!"
+                    )
+                    st.rerun()
+                finally:
+                    conn.close()
+
+    # 6. Saved Scheme Entries, Coverage Metrics & Customizer
+    st.divider()
+    conn = get_db_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT * FROM cbe_schemes
+                WHERE teacher_id = %s
+                  AND COALESCE(curriculum, 'CBC / CBE') = %s
+                  AND grade = %s
+                  AND learning_area ILIKE %s
+                  AND term = %s
+                  AND year = %s
+                ORDER BY week ASC, lesson ASC;
+                """,
+                (teacher["id"], selected_curr, s_grade.strip(), s_area.strip(), s_term, int(s_year)),
+            )
+            scheme_rows = cur.fetchall()
+    finally:
+        conn.close()
+
+    if not scheme_rows:
+        st.info("No scheme generated yet for this Class, Subject, and Term. Pick your topics above and click Generate Scheme.")
+        render_admin_absa_reconciliation(teacher)
+        return
+
+    st.subheader(f"Generated {selected_curr} Scheme: {s_grade} — {s_area} ({s_term} {s_year}) [{len(scheme_rows)} Lessons]")
+    for row in scheme_rows:
+        c_txt, c_cov, c_del = st.columns([6, 2, 1])
+        carried_note = f" *({row['carried_from_term']})*" if row.get("carried_from_term") else ""
+        pg_note = f" `[Pages: {row['reference_pages']}]`" if row.get("reference_pages") else ""
+        c_txt.write(
+            f"**Wk {row['week']} Lsn {row['lesson']}** | {row['strand']} -> *{row['sub_strand']}*{pg_note}{carried_note}"
+        )
+
+        btn_cov_lbl = "Covered (Undo)" if row.get("is_covered") else "Mark Covered"
+        if c_cov.button(btn_cov_lbl, key=f"cov_sw_{row['id']}"):
+            conn = get_db_conn()
+            try:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "UPDATE cbe_schemes SET is_covered = NOT COALESCE(is_covered, FALSE) WHERE id = %s AND teacher_id = %s;",
+                        (row["id"], teacher["id"]),
+                    )
+                conn.commit()
+                st.rerun()
+            finally:
+                conn.close()
+
+        if c_del.button("Delete", key=f"del_sw_{row['id']}"):
+            conn = get_db_conn()
+            try:
+                with conn.cursor() as cur:
+                    cur.execute("DELETE FROM cbe_schemes WHERE id=%s AND teacher_id=%s;", (row["id"], teacher["id"]))
+                conn.commit()
+                st.rerun()
+            finally:
+                conn.close()
+
+    covered_count = sum(1 for r in scheme_rows if r.get("is_covered"))
+    uncovered_count = len(scheme_rows) - covered_count
+    pct_covered = (covered_count / len(scheme_rows) * 100) if scheme_rows else 0.0
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Total Planned", f"{len(scheme_rows)} Lsns")
+    m2.metric("Covered", f"{covered_count} ({pct_covered:.0f}%)")
+    m3.metric("Not Covered (For Next Term Rollover)", f"{uncovered_count} Lsns")
+
+    cust_opts = render_scheme_customizer(teacher, scheme_rows, is_844)
+
+    # 7. Download Gate: Schemes Only (1 Free Welcome Credit / KES 25 Per Scheme Per Session)
+    s_key = f"{teacher['id']}|{selected_curr}|{s_grade.strip()}|{s_area.strip().lower()}|{s_term}|{int(s_year)}"
+    if "unlocked_schemes" not in st.session_state:
+        st.session_state["unlocked_schemes"] = set()
+
+    meta = {
+        "curriculum": selected_curr,
+        "level_badge": level_badge,
+        "school_name": teacher["school_name"],
+        "school_motto": cust_opts["school_motto"],
+        "dept_name": cust_opts["dept_name"],
+        "include_signoff": cust_opts["include_signoff"],
+        "include_cc_col": cust_opts["include_cc_col"],
+        "facilitator": teacher["full_name"],
+        "tsc_number": teacher.get("tsc_number", ""),
+        "grade": cust_opts["custom_grade"],
+        "learning_area": s_area.strip(),
+        "term": cust_opts["custom_term"],
+        "year": cust_opts["custom_year"],
+        "coursebook_1": term_cb1,
+        "coursebook_2": term_cb2,
+        "coursebook_3": term_cb3,
+    }
+
+    if s_key in st.session_state["unlocked_schemes"]:
+        st.success(f"Scheme unlocked for this session ({cust_opts['custom_grade']} {s_area} - {cust_opts['custom_term']} {cust_opts['custom_year']}).")
+        dl1, dl2 = st.columns(2)
+        dl1.download_button(
+            "Download Scheme of Work (PDF)",
+            data=build_scheme_pdf(scheme_rows, meta),
+            file_name=f"Scheme_{cust_opts['custom_grade']}_{s_area}_{cust_opts['custom_term']}.pdf".replace(" ", "_"),
+            mime="application/pdf",
+            type="primary",
+            use_container_width=True,
+            key=f"dl_pdf_{s_key}",
+        )
+        dl2.download_button(
+            "Download Scheme of Work (Word .docx)",
+            data=build_scheme_docx(scheme_rows, meta),
+            file_name=f"Scheme_{cust_opts['custom_grade']}_{s_area}_{cust_opts['custom_term']}.docx".replace(" ", "_"),
+            mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            use_container_width=True,
+            key=f"dl_docx_{s_key}",
+        )
+    else:
+        balance = get_teacher_balance(teacher["id"])
+        absa_paybill = st.secrets.get("ABSA_PAYBILL", DEFAULT_ABSA_PAYBILL)
+        absa_acct = st.secrets.get("ABSA_ACCOUNT_NO", DEFAULT_ABSA_ACCOUNT)
+
+        with st.container(border=True):
+            st.markdown(f"### Download Scheme of Work — **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**")
+            st.write(f"Your Wallet Balance: **KES {balance:,.2f}** (1 scheme = KES {SCHEME_DOWNLOAD_FEE_KES:.0f} per session)")
+
+            if balance >= SCHEME_DOWNLOAD_FEE_KES:
+                btn_text = (
+                    "Claim Your 1st Free Scheme Download (KES 25 Welcome Credit)"
+                    if balance == SCHEME_DOWNLOAD_FEE_KES
+                    else f"Unlock Download (Deduct KES {SCHEME_DOWNLOAD_FEE_KES:.0f} from Wallet)"
+                )
+                if st.button(btn_text, type="primary", key=f"unlock_{s_key}"):
+                    conn = get_db_conn()
+                    try:
+                        with conn.cursor() as cur:
+                            cur.execute(
+                                """
+                                UPDATE cbe_teachers
+                                SET wallet_balance_kes = wallet_balance_kes - %s
+                                WHERE id = %s AND COALESCE(wallet_balance_kes, 0) >= %s
+                                RETURNING wallet_balance_kes;
+                                """,
+                                (SCHEME_DOWNLOAD_FEE_KES, teacher["id"], SCHEME_DOWNLOAD_FEE_KES),
+                            )
+                            upd = cur.fetchone()
+                            if not upd:
+                                st.error(f"Insufficient wallet balance. Top up via Absa Paybill {absa_paybill}.")
+                                return
+
+                            new_bal = float(upd["wallet_balance_kes"])
+                            debit_ref = f"SW-{teacher['id']}-{datetime.now().strftime('%Y%m%d%H%M%S')}"
+                            cur.execute(
+                                """
+                                INSERT INTO cbe_wallet_ledger (
+                                    teacher_id, txn_type, amount_kes, reference, description
+                                ) VALUES (%s, 'DEBIT', %s, %s, %s);
+                                """,
+                                (
+                                    teacher["id"],
+                                    SCHEME_DOWNLOAD_FEE_KES,
+                                    debit_ref,
+                                    f"Scheme Download: {s_grade} {s_area} ({s_term} {s_year})",
+                                ),
+                            )
+                        conn.commit()
+                        st.session_state["teacher_user"]["wallet_balance_kes"] = new_bal
+                        st.session_state["unlocked_schemes"].add(s_key)
+                        st.rerun()
+                    finally:
+                        conn.close()
+            else:
+                st.warning(
+                    f"Insufficient balance (need **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**). "
+                    f"Top up in the sidebar via **M-Pesa Paybill `{absa_paybill}`**, Account **`{absa_acct}`**."
+                )
+
+    render_admin_absa_reconciliation(teacher)
+
+
+# ==============================================================================
+# 9. APP ENTRY POINT
+# ==============================================================================
+def main():
+    try:
+        init_all_tables()
+    except Exception as e:
+        st.error(f"Database initialization error: {e}")
+        st.info("Check DATABASE_URL in Streamlit App Settings -> Secrets, then refresh the page.")
+        st.stop()
+
+    if st.session_state.get("is_superadmin"):
+        render_superadmin_dashboard()
+        return
+
+    teacher = require_teacher_login()
+    if teacher:
+        render_schemes_workspace(teacher)
+
+
+main()
