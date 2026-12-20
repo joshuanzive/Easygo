@@ -11,6 +11,12 @@ from fpdf import FPDF
 from docx import Document
 from docx.shared import Inches, Pt
 from docx.enum.section import WD_ORIENT
+from syllabus_seeder import (
+    CBC_LEVEL_SUBJECT_MAP,
+    EIGHT_FOUR_FOUR_PRIMARY_SUBJECTS,
+    EIGHT_FOUR_FOUR_SECONDARY_SUBJECTS,
+    seed_all_syllabus_entries,
+)
 
 # ==============================================================================
 # 0. CONSTANTS, PAYMENT SETTINGS & CURRICULUM CONFIGURATIONS (CBC/CBE & 8-4-4)
@@ -38,134 +44,22 @@ EIGHT_FOUR_FOUR_FORMS = [
 
 ALL_LEVELS = CBC_GRADES + EIGHT_FOUR_FOUR_FORMS
 
-CBC_PRE_PRIMARY_AREAS = [
-    "Language Activities",
-    "Mathematical Activities",
-    "Environmental Activities",
-    "Psychomotor and Creative Activities",
-    "Religious Education Activities (CRE / IRE / HRE)",
-]
-
-CBC_LOWER_PRIMARY_AREAS = [
-    "Indigenous Language Activities",
-    "Kiswahili Language Activities / KSL",
-    "English Language Activities",
-    "Mathematical Activities",
-    "Religious Education Activities (CRE / IRE / HRE)",
-    "Environmental Activities",
-    "Creative Activities",
-]
-
-CBC_UPPER_PRIMARY_AREAS = [
-    "English",
-    "Kiswahili / Kenyan Sign Language (KSL)",
-    "Mathematics",
-    "Religious Education (CRE / IRE / HRE)",
-    "Science and Technology",
-    "Agriculture and Nutrition",
-    "Social Studies",
-    "Creative Arts",
-]
-
-CBC_JUNIOR_SCHOOL_AREAS = [
-    "English",
-    "Kiswahili / Kenyan Sign Language (KSL)",
-    "Mathematics",
-    "Religious Education (CRE / IRE / HRE)",
-    "Social Studies",
-    "Integrated Science",
-    "Pre-Technical Studies",
-    "Agriculture and Nutrition",
-    "Creative Arts and Sports",
-]
-
-CBC_SENIOR_SCHOOL_AREAS = [
-    "English",
-    "Kiswahili / Kenyan Sign Language (KSL)",
-    "Core Mathematics",
-    "Essential Mathematics",
-    "Community Service Learning (CSL)",
-    "Biology (STEM)",
-    "Chemistry (STEM)",
-    "Physics (STEM)",
-    "General Science (STEM)",
-    "Agriculture (STEM)",
-    "Computer Studies (STEM)",
-    "Home Science (STEM)",
-    "Drawing and Design (STEM)",
-    "Aviation Technology (STEM)",
-    "Building and Construction (STEM)",
-    "Electrical Technology (STEM)",
-    "Metal Technology (STEM)",
-    "Power Mechanics (STEM)",
-    "Wood Technology (STEM)",
-    "Literature in English (Social Sciences)",
-    "Fasihi ya Kiswahili (Social Sciences)",
-    "History and Citizenship (Social Sciences)",
-    "Geography (Social Sciences)",
-    "Business Studies (Social Sciences)",
-    "CRE / IRE / HRE (Social Sciences)",
-    "French / German / Arabic (Social Sciences)",
-    "Fine Arts (Arts & Sports)",
-    "Music and Dance (Arts & Sports)",
-    "Theatre and Film (Arts & Sports)",
-    "Sports and Recreation (Arts & Sports)",
-]
-
-CBC_ALL_LEARNING_AREAS = sorted(set(
-    CBC_PRE_PRIMARY_AREAS
-    + CBC_LOWER_PRIMARY_AREAS
-    + CBC_UPPER_PRIMARY_AREAS
-    + CBC_JUNIOR_SCHOOL_AREAS
-    + CBC_SENIOR_SCHOOL_AREAS
+EIGHT_FOUR_FOUR_ALL_SUBJECTS = sorted(set(
+    EIGHT_FOUR_FOUR_PRIMARY_SUBJECTS + EIGHT_FOUR_FOUR_SECONDARY_SUBJECTS
 ))
 
-EIGHT_FOUR_FOUR_SUBJECTS = [
-    "Mathematics",
-    "English",
-    "Kiswahili",
-    "Biology",
-    "Chemistry",
-    "Physics",
-    "History and Government",
-    "Geography",
-    "Business Studies",
-    "Agriculture",
-    "Home Science",
-    "Computer Studies",
-    "CRE",
-    "IRE",
-    "HRE",
-    "French",
-    "German",
-    "Arabic",
-    "Music",
-    "Art and Design",
-    "Building Construction",
-    "Electricity",
-    "Metalwork",
-    "Woodwork",
-    "Power Mechanics",
-    "Drawing and Design",
-    "Aviation Technology",
-]
+CBC_ALL_LEARNING_AREAS = sorted({
+    subj for subjects in CBC_LEVEL_SUBJECT_MAP.values() for subj in subjects
+})
 
-COMMON_LEARNING_AREAS = sorted(set(CBC_ALL_LEARNING_AREAS + EIGHT_FOUR_FOUR_SUBJECTS))
+COMMON_LEARNING_AREAS = sorted(set(CBC_ALL_LEARNING_AREAS + EIGHT_FOUR_FOUR_ALL_SUBJECTS))
 
 def get_subjects_for_level(curriculum: str, grade: str) -> list[str]:
     if curriculum == "8-4-4":
-        return EIGHT_FOUR_FOUR_SUBJECTS
-    if grade in {"PP1", "PP2"}:
-        return CBC_PRE_PRIMARY_AREAS
-    if grade in {"Grade 1", "Grade 2", "Grade 3"}:
-        return CBC_LOWER_PRIMARY_AREAS
-    if grade in {"Grade 4", "Grade 5", "Grade 6"}:
-        return CBC_UPPER_PRIMARY_AREAS
-    if grade in {"Grade 7", "Grade 8", "Grade 9"}:
-        return CBC_JUNIOR_SCHOOL_AREAS
-    if grade in {"Grade 10", "Grade 11", "Grade 12"}:
-        return CBC_SENIOR_SCHOOL_AREAS
-    return CBC_ALL_LEARNING_AREAS
+        if grade.startswith("Standard"):
+            return EIGHT_FOUR_FOUR_PRIMARY_SUBJECTS
+        return EIGHT_FOUR_FOUR_SECONDARY_SUBJECTS
+    return CBC_LEVEL_SUBJECT_MAP.get(grade, CBC_ALL_LEARNING_AREAS)
 
 def get_level_badge(curriculum: str, grade: str) -> str:
     if curriculum == "8-4-4":
@@ -185,185 +79,6 @@ def get_level_badge(curriculum: str, grade: str) -> str:
     if grade in {"Grade 10", "Grade 11", "Grade 12"}:
         return "Senior School Pathways (Grades 10-12)"
     return "CBC / CBE Level"
-
-CURRICULUM_SEED_DATA = [
-    {
-        "curriculum": "CBC / CBE",
-        "grade": "Grade 4",
-        "learning_area": "Science and Technology",
-        "strand": "Living Things and Their Environment",
-        "sub_strand": "Plants",
-        "learning_outcomes": "By the end of the sub-strand, the learner should be able to:\na) identify the main parts of a plant,\nb) state the functions of roots, stem, and leaves,\nc) appreciate the importance of plants in the environment.",
-        "key_inquiry_q": "How do different parts help a plant to survive?",
-        "learning_experiences": "Learners take a nature walk within the school compound to uproot a small weed, observe its parts, and draw a labelled diagram.",
-        "core_comp_values_pcis": "Competencies: Critical thinking, Communication | Values: Responsibility, Respect | PCIs: Environmental conservation",
-        "learning_resources": "Uprooted weed sample, hand lens, charts, Science & Technology Grade 4 Bk",
-        "coursebook_1": "KLB Science & Technology Grade 4 Learner's Bk",
-        "coursebook_2": "Oxford Active Science & Tech Grade 4",
-        "coursebook_3": "KLB Grade 4 Teacher's Guide & KICD Design",
-        "assessment_methods": "Drawing rubric, observation, written short quiz",
-    },
-    {
-        "curriculum": "CBC / CBE",
-        "grade": "Grade 5",
-        "learning_area": "Agriculture and Nutrition",
-        "strand": "Conservation of Resources",
-        "sub_strand": "Soil Conservation",
-        "learning_outcomes": "By the end of the sub-strand, the learner should be able to:\na) identify sites for soil improvement in the school or community,\nb) construct an organic waste pit for soil fertility,\nc) value the role of organic manure in crop production.",
-        "key_inquiry_q": "How can we turn kitchen and farm waste into useful manure?",
-        "learning_experiences": "Learners in groups dig a shallow compost pit, layer dry leaves, kitchen waste, and topsoil, and sprinkle water.",
-        "core_comp_values_pcis": "Competencies: Collaboration, Creativity | Values: Responsibility, Unity | PCIs: Sustainable agriculture",
-        "learning_resources": "Jembe, spade, dry leaves, kitchen refuse, watering can",
-        "coursebook_1": "KLB Agriculture & Nutrition Grade 5 Learner's Bk",
-        "coursebook_2": "Longhorn Agriculture Grade 5 Workbook",
-        "coursebook_3": "KLB Grade 5 Teacher's Guide",
-        "assessment_methods": "Project checklist, observation, group presentation",
-    },
-    {
-        "curriculum": "CBC / CBE",
-        "grade": "Grade 6",
-        "learning_area": "Mathematics",
-        "strand": "Numbers",
-        "sub_strand": "Whole Numbers - Place Value and Total Value",
-        "learning_outcomes": "By the end of the sub-strand, the learner should be able to:\na) identify place value of digits up to millions,\nb) determine total value of digits up to millions,\nc) apply place value knowledge in real-life financial contexts.",
-        "key_inquiry_q": "How does changing the position of a digit affect its value?",
-        "learning_experiences": "Learners use place value tins, abacus, and number cards in pairs to represent 7-digit numbers and read them aloud.",
-        "core_comp_values_pcis": "Competencies: Critical thinking, Digital literacy | Values: Integrity, Accuracy | PCIs: Financial literacy",
-        "learning_resources": "Place value charts, abacus, number cards",
-        "coursebook_1": "KLB Visionary Mathematics Grade 6 Learner's Bk",
-        "coursebook_2": "Oxford Let's Do Mathematics Grade 6",
-        "coursebook_3": "KLB Mathematics Grade 6 Teacher's Guide",
-        "assessment_methods": "Written exercise, peer assessment, oral questioning",
-    },
-    {
-        "curriculum": "CBC / CBE",
-        "grade": "Grade 7",
-        "learning_area": "Integrated Science",
-        "strand": "Scientific Investigation",
-        "sub_strand": "Laboratory Apparatus and Instruments",
-        "learning_outcomes": "By the end of the sub-strand, the learner should be able to:\na) identify common laboratory apparatus used for heating and measuring,\nb) demonstrate safe handling and storage of glassware,\nc) observe safety rules in the science laboratory.",
-        "key_inquiry_q": "Why must specific apparatus be used for different laboratory tasks?",
-        "learning_experiences": "Learners examine real apparatus (Bunsen burner, measuring cylinder, beaker, conical flask) in stations and record their uses.",
-        "core_comp_values_pcis": "Competencies: Self-efficacy, Collaboration | Values: Responsibility, Care | PCIs: Lab safety & disaster risk reduction",
-        "learning_resources": "Laboratory glassware, Bunsen burner, safety chart",
-        "coursebook_1": "KLB Top Scholar Integrated Science Grade 7",
-        "coursebook_2": "Oxford Active Integrated Science Grade 7",
-        "coursebook_3": "KLB Top Scholar Teacher's Guide & KICD Design",
-        "assessment_methods": "Practical observation checklist, lab safety quiz",
-    },
-    {
-        "curriculum": "CBC / CBE",
-        "grade": "Grade 7",
-        "learning_area": "Integrated Science",
-        "strand": "Mixtures, Elements and Compounds",
-        "sub_strand": "Separation of Mixtures",
-        "learning_outcomes": "By the end of the sub-strand, the learner should be able to:\na) classify mixtures as homogeneous or heterogeneous,\nb) separate solid-liquid mixtures using filtration and decantation,\nc) apply separation techniques in daily life (water purification).",
-        "key_inquiry_q": "How can we obtain clean water from muddy water?",
-        "learning_experiences": "Learners set up a filter funnel with filter paper and separate a mixture of sand and water in small lab groups.",
-        "core_comp_values_pcis": "Competencies: Problem solving, Learning to learn | Values: Unity, Responsibility | PCIs: Water hygiene & sanitation",
-        "learning_resources": "Beakers, filter funnel, filter paper, sand, water, stirring rod",
-        "coursebook_1": "KLB Top Scholar Integrated Science Grade 7",
-        "coursebook_2": "Moran Integrated Science Grade 7",
-        "coursebook_3": "KLB Grade 7 Teacher's Guide",
-        "assessment_methods": "Practical assessment rubric, lab report evaluation",
-    },
-    {
-        "curriculum": "CBC / CBE",
-        "grade": "Grade 8",
-        "learning_area": "Pre-Technical Studies",
-        "strand": "Foundations of Pre-Technical Studies",
-        "sub_strand": "Safety in the Work Environment",
-        "learning_outcomes": "By the end of the sub-strand, the learner should be able to:\na) identify potential fire and electrical hazards in a workshop,\nb) select appropriate personal protective equipment (PPE) for specific tasks,\nc) demonstrate basic fire safety response procedures.",
-        "key_inquiry_q": "How do safety practices prevent accidents in technical workshops?",
-        "learning_experiences": "Learners inspect a workshop safety chart, match PPE items to tasks, and simulate an emergency evacuation drill.",
-        "core_comp_values_pcis": "Competencies: Citizenship, Critical thinking | Values: Responsibility, Patriotism | PCIs: Occupational health & safety",
-        "learning_resources": "PPE samples (goggles, gloves, apron), fire safety poster",
-        "coursebook_1": "KLB Pre-Technical Studies Grade 8",
-        "coursebook_2": "Longhorn Pre-Technical Studies Grade 8",
-        "coursebook_3": "KICD Pre-Technical Curriculum Design & TG",
-        "assessment_methods": "Observation, role-play rubric, written questions",
-    },
-    {
-        "curriculum": "CBC / CBE",
-        "grade": "Grade 9",
-        "learning_area": "Mathematics",
-        "strand": "Numbers",
-        "sub_strand": "Indices and Logarithms",
-        "learning_outcomes": "By the end of the sub-strand, the learner should be able to:\na) express numbers in index form,\nb) apply the laws of indices to simplify algebraic expressions,\nc) solve simple equations involving indices.",
-        "key_inquiry_q": "How do laws of indices simplify calculations with very large or small numbers?",
-        "learning_experiences": "Learners work in pairs to derive multiplication and division laws of indices using base-2 and base-10 examples.",
-        "core_comp_values_pcis": "Competencies: Critical thinking, Collaboration | Values: Integrity, Respect | PCIs: Financial & scientific numeracy",
-        "learning_resources": "Number cards, scientific calculators",
-        "coursebook_1": "KLB Top Scholar Mathematics Grade 9",
-        "coursebook_2": "Oxford Active Mathematics Grade 9",
-        "coursebook_3": "KLB Grade 9 Teacher's Guide",
-        "assessment_methods": "Worked examples review, peer marking, written exercise",
-    },
-    {
-        "curriculum": "8-4-4",
-        "grade": "Form 1",
-        "learning_area": "Biology",
-        "strand": "Introduction to Biology",
-        "sub_strand": "Definition, Branches and Importance of Biology",
-        "learning_outcomes": "By the end of the lesson, the learner should be able to:\na) define the term Biology,\nb) state the main branches of Biology (Botany and Zoology),\nc) explain the importance of studying Biology in daily life.",
-        "key_inquiry_q": "How is the study of living things relevant to medicine, agriculture, and conservation?",
-        "learning_experiences": "Teacher leads class discussion on branches of Biology; learners list careers related to Biology in groups.",
-        "core_comp_values_pcis": "",
-        "learning_resources": "Charts on branches of Biology, specimens of plants and insects",
-        "coursebook_1": "KLB Secondary Biology Form 1 Students' Book",
-        "coursebook_2": "Longhorn Secondary Biology Form 1",
-        "coursebook_3": "KLB Biology Form 1 Teachers' Guide",
-        "assessment_methods": "Oral questions, class exercise, assignment",
-    },
-    {
-        "curriculum": "8-4-4",
-        "grade": "Form 2",
-        "learning_area": "Chemistry",
-        "strand": "Structure of the Atom and the Periodic Table",
-        "sub_strand": "Atomic Number, Mass Number and Isotopes",
-        "learning_outcomes": "By the end of the lesson, the learner should be able to:\na) define atomic number, mass number, and isotopes,\nb) calculate relative atomic mass from isotopic abundances,\nc) write electron arrangements of the first 20 elements.",
-        "key_inquiry_q": "Why do atoms of the same element sometimes have different mass numbers?",
-        "learning_experiences": "Learners draw atomic structures of chlorine-35 and chlorine-37 and compute RAM in pairs.",
-        "core_comp_values_pcis": "",
-        "learning_resources": "Periodic table chart, atomic model kits, calculators",
-        "coursebook_1": "KLB Secondary Chemistry Form 2 Students' Book",
-        "coursebook_2": "Principles of Chemistry Form 2",
-        "coursebook_3": "KLB Chemistry Form 2 Teachers' Guide",
-        "assessment_methods": "Structured calculation test, chalkboard practice",
-    },
-    {
-        "curriculum": "8-4-4",
-        "grade": "Form 3",
-        "learning_area": "Mathematics",
-        "strand": "Quadratic Expressions and Equations (II)",
-        "sub_strand": "Solving Quadratic Equations by Completing the Square & Formula",
-        "learning_outcomes": "By the end of the lesson, the learner should be able to:\na) solve quadratic equations by completing the square,\nb) derive and apply the quadratic formula,\nc) form quadratic equations from given roots.",
-        "key_inquiry_q": "When is the quadratic formula preferred over factorization?",
-        "learning_experiences": "Teacher demonstrates derivation of the quadratic formula; learners solve practice problems from KLB Bk 3.",
-        "core_comp_values_pcis": "",
-        "learning_resources": "KNEC Mathematical tables, scientific calculators, graph board",
-        "coursebook_1": "KLB Secondary Mathematics Form 3 Students' Book",
-        "coursebook_2": "Advancing in Mathematics Form 3",
-        "coursebook_3": "KLB Mathematics Form 3 Teachers' Guide",
-        "assessment_methods": "Worked examples, timed quiz, homework review",
-    },
-    {
-        "curriculum": "8-4-4",
-        "grade": "Form 4",
-        "learning_area": "History and Government",
-        "strand": "Devolved Government in Kenya",
-        "sub_strand": "Objectives, Principles and Structure of County Governments",
-        "learning_outcomes": "By the end of the lesson, the learner should be able to:\na) state the objectives of devolution of government in Kenya,\nb) explain the structure and functions of County Assembly and County Executive,\nc) discuss challenges facing county governments in Kenya.",
-        "key_inquiry_q": "How does devolution promote equitable development across Kenyan counties?",
-        "learning_experiences": "Learners analyze Chapter 11 of the Constitution of Kenya 2010 and debate successes and challenges of devolution.",
-        "core_comp_values_pcis": "",
-        "learning_resources": "Constitution of Kenya (2010), chart on county structure",
-        "coursebook_1": "KLB History and Government Form 4 Students' Book",
-        "coursebook_2": "Evolving World History Form 4",
-        "coursebook_3": "KLB History Form 4 Teachers' Guide",
-        "assessment_methods": "Essay question, oral questioning, group discussion",
-    },
-]
 
 # ==============================================================================
 # 1. DATABASE CONNECTION & SCHEMA INITIALIZATION
@@ -493,36 +208,13 @@ def init_all_tables():
 
             cur.execute("SELECT COUNT(*) AS cnt FROM cbe_curriculum_bank;")
             if cur.fetchone()["cnt"] == 0:
-                rows = [
-                    (
-                        r["curriculum"], r["grade"], r["learning_area"], r["strand"], r["sub_strand"],
-                        r["learning_outcomes"], r["key_inquiry_q"], r["learning_experiences"],
-                        r["core_comp_values_pcis"], r["learning_resources"],
-                        r["coursebook_1"], r["coursebook_2"], r["coursebook_3"],
-                        r["assessment_methods"],
-                    )
-                    for r in CURRICULUM_SEED_DATA
-                ]
-                execute_values(
-                    cur,
-                    """
-                    INSERT INTO cbe_curriculum_bank (
-                        curriculum, grade, learning_area, strand, sub_strand,
-                        learning_outcomes, key_inquiry_q, learning_experiences,
-                        core_comp_values_pcis, learning_resources,
-                        coursebook_1, coursebook_2, coursebook_3,
-                        assessment_methods
-                    ) VALUES %s
-                    ON CONFLICT DO NOTHING;
-                    """,
-                    rows,
-                )
+                seed_all_syllabus_entries(conn)
         conn.commit()
     finally:
         conn.close()
 
 # ==============================================================================
-# 2. AUTH, TEXT SANITIZATION & TABULAR FILE HELPERS
+# 2. AUTH, TEXT SANITIZATION & HELPERS
 # ==============================================================================
 def hash_password(password: str) -> str:
     salt = secrets.token_hex(16)
@@ -561,17 +253,6 @@ def clean_txt(val) -> str:
     for k, v in replacements.items():
         s = s.replace(k, v)
     return s.encode("latin-1", errors="replace").decode("latin-1")
-
-def read_tabular_file(uploaded_file) -> pd.DataFrame:
-    if uploaded_file.name.lower().endswith(".xlsx"):
-        return pd.read_excel(uploaded_file)
-    raw_bytes = uploaded_file.getvalue()
-    for enc in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
-        try:
-            return pd.read_csv(io.BytesIO(raw_bytes), encoding=enc)
-        except UnicodeDecodeError:
-            continue
-    raise ValueError("Unable to decode CSV file. Save as UTF-8 CSV or Excel (.xlsx).")
 
 def get_teacher_balance(teacher_id: int) -> float:
     conn = get_db_conn()
@@ -1012,7 +693,7 @@ def require_teacher_login() -> dict | None:
         return user
 
     st.title("Kenya Schemes of Work Portal (CBC/CBE & 8-4-4)")
-    st.caption("Prepare, roll over, customize, and download KICD-aligned Schemes of Work in PDF & Word")
+    st.caption("Pick your Class, Subject, Topics & Sub-Topics to generate KICD-aligned Schemes of Work in PDF & Word")
 
     tab_login, tab_reg = st.tabs(["Sign In", "Create Teacher Account (1 Free Scheme)"])
 
@@ -1117,155 +798,134 @@ def require_teacher_login() -> dict | None:
     return None
 
 # ==============================================================================
-# 6. SYNCED CURRICULUM AUTO-FILL BANK & BULK SYLLABUS IMPORTER
+# 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER & UNCOVERED CONTENT ROLLOVER
 # ==============================================================================
-def render_curriculum_bank_section(
-    selected_curriculum: str,
-    target_grade: str,
-    target_area: str,
-) -> dict:
-    conn = get_db_conn()
-    try:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT * FROM cbe_curriculum_bank
-                WHERE curriculum = %s
-                  AND grade = %s
-                  AND learning_area ILIKE %s
-                ORDER BY strand, sub_strand;
-                """,
-                (selected_curriculum, target_grade.strip(), target_area.strip()),
-            )
-            matching_rows = [dict(r) for r in cur.fetchall()]
-    finally:
-        conn.close()
+def spread_topics_across_term(
+    selected_items: list[dict],
+    start_week: int,
+    end_week: int,
+    lessons_per_week: int,
+    include_opener: bool = False,
+    midterm_week: int | None = None,
+    exams_week: int | None = None,
+    closing_week: int | None = None,
+    is_844: bool = False,
+) -> list[dict]:
+    if not selected_items:
+        return []
 
-    is_844 = selected_curriculum == "8-4-4"
-    lbl_strand = "Topic" if is_844 else "Strand"
-    lbl_sub = "Sub-Topic" if is_844 else "Sub-Strand"
+    blocked_weeks = {
+        w for w in (midterm_week, exams_week, closing_week)
+        if w is not None
+    }
 
-    selected_entry = {}
-    with st.container(border=True):
-        st.markdown(f"**KICD {selected_curriculum} Auto-Fill Bank — {target_grade} ({target_area})**")
-        if matching_rows:
-            c1, c2 = st.columns(2)
-            strands = sorted({r["strand"] for r in matching_rows})
-            sel_strand = c1.selectbox(
-                f"1. Select {lbl_strand}",
-                options=strands,
-                key=f"bank_st_{selected_curriculum}_{target_grade}_{target_area}",
-            )
+    teaching_weeks = [
+        w for w in range(int(start_week), int(end_week) + 1)
+        if w not in blocked_weeks
+    ]
+    if not teaching_weeks:
+        teaching_weeks = [int(start_week)]
 
-            subs = [r for r in matching_rows if r["strand"] == sel_strand]
-            sub_map = {r["sub_strand"]: r for r in subs}
-            sel_sub = c2.selectbox(
-                f"2. Select {lbl_sub}",
-                options=list(sub_map.keys()),
-                key=f"bank_sub_{selected_curriculum}_{target_grade}_{target_area}_{sel_strand}",
-            )
-            selected_entry = sub_map.get(sel_sub, {})
-        else:
-            st.caption(
-                f"No pre-seeded {lbl_strand.lower()}s yet for **{target_grade} — {target_area}**. "
-                "Type your lesson details below (with 'Save to Auto-Fill Bank' ticked) or bulk-upload a syllabus CSV."
-            )
+    slots = []
+    for wk in teaching_weeks:
+        first_lsn = 2 if (include_opener and wk == int(start_week) and int(lessons_per_week) > 1) else 1
+        for lsn in range(first_lsn, int(lessons_per_week) + 1):
+            slots.append((wk, lsn))
 
-        with st.expander("Bulk Upload KICD Syllabus Table (CSV / Excel)"):
-            sample_df = pd.DataFrame(CURRICULUM_SEED_DATA[:2])
-            st.download_button(
-                "Download Syllabus Bank CSV Template",
-                data=sample_df.to_csv(index=False).encode("utf-8"),
-                file_name="kicd_syllabus_bank_template.csv",
-                mime="text/csv",
-                key="dl_bank_tpl",
-            )
-            up_bank = st.file_uploader("Upload Syllabus CSV/Excel", type=["csv", "xlsx"], key="up_bank_csv")
-            if up_bank:
-                df = read_tabular_file(up_bank)
-                df.columns = [str(c).strip().lower().replace(" ", "_") for c in df.columns]
-                req = {"grade", "learning_area", "strand", "sub_strand", "learning_outcomes"}
-                if not req.issubset(set(df.columns)):
-                    st.error(f"Missing required columns: {req - set(df.columns)}")
-                else:
-                    if "curriculum" not in df.columns:
-                        df["curriculum"] = selected_curriculum
-                    opt_cols = [
-                        "key_inquiry_q", "learning_experiences", "core_comp_values_pcis",
-                        "learning_resources", "coursebook_1", "coursebook_2", "coursebook_3",
-                        "assessment_methods",
-                    ]
-                    for col in opt_cols:
-                        if col not in df.columns:
-                            df[col] = ""
-                    df = df.fillna("")
-                    valid = df[
-                        (df["grade"].astype(str).str.strip() != "")
-                        & (df["strand"].astype(str).str.strip() != "")
-                        & (df["sub_strand"].astype(str).str.strip() != "")
-                    ].drop_duplicates(
-                        subset=["curriculum", "grade", "learning_area", "strand", "sub_strand"],
-                        keep="last",
-                    )
+    if not slots:
+        slots = [(teaching_weeks[0], 1)]
 
-                    st.dataframe(valid.head(8), use_container_width=True)
-                    if st.button("Import Rows into Curriculum Bank", type="primary", key="btn_imp_bank"):
-                        recs = [
-                            (
-                                str(r["curriculum"]).strip() or selected_curriculum,
-                                str(r["grade"]).strip(),
-                                str(r["learning_area"]).strip(),
-                                str(r["strand"]).strip(),
-                                str(r["sub_strand"]).strip(),
-                                str(r["learning_outcomes"]).strip(),
-                                str(r["key_inquiry_q"]).strip(),
-                                str(r["learning_experiences"]).strip(),
-                                str(r["core_comp_values_pcis"]).strip(),
-                                str(r["learning_resources"]).strip(),
-                                str(r["coursebook_1"]).strip(),
-                                str(r["coursebook_2"]).strip(),
-                                str(r["coursebook_3"]).strip(),
-                                str(r["assessment_methods"]).strip(),
-                            )
-                            for _, r in valid.iterrows()
-                        ]
-                        conn = get_db_conn()
-                        try:
-                            with conn.cursor() as cur:
-                                execute_values(
-                                    cur,
-                                    """
-                                    INSERT INTO cbe_curriculum_bank (
-                                        curriculum, grade, learning_area, strand, sub_strand,
-                                        learning_outcomes, key_inquiry_q, learning_experiences,
-                                        core_comp_values_pcis, learning_resources,
-                                        coursebook_1, coursebook_2, coursebook_3,
-                                        assessment_methods
-                                    ) VALUES %s
-                                    ON CONFLICT (curriculum, grade, learning_area, strand, sub_strand)
-                                    DO UPDATE SET
-                                        learning_outcomes = EXCLUDED.learning_outcomes,
-                                        key_inquiry_q = EXCLUDED.key_inquiry_q,
-                                        learning_experiences = EXCLUDED.learning_experiences,
-                                        core_comp_values_pcis = EXCLUDED.core_comp_values_pcis,
-                                        learning_resources = EXCLUDED.learning_resources,
-                                        coursebook_1 = EXCLUDED.coursebook_1,
-                                        coursebook_2 = EXCLUDED.coursebook_2,
-                                        coursebook_3 = EXCLUDED.coursebook_3,
-                                        assessment_methods = EXCLUDED.assessment_methods;
-                                    """,
-                                    recs,
-                                )
-                            conn.commit()
-                            st.success(f"Imported {len(recs)} entries into the Curriculum Bank!")
-                            st.rerun()
-                        finally:
-                            conn.close()
+    total_slots = len(slots)
+    n_items = len(selected_items)
+    distributed = []
 
-    return selected_entry
-# ==============================================================================
-# 7. UNCOVERED CONTENT ROLLOVER & ONE-CLICK TERM MILESTONES
-# ==============================================================================
+    if n_items >= total_slots:
+        for idx, item in enumerate(selected_items):
+            wk, lsn = slots[min(idx, total_slots - 1)]
+            entry = dict(item)
+            entry["week"] = wk
+            entry["lesson"] = lsn
+            distributed.append(entry)
+    else:
+        base_span = total_slots // n_items
+        remainder = total_slots % n_items
+        slot_cursor = 0
+
+        for i, item in enumerate(selected_items):
+            span = base_span + (1 if i < remainder else 0)
+            for part in range(span):
+                wk, lsn = slots[slot_cursor]
+                slot_cursor += 1
+                entry = dict(item)
+                entry["week"] = wk
+                entry["lesson"] = lsn
+                if span > 1:
+                    entry["sub_strand"] = f"{item['sub_strand']} (Lesson {part + 1} of {span})"
+                distributed.append(entry)
+
+    if include_opener:
+        distributed.append({
+            "week": int(start_week),
+            "lesson": 1,
+            "strand": "REPORTING & OPENER ASSESSMENT" if is_844 else "REPORTING & DIAGNOSTIC ASSESSMENT",
+            "sub_strand": "School Opening, Book Issue & Opener Revision",
+            "learning_outcomes": "By the end of the lesson, the learner should be able to:\na) settle into class and receive learning materials,\nb) review previous term concepts through a diagnostic opener assessment.",
+            "key_inquiry_q": "What key concepts from last term do we need to reinforce?",
+            "learning_experiences": "Learners receive textbooks, review holiday assignments, and sit a diagnostic opener test.",
+            "core_comp_values_pcis": "Competencies: Self-efficacy, Learning to learn | Values: Responsibility, Integrity | PCIs: Life skills",
+            "learning_resources": "Opener test papers, marking schemes, exercise books",
+            "coursebook_1": "", "coursebook_2": "", "coursebook_3": "",
+            "assessment_methods": "Diagnostic opener test, oral review",
+        })
+
+    if midterm_week is not None:
+        distributed.append({
+            "week": int(midterm_week),
+            "lesson": 1,
+            "strand": "MID-TERM ASSESSMENT & BREAK",
+            "sub_strand": "Mid-Term Continuous Assessment Test (CAT) & Half-Term Break",
+            "learning_outcomes": "By the end of the week, the learner should be able to:\na) demonstrate mastery of concepts covered in the first half of the term,\nb) proceed for scheduled mid-term break.",
+            "key_inquiry_q": "How well have learners mastered the concepts covered so far?",
+            "learning_experiences": "Learners sit supervised Mid-Term CATs, review corrections with the facilitator, and break for half-term.",
+            "core_comp_values_pcis": "Competencies: Critical thinking, Self-efficacy | Values: Integrity, Responsibility | PCIs: Self-awareness",
+            "learning_resources": "Mid-term exam papers, KNEC/KICD assessment rubrics",
+            "coursebook_1": "", "coursebook_2": "", "coursebook_3": "",
+            "assessment_methods": "Written Mid-Term CAT, scoring rubric",
+        })
+
+    if exams_week is not None:
+        distributed.append({
+            "week": int(exams_week),
+            "lesson": 1,
+            "strand": "END-OF-TERM EXAMINATIONS",
+            "sub_strand": "Summative Assessment / End-Term Examinations",
+            "learning_outcomes": "By the end of the week, the learner should be able to:\na) complete termly summative written and practical assessments under exam conditions.",
+            "key_inquiry_q": "Have learners achieved the term's specific learning outcomes?",
+            "learning_experiences": "Learners sit termly summative examinations supervised by facilitators.",
+            "core_comp_values_pcis": "Competencies: Critical thinking, Self-efficacy | Values: Integrity, Honesty | PCIs: Exam ethics",
+            "learning_resources": "Printed exam papers, answer sheets, practical apparatus",
+            "coursebook_1": "", "coursebook_2": "", "coursebook_3": "",
+            "assessment_methods": "Summative end-term examination",
+        })
+
+    if closing_week is not None:
+        distributed.append({
+            "week": int(closing_week),
+            "lesson": 1,
+            "strand": "MARKING, REPORT CARDS & CLOSING",
+            "sub_strand": "Exam Revision, Script Return, Report Issuance & Closing",
+            "learning_outcomes": "By the end of the week, the learner should be able to:\na) review marked scripts and correct misconceptions,\nb) receive termly progress reports and holiday tasks.",
+            "key_inquiry_q": "Which areas require remedial support or holiday practice?",
+            "learning_experiences": "Facilitators mark scripts, compile marksheets/report cards, conduct revision, and issue holiday assignments before closing.",
+            "core_comp_values_pcis": "Competencies: Learning to learn, Communication | Values: Responsibility, Respect | PCIs: Guidance & counseling",
+            "learning_resources": "Marked scripts, report forms, holiday assignment sheets",
+            "coursebook_1": "", "coursebook_2": "", "coursebook_3": "",
+            "assessment_methods": "Script review, termly progress report",
+        })
+
+    distributed.sort(key=lambda r: (int(r["week"]), int(r["lesson"])))
+    return distributed
+
 def render_uncovered_rollover_section(
     teacher: dict,
     curriculum: str,
@@ -1273,9 +933,6 @@ def render_uncovered_rollover_section(
     target_area: str,
     target_term: str,
     target_year: int,
-    default_cb1: str = "",
-    default_cb2: str = "",
-    default_cb3: str = "",
 ):
     conn = get_db_conn()
     try:
@@ -1324,11 +981,14 @@ def render_uncovered_rollover_section(
             )
             option_map[label] = r
 
+        ro_key = f"ro_sel_{curriculum}_{target_grade}_{target_area}_{target_term}_{target_year}".replace(" ", "_")
+        if ro_key not in st.session_state:
+            st.session_state[ro_key] = list(option_map.keys())
+
         selected_labels = st.multiselect(
             "Select Uncovered Lessons to Carry Forward",
             options=list(option_map.keys()),
-            default=list(option_map.keys()),
-            key=f"ro_sel_{curriculum}_{target_grade}_{target_area}_{target_term}_{target_year}",
+            key=ro_key,
         )
 
         c1, c2, c3 = st.columns([1, 1, 2])
@@ -1374,9 +1034,9 @@ def render_uncovered_rollover_section(
                     src.get("learning_experiences", ""),
                     src.get("core_comp_values_pcis", ""),
                     src.get("learning_resources", ""),
-                    src.get("coursebook_1") or default_cb1,
-                    src.get("coursebook_2") or default_cb2,
-                    src.get("coursebook_3") or default_cb3,
+                    src.get("coursebook_1", ""),
+                    src.get("coursebook_2", ""),
+                    src.get("coursebook_3", ""),
                     src.get("assessment_methods", ""),
                     refl_note,
                     origin_tag,
@@ -1409,146 +1069,13 @@ def render_uncovered_rollover_section(
                             (old_ids,),
                         )
                 conn.commit()
+                st.session_state.pop(ro_key, None)
                 st.success(f"Rolled over {len(new_records)} uncovered lesson(s) into {target_term} {target_year}!")
                 st.rerun()
             finally:
                 conn.close()
-
-def render_term_milestones_helper(
-    teacher: dict,
-    curriculum: str,
-    grade: str,
-    learning_area: str,
-    term: str,
-    year: int,
-):
-    is_844 = curriculum == "8-4-4"
-
-    with st.expander("One-Click: Insert Standard Term Milestones (Opener, Mid-Term & End-Term)", expanded=False):
-        st.caption(
-            f"Quickly insert standard school calendar rows into **{grade} — {learning_area} ({term} {year})**."
-        )
-
-        m1, m2, m3, m4 = st.columns(4)
-        inc_opener = m1.checkbox("Week 1: Reporting & Opener Exam", value=True, key="ms_opener")
-        mid_wk = m2.number_input("Mid-Term CATs & Break Week", min_value=4, max_value=10, value=7, key="ms_mid_wk")
-        exam_wk = m3.number_input("End-Term Exams Week", min_value=9, max_value=14, value=12, key="ms_exam_wk")
-        close_wk = m4.number_input("Revision, Marking & Closing Week", min_value=10, max_value=14, value=13, key="ms_close_wk")
-
-        c1, c2, c3 = st.columns(3)
-        inc_mid = c1.checkbox(f"Include Week {mid_wk} Mid-Term", value=True, key="ms_inc_mid")
-        inc_exam = c2.checkbox(f"Include Week {exam_wk} End-Term Exams", value=True, key="ms_inc_exam")
-        inc_close = c3.checkbox(f"Include Week {close_wk} Closing", value=True, key="ms_inc_close")
-
-        if st.button("Insert Selected Term Milestones", type="primary", key="btn_insert_milestones"):
-            milestones = []
-
-            if inc_opener:
-                milestones.append((
-                    1, 1,
-                    "REPORTING & OPENER ASSESSMENT" if is_844 else "REPORTING & DIAGNOSTIC ASSESSMENT",
-                    "School Opening, Book Issue & Opener Revision",
-                    "By the end of the lesson, the learner should be able to:\na) settle into class and receive learning materials,\nb) review previous term concepts through an opener diagnostic assessment.",
-                    "What key concepts from last term do we need to reinforce?",
-                    "Learners receive textbooks/stationery, review holiday assignments, and sit a diagnostic opener test.",
-                    "Competencies: Self-efficacy, Learning to learn | Values: Responsibility, Integrity | PCIs: Life skills",
-                    "Opener test papers, marking schemes, exercise books",
-                    "Diagnostic opener test, oral review",
-                ))
-
-            if inc_mid:
-                milestones.append((
-                    int(mid_wk), 1,
-                    "MID-TERM ASSESSMENT & BREAK",
-                    "Mid-Term Continuous Assessment Test (CAT) & Half-Term Break",
-                    "By the end of the week, the learner should be able to:\na) demonstrate mastery of concepts covered in Weeks 1-6,\nb) proceed for scheduled mid-term break.",
-                    "How well have learners mastered the first half of the term's syllabus?",
-                    "Learners sit supervised Mid-Term CATs, review corrections with the facilitator, and break for half-term.",
-                    "Competencies: Critical thinking, Self-efficacy | Values: Integrity, Responsibility | PCIs: Self-awareness",
-                    "Mid-term exam papers, KNEC/KICD assessment rubrics",
-                    "Written Mid-Term CAT, scoring rubric",
-                ))
-
-            if inc_exam:
-                milestones.append((
-                    int(exam_wk), 1,
-                    "END-OF-TERM EXAMINATIONS",
-                    f"{term} Summative Assessment / End-Term Examinations",
-                    f"By the end of the week, the learner should be able to:\na) complete {term} summative written and practical assessments under exam conditions.",
-                    "Have learners achieved the term's specific learning outcomes?",
-                    f"Learners sit {term} summative examinations supervised by facilitators.",
-                    "Competencies: Critical thinking, Self-efficacy | Values: Integrity, Honesty | PCIs: Exam ethics",
-                    "Printed exam papers, answer sheets, practical apparatus",
-                    "Summative end-term examination",
-                ))
-
-            if inc_close:
-                milestones.append((
-                    int(close_wk), 1,
-                    "MARKING, REPORT CARDS & CLOSING",
-                    "Exam Revision, Script Return, Report Issuance & Closing",
-                    "By the end of the week, the learner should be able to:\na) review marked scripts and correct misconceptions,\nb) receive termly progress reports and holiday tasks.",
-                    "Which areas require remedial support or holiday practice?",
-                    "Facilitators mark scripts, compile marksheets/report cards, conduct revision, and issue holiday assignments before closing.",
-                    "Competencies: Learning to learn, Communication | Values: Responsibility, Respect | PCIs: Guidance & counseling",
-                    "Marked scripts, report forms, holiday assignment sheets",
-                    "Script review, termly progress report",
-                ))
-
-            if not milestones:
-                st.warning("Select at least one milestone to insert.")
-                return
-
-            records = [
-                (
-                    teacher.get("school_id", 1),
-                    teacher["id"],
-                    curriculum,
-                    teacher["full_name"],
-                    grade.strip(),
-                    learning_area.strip(),
-                    term,
-                    int(year),
-                    wk,
-                    lsn,
-                    strand,
-                    sub_strand,
-                    outcomes,
-                    kiq,
-                    experiences,
-                    "" if is_844 else cc_pcis,
-                    resources,
-                    "", "", "",
-                    assessment,
-                    "",
-                )
-                for (wk, lsn, strand, sub_strand, outcomes, kiq, experiences, cc_pcis, resources, assessment) in milestones
-            ]
-
-            conn = get_db_conn()
-            try:
-                with conn.cursor() as cur:
-                    execute_values(
-                        cur,
-                        """
-                        INSERT INTO cbe_schemes (
-                            school_id, teacher_id, curriculum, facilitator_name, grade, learning_area,
-                            term, year, week, lesson, strand, sub_strand, learning_outcomes,
-                            key_inquiry_q, learning_experiences, core_comp_values_pcis, learning_resources,
-                            coursebook_1, coursebook_2, coursebook_3,
-                            assessment_methods, reflection
-                        ) VALUES %s;
-                        """,
-                        records,
-                    )
-                conn.commit()
-                st.success(f"Inserted {len(records)} term milestone(s) into {term} {year}!")
-                st.rerun()
-            finally:
-                conn.close()
-
 # ==============================================================================
-# 8. INLINE SCHEME CUSTOMIZER & ADMIN ABSA 303030 RECONCILIATION
+# 7. INLINE SCHEME CUSTOMIZER & ADMIN ABSA 303030 RECONCILIATION
 # ==============================================================================
 def render_scheme_customizer(
     teacher: dict,
@@ -1687,7 +1214,16 @@ def render_admin_absa_reconciliation(teacher: dict):
         return
 
     st.divider()
-    with st.expander("Admin: Absa Paybill 303030 (Acc Hcl6#) Reconciliation & Audit", expanded=False):
+    with st.expander("Admin: Absa Paybill 303030 (Acc Hcl6#) Reconciliation & Syllabus Sync", expanded=False):
+        if st.button("Sync / Refresh All Syllabus Topics (All Grades CBC & 8-4-4)", key="btn_admin_reseed"):
+            conn = get_db_conn()
+            try:
+                seed_all_syllabus_entries(conn)
+            finally:
+                conn.close()
+            st.success("All syllabus topics and sub-topics updated across all grades!")
+            st.rerun()
+
         conn = get_db_conn()
         try:
             with conn.cursor() as cur:
@@ -1741,7 +1277,7 @@ def render_admin_absa_reconciliation(teacher: dict):
                 col4.caption("Welcome Bonus")
 
 # ==============================================================================
-# 9. MAIN SCHEMES OF WORK WORKSPACE
+# 8. MAIN SCHEMES OF WORK WORKSPACE (4-STEP DROPDOWN + TERM SPREADER)
 # ==============================================================================
 def render_schemes_workspace(teacher: dict):
     st.title("Schemes of Work Generator (CBC/CBE & 8-4-4)")
@@ -1755,16 +1291,12 @@ def render_schemes_workspace(teacher: dict):
         key="active_curriculum",
     )
     is_844 = selected_curr == "8-4-4"
-    lbl_grade = "Form / Class" if is_844 else "Target Grade"
-    lbl_area = "Subject" if is_844 else "Target Learning Area"
+    lbl_grade = "Class / Form" if is_844 else "Class / Grade"
+    lbl_area = "Subject" if is_844 else "Subject / Learning Area"
     lbl_strand = "Topic" if is_844 else "Strand"
     lbl_sub = "Sub-Topic" if is_844 else "Sub-Strand"
-    lbl_outcomes = "Specific Objectives" if is_844 else "Specific Learning Outcomes"
-    lbl_experiences = "Teaching / Learning Activities" if is_844 else "Learning Experiences"
-    lbl_resources = "Teaching / Learning Aids" if is_844 else "Learning Resources"
-    lbl_refl = "Remarks" if is_844 else "Reflection"
 
-    # 2. Target Scheme Header Filters (Single Source of Truth for Grade & Subject)
+    # 2. Pick Class (Grade/Form), Subject, Term & Year
     assigned_grades = parse_csv_list(teacher.get("assigned_grades", ""))
     assigned_areas = parse_csv_list(teacher.get("assigned_learning_areas", ""))
 
@@ -1775,18 +1307,18 @@ def render_schemes_workspace(teacher: dict):
     grade_idx = grade_options.index(default_grade) if default_grade in grade_options else 0
 
     c1, c2, c3, c4 = st.columns(4)
-    s_grade = c1.selectbox(lbl_grade, options=grade_options, index=grade_idx, key=f"sw_grade_{selected_curr}")
+    s_grade = c1.selectbox(f"1. Select {lbl_grade}", options=grade_options, index=grade_idx, key=f"sw_grade_{selected_curr}")
     level_badge = get_level_badge(selected_curr, s_grade)
     c1.caption(f"Level: **{level_badge}**")
 
     subject_pool = get_subjects_for_level(selected_curr, s_grade)
     matching_areas = [a for a in assigned_areas if a in subject_pool]
-    subject_options = list(dict.fromkeys(matching_areas + subject_pool)) + ["+ Other (Type Custom Subject)"]
+    subject_options = list(dict.fromkeys(matching_areas + subject_pool))
     default_area = matching_areas[0] if matching_areas else subject_pool[0]
     area_idx = subject_options.index(default_area) if default_area in subject_options else 0
 
-    picked_area = c2.selectbox(
-        lbl_area,
+    s_area = c2.selectbox(
+        f"2. Select {lbl_area}",
         options=subject_options,
         index=area_idx,
         key=f"sw_area_sel_{selected_curr}_{s_grade}",
@@ -1796,40 +1328,7 @@ def render_schemes_workspace(teacher: dict):
     s_term = c3.selectbox("Term", ["Term 1", "Term 2", "Term 3"], key="sw_term")
     s_year = c4.number_input("Year", min_value=2024, max_value=2035, value=datetime.now().year, key="sw_year")
 
-    if picked_area == "+ Other (Type Custom Subject)":
-        s_area = st.text_input(
-            f"Enter Custom {lbl_area} Name",
-            placeholder="e.g. Sign Language, Aviation, Woodwork",
-            key=f"sw_area_custom_{selected_curr}_{s_grade}",
-        ).strip() or "General"
-    else:
-        s_area = picked_area
-
-    # 3. Synced Curriculum Auto-Fill Bank
-    kicd = render_curriculum_bank_section(selected_curr, s_grade, s_area)
-
-    # 4. 3 Coursebooks Bar
-    cb1, cb2, cb3 = st.columns(3)
-    term_cb1 = cb1.text_input(
-        "Coursebook 1 (Main Learner's Book)",
-        value=kicd.get("coursebook_1", ""),
-        placeholder="e.g. KLB Learner's Book",
-        key=f"sw_cb1_{selected_curr}_{s_grade}_{s_area}",
-    )
-    term_cb2 = cb2.text_input(
-        "Coursebook 2 (Supplementary / Workbook)",
-        value=kicd.get("coursebook_2", ""),
-        placeholder="e.g. Oxford / Longhorn Book",
-        key=f"sw_cb2_{selected_curr}_{s_grade}_{s_area}",
-    )
-    term_cb3 = cb3.text_input(
-        "Coursebook 3 (Teacher's Guide / KICD Design)",
-        value=kicd.get("coursebook_3", ""),
-        placeholder="e.g. Teacher's Guide & Curriculum Design",
-        key=f"sw_cb3_{selected_curr}_{s_grade}_{s_area}",
-    )
-
-    # 5. Carry Forward Uncovered Content from Previous Terms
+    # 3. Carry Forward Uncovered Content from Previous Terms
     render_uncovered_rollover_section(
         teacher=teacher,
         curriculum=selected_curr,
@@ -1837,198 +1336,219 @@ def render_schemes_workspace(teacher: dict):
         target_area=s_area,
         target_term=s_term,
         target_year=int(s_year),
-        default_cb1=term_cb1,
-        default_cb2=term_cb2,
-        default_cb3=term_cb3,
     )
 
-    # 6. Single Lesson Entry Form (With Save to Auto-Fill Bank)
-    with st.expander("Add Single Scheme Lesson Entry", expanded=True):
-        with st.form("add_scheme_row_form"):
-            r1a, r1b, r1c, r1d = st.columns([1, 1, 2, 2])
-            wk = r1a.number_input("Week", min_value=1, max_value=14, value=1)
-            lsn = r1b.number_input("Lesson", min_value=1, max_value=10, value=1)
-            strand = r1c.text_input(lbl_strand, value=kicd.get("strand", ""))
-            sub_strand = r1d.text_input(lbl_sub, value=kicd.get("sub_strand", ""))
+    # 4. Fetch Pre-Populated Topics & Sub-Topics (Auto-seed if missing)
+    conn = get_db_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT * FROM cbe_curriculum_bank
+                WHERE curriculum = %s
+                  AND grade = %s
+                  AND learning_area ILIKE %s
+                ORDER BY id ASC;
+                """,
+                (selected_curr, s_grade.strip(), s_area.strip()),
+            )
+            matching_rows = [dict(r) for r in cur.fetchall()]
 
-            r2a, r2b = st.columns(2)
-            outcomes = r2a.text_area(lbl_outcomes, value=kicd.get("learning_outcomes", ""), height=95)
-            experiences = r2b.text_area(lbl_experiences, value=kicd.get("learning_experiences", ""), height=95)
-
-            if not is_844:
-                cc_val = st.text_input(
-                    "Core Competencies, Values & PCIs",
-                    value=kicd.get(
-                        "core_comp_values_pcis",
-                        "Competencies: Critical thinking, Collaboration | Values: Responsibility, Unity | PCIs: Environmental conservation",
-                    ),
+            if not matching_rows:
+                seed_all_syllabus_entries(conn)
+                cur.execute(
+                    """
+                    SELECT * FROM cbe_curriculum_bank
+                    WHERE curriculum = %s
+                      AND grade = %s
+                      AND learning_area ILIKE %s
+                    ORDER BY id ASC;
+                    """,
+                    (selected_curr, s_grade.strip(), s_area.strip()),
                 )
-            else:
-                cc_val = ""
+                matching_rows = [dict(r) for r in cur.fetchall()]
+    finally:
+        conn.close()
 
-            b1, b2, b3 = st.columns(3)
-            cb1_val = b1.text_input("Coursebook 1 & Pages", value=term_cb1, placeholder="e.g. KLB Bk pp. 12-15")
-            cb2_val = b2.text_input("Coursebook 2 & Pages", value=term_cb2, placeholder="e.g. Oxford Bk pp. 8-10")
-            cb3_val = b3.text_input("Coursebook 3 & Pages", value=term_cb3, placeholder="e.g. Teacher's Guide pp. 4-6")
+    term_cb1 = matching_rows[0].get("coursebook_1", "") if matching_rows else ""
+    term_cb2 = matching_rows[0].get("coursebook_2", "") if matching_rows else ""
+    term_cb3 = matching_rows[0].get("coursebook_3", "") if matching_rows else ""
 
-            r3a, r3b, r3c, r3d = st.columns(4)
-            kiq = r3a.text_input("Key Inquiry Questions", value=kicd.get("key_inquiry_q", ""))
-            resources = r3b.text_input(lbl_resources, value=kicd.get("learning_resources", ""))
-            assessment = r3c.text_input("Assessment Methods", value=kicd.get("assessment_methods", ""))
-            refl = r3d.text_input(lbl_refl, value="")
+    # 5. Multi-Topic Selector & Teacher-Controlled Term Spreader
+    with st.container(border=True):
+        st.markdown(f"### Select {lbl_strand}s & Spread Across {s_term} ({s_grade} — {s_area})")
 
-            save_to_bank = st.checkbox(
-                f"Save this {lbl_strand} & {lbl_sub} to Auto-Fill Bank for future use",
-                value=True,
+        if not matching_rows:
+            st.warning(f"No syllabus items found for **{s_grade} — {s_area}**.")
+        else:
+            all_strands = list(dict.fromkeys(r["strand"] for r in matching_rows))
+            scope_key = f"{selected_curr}_{s_grade}_{s_area}".replace(" ", "_").replace("/", "_")
+            strands_key = f"ms_strands_{scope_key}"
+            subs_key = f"ms_subs_{scope_key}"
+
+            if strands_key not in st.session_state:
+                st.session_state[strands_key] = list(all_strands)
+
+            st_hdr1, st_hdr2, st_hdr3 = st.columns([6, 1.2, 1.2])
+            st_hdr1.markdown(f"**3. Choose {lbl_strand}(s) to Teach in {s_term}**")
+            if st_hdr2.button("All Topics", key=f"all_st_{scope_key}", use_container_width=True):
+                st.session_state[strands_key] = list(all_strands)
+                st.session_state.pop(subs_key, None)
+                st.rerun()
+            if st_hdr3.button("Clear", key=f"clr_st_{scope_key}", use_container_width=True):
+                st.session_state[strands_key] = []
+                st.session_state[subs_key] = []
+                st.rerun()
+
+            chosen_strands = st.multiselect(
+                f"Choose {lbl_strand}(s)",
+                options=all_strands,
+                key=strands_key,
+                label_visibility="collapsed",
             )
 
-            if st.form_submit_button("Save Lesson to Scheme", type="primary"):
-                if strand.strip() and sub_strand.strip() and outcomes.strip():
-                    conn = get_db_conn()
-                    try:
-                        with conn.cursor() as cur:
-                            cur.execute(
-                                """
-                                INSERT INTO cbe_schemes (
-                                    school_id, teacher_id, curriculum, facilitator_name, grade, learning_area,
-                                    term, year, week, lesson, strand, sub_strand, learning_outcomes,
-                                    key_inquiry_q, learning_experiences, core_comp_values_pcis, learning_resources,
-                                    coursebook_1, coursebook_2, coursebook_3,
-                                    assessment_methods, reflection
-                                ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s);
-                                """,
-                                (
-                                    teacher.get("school_id", 1), teacher["id"], selected_curr, teacher["full_name"],
-                                    s_grade.strip(), s_area.strip(), s_term, int(s_year),
-                                    int(wk), int(lsn), strand.strip(), sub_strand.strip(), outcomes.strip(),
-                                    kiq.strip(), experiences.strip(), cc_val.strip(), resources.strip(),
-                                    cb1_val.strip(), cb2_val.strip(), cb3_val.strip(),
-                                    assessment.strip(), refl.strip(),
-                                ),
-                            )
+            filtered_by_strand = [r for r in matching_rows if r["strand"] in chosen_strands]
+            sub_labels = [f"{r['strand']} -> {r['sub_strand']}" for r in filtered_by_strand]
+            sub_lookup = {f"{r['strand']} -> {r['sub_strand']}": r for r in filtered_by_strand}
 
-                            if save_to_bank:
-                                cur.execute(
-                                    """
-                                    INSERT INTO cbe_curriculum_bank (
-                                        curriculum, grade, learning_area, strand, sub_strand,
-                                        learning_outcomes, key_inquiry_q, learning_experiences,
-                                        core_comp_values_pcis, learning_resources,
-                                        coursebook_1, coursebook_2, coursebook_3,
-                                        assessment_methods
-                                    ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                                    ON CONFLICT (curriculum, grade, learning_area, strand, sub_strand)
-                                    DO UPDATE SET
-                                        learning_outcomes = EXCLUDED.learning_outcomes,
-                                        key_inquiry_q = EXCLUDED.key_inquiry_q,
-                                        learning_experiences = EXCLUDED.learning_experiences,
-                                        core_comp_values_pcis = EXCLUDED.core_comp_values_pcis,
-                                        learning_resources = EXCLUDED.learning_resources,
-                                        coursebook_1 = EXCLUDED.coursebook_1,
-                                        coursebook_2 = EXCLUDED.coursebook_2,
-                                        coursebook_3 = EXCLUDED.coursebook_3,
-                                        assessment_methods = EXCLUDED.assessment_methods;
-                                    """,
-                                    (
-                                        selected_curr, s_grade.strip(), s_area.strip(),
-                                        strand.strip(), sub_strand.strip(), outcomes.strip(),
-                                        kiq.strip(), experiences.strip(), cc_val.strip(), resources.strip(),
-                                        cb1_val.strip(), cb2_val.strip(), cb3_val.strip(), assessment.strip(),
-                                    ),
-                                )
-                        conn.commit()
-                        msg = f"Saved Week {wk}, Lesson {lsn}" + (" and added to Auto-Fill Bank!" if save_to_bank else ".")
-                        st.success(msg)
-                        st.rerun()
-                    finally:
-                        conn.close()
-                else:
-                    st.warning(f"{lbl_strand}, {lbl_sub}, and {lbl_outcomes} are required.")
-
-    # 7. Bulk 13-Week Scheme CSV/Excel Uploader & One-Click Term Milestones
-    with st.expander("Bulk Upload Full-Term Scheme Spreadsheet (CSV / Excel)"):
-        sample_scheme = pd.DataFrame([
-            {
-                "week": 1, "lesson": 1,
-                "strand": "Scientific Investigation",
-                "sub_strand": "Introduction to Integrated Science",
-                "learning_outcomes": "By the end of the lesson, the learner should be able to explain the meaning of Integrated Science.",
-                "key_inquiry_q": "How does science help us in daily life?",
-                "learning_experiences": "Learners discuss applications of science in groups.",
-                "core_comp_values_pcis": "Competencies: Critical thinking | Values: Responsibility | PCIs: Life skills",
-                "learning_resources": "Charts, Grade 7 Integrated Science Bk",
-                "coursebook_1": term_cb1 or "KLB Grade 7 Bk pp. 1-4",
-                "coursebook_2": term_cb2 or "Oxford Grade 7 Bk pp. 1-3",
-                "coursebook_3": term_cb3 or "Teacher's Guide pp. 1-2",
-                "assessment_methods": "Oral questions, observation",
-                "reflection": "",
-            }
-        ])
-        st.download_button(
-            "Download 13-Week Scheme CSV Template",
-            data=sample_scheme.to_csv(index=False).encode("utf-8"),
-            file_name="scheme_13_weeks_template.csv",
-            mime="text/csv",
-            key="dl_sw_tpl",
-        )
-        up_sw = st.file_uploader("Upload Scheme File (.csv or .xlsx)", type=["csv", "xlsx"], key="up_sw_bulk")
-        if up_sw:
-            df = read_tabular_file(up_sw)
-            df.columns = [str(c).strip().lower().replace(" ", "_") for c in df.columns]
-            req = {"week", "lesson", "strand", "sub_strand", "learning_outcomes"}
-            if not req.issubset(set(df.columns)):
-                st.error(f"Missing required columns: {req - set(df.columns)}")
+            if subs_key not in st.session_state:
+                st.session_state[subs_key] = list(sub_labels)
             else:
-                opt_cols = [
-                    "key_inquiry_q", "learning_experiences", "core_comp_values_pcis",
-                    "learning_resources", "coursebook_1", "coursebook_2", "coursebook_3",
-                    "assessment_methods", "reflection",
+                st.session_state[subs_key] = [
+                    s for s in st.session_state[subs_key] if s in sub_labels
                 ]
-                for col in opt_cols:
-                    if col not in df.columns:
-                        df[col] = ""
-                df["week"] = pd.to_numeric(df["week"], errors="coerce")
-                df["lesson"] = pd.to_numeric(df["lesson"], errors="coerce")
-                df = df.fillna("")
-                valid = df[
-                    df["week"].notna() & df["lesson"].notna()
-                    & (df["strand"].astype(str).str.strip() != "")
-                    & (df["sub_strand"].astype(str).str.strip() != "")
-                ].copy()
 
-                st.dataframe(valid.head(10), use_container_width=True)
-                replace_existing = st.checkbox("Replace existing rows for this Grade/Form, Subject & Term")
-                if st.button("Import Scheme Spreadsheet", type="primary", key="btn_imp_sw"):
-                    recs = [
+            sub_hdr1, sub_hdr2, sub_hdr3 = st.columns([6, 1.2, 1.2])
+            sub_hdr1.markdown(f"**4. Confirm {lbl_sub}(s) ({len(sub_labels)} available)**")
+            if sub_hdr2.button("All Sub-Topics", key=f"all_sub_{scope_key}", use_container_width=True):
+                st.session_state[subs_key] = list(sub_labels)
+                st.rerun()
+            if sub_hdr3.button("Clear", key=f"clr_sub_{scope_key}", use_container_width=True):
+                st.session_state[subs_key] = []
+                st.rerun()
+
+            chosen_sub_labels = st.multiselect(
+                f"Confirm {lbl_sub}(s)",
+                options=sub_labels,
+                key=subs_key,
+                label_visibility="collapsed",
+            )
+
+            chosen_items = [sub_lookup[lbl] for lbl in chosen_sub_labels]
+            if chosen_items:
+                term_cb1 = chosen_items[0].get("coursebook_1", "")
+                term_cb2 = chosen_items[0].get("coursebook_2", "")
+                term_cb3 = chosen_items[0].get("coursebook_3", "")
+
+            st.divider()
+            st.markdown("**Term Pacing & Calendar Setup (Decide Your Own Schedule)**")
+            p1, p2, p3 = st.columns(3)
+            start_wk = p1.number_input("Start Teaching Week", min_value=1, max_value=14, value=1, key="sp_start_wk")
+            end_wk = p2.number_input("End Teaching Week", min_value=1, max_value=14, value=11, key="sp_end_wk")
+            lpw = p3.number_input("Lessons per Week", min_value=1, max_value=10, value=4, key="sp_lpw")
+
+            m1, m2, m3, m4 = st.columns(4)
+            inc_opener = m1.checkbox("Week 1 Opener Exam", value=True, key="sp_inc_opener")
+            mid_choice = m2.selectbox(
+                "Mid-Term Break Week",
+                options=["None"] + list(range(4, 11)),
+                index=4,
+                key="sp_mid_wk",
+            )
+            exam_choice = m3.selectbox(
+                "End-Term Exams Week",
+                options=["None"] + list(range(9, 15)),
+                index=4,
+                key="sp_exam_wk",
+            )
+            close_choice = m4.selectbox(
+                "Closing & Reports Week",
+                options=["None"] + list(range(10, 15)),
+                index=4,
+                key="sp_close_wk",
+            )
+
+            replace_term = st.checkbox(
+                f"Replace existing {s_term} {s_year} rows before generating scheme",
+                value=True,
+                key="sp_replace_term",
+            )
+
+            if st.button(
+                f"Generate Scheme ({len(chosen_items)} Chosen {lbl_sub}(s) Spread Across {s_term})",
+                type="primary",
+                use_container_width=True,
+                key="btn_spread_term",
+            ):
+                if not chosen_items:
+                    st.warning(f"Select at least one {lbl_strand} and {lbl_sub}.")
+                elif int(end_wk) < int(start_wk):
+                    st.error("End Teaching Week must be greater than or equal to Start Teaching Week.")
+                else:
+                    spread_rows = spread_topics_across_term(
+                        selected_items=chosen_items,
+                        start_week=int(start_wk),
+                        end_week=int(end_wk),
+                        lessons_per_week=int(lpw),
+                        include_opener=inc_opener,
+                        midterm_week=None if mid_choice == "None" else int(mid_choice),
+                        exams_week=None if exam_choice == "None" else int(exam_choice),
+                        closing_week=None if close_choice == "None" else int(close_choice),
+                        is_844=is_844,
+                    )
+
+                    records = [
                         (
-                            teacher.get("school_id", 1), teacher["id"], selected_curr, teacher["full_name"],
-                            s_grade.strip(), s_area.strip(), s_term, int(s_year),
-                            int(r["week"]), int(r["lesson"]), str(r["strand"]).strip(),
-                            str(r["sub_strand"]).strip(), str(r["learning_outcomes"]).strip(),
-                            str(r["key_inquiry_q"]).strip(), str(r["learning_experiences"]).strip(),
-                            "" if is_844 else str(r["core_comp_values_pcis"]).strip(),
-                            str(r["learning_resources"]).strip(),
-                            str(r["coursebook_1"]).strip() or term_cb1,
-                            str(r["coursebook_2"]).strip() or term_cb2,
-                            str(r["coursebook_3"]).strip() or term_cb3,
-                            str(r["assessment_methods"]).strip(),
-                            str(r["reflection"]).strip(),
+                            teacher.get("school_id", 1),
+                            teacher["id"],
+                            selected_curr,
+                            teacher["full_name"],
+                            s_grade.strip(),
+                            s_area.strip(),
+                            s_term,
+                            int(s_year),
+                            int(r["week"]),
+                            int(r["lesson"]),
+                            r["strand"],
+                            r["sub_strand"],
+                            r["learning_outcomes"],
+                            r.get("key_inquiry_q", ""),
+                            r.get("learning_experiences", ""),
+                            "" if is_844 else r.get("core_comp_values_pcis", ""),
+                            r.get("learning_resources", ""),
+                            r.get("coursebook_1", ""),
+                            r.get("coursebook_2", ""),
+                            r.get("coursebook_3", ""),
+                            r.get("assessment_methods", ""),
+                            "",
                         )
-                        for _, r in valid.iterrows()
+                        for r in spread_rows
                     ]
+
                     conn = get_db_conn()
                     try:
                         with conn.cursor() as cur:
-                            if replace_existing:
+                            if replace_term:
                                 cur.execute(
                                     """
                                     DELETE FROM cbe_schemes
-                                    WHERE teacher_id=%s AND COALESCE(curriculum, 'CBC / CBE')=%s
-                                      AND grade=%s AND learning_area ILIKE %s
-                                      AND term=%s AND year=%s;
+                                    WHERE teacher_id = %s
+                                      AND COALESCE(curriculum, 'CBC / CBE') = %s
+                                      AND grade = %s
+                                      AND learning_area ILIKE %s
+                                      AND term = %s
+                                      AND year = %s;
                                     """,
-                                    (teacher["id"], selected_curr, s_grade.strip(), s_area.strip(), s_term, int(s_year)),
+                                    (
+                                        teacher["id"],
+                                        selected_curr,
+                                        s_grade.strip(),
+                                        s_area.strip(),
+                                        s_term,
+                                        int(s_year),
+                                    ),
                                 )
+
                             execute_values(
                                 cur,
                                 """
@@ -2040,24 +1560,17 @@ def render_schemes_workspace(teacher: dict):
                                     assessment_methods, reflection
                                 ) VALUES %s;
                                 """,
-                                recs,
+                                records,
                             )
                         conn.commit()
-                        st.success(f"Imported {len(recs)} scheme lessons!")
+                        st.success(
+                            f"Generated {len(records)} scheme lessons across {s_term} {s_year}!"
+                        )
                         st.rerun()
                     finally:
                         conn.close()
 
-    render_term_milestones_helper(
-        teacher=teacher,
-        curriculum=selected_curr,
-        grade=s_grade,
-        learning_area=s_area,
-        term=s_term,
-        year=int(s_year),
-    )
-
-    # 8. Saved Scheme Entries, Coverage Metrics & Customizer
+    # 6. Saved Scheme Entries, Coverage Metrics & Customizer
     st.divider()
     conn = get_db_conn()
     try:
@@ -2080,11 +1593,11 @@ def render_schemes_workspace(teacher: dict):
         conn.close()
 
     if not scheme_rows:
-        st.info("No scheme entries saved yet for this Grade/Form, Subject, and Term.")
+        st.info("No scheme generated yet for this Class, Subject, and Term. Pick your topics above and click Generate Scheme.")
         render_admin_absa_reconciliation(teacher)
         return
 
-    st.subheader(f"Saved {selected_curr} Scheme: {s_grade} — {s_area} ({s_term} {s_year}) [{len(scheme_rows)} Lessons]")
+    st.subheader(f"Generated {selected_curr} Scheme: {s_grade} — {s_area} ({s_term} {s_year}) [{len(scheme_rows)} Lessons]")
     for row in scheme_rows:
         c_txt, c_cov, c_del = st.columns([6, 2, 1])
         carried_note = f" *({row['carried_from_term']})*" if row.get("carried_from_term") else ""
@@ -2116,7 +1629,6 @@ def render_schemes_workspace(teacher: dict):
             finally:
                 conn.close()
 
-    # Coverage Metrics (View-only; uncovered lessons are NOT downloadable)
     covered_count = sum(1 for r in scheme_rows if r.get("is_covered"))
     uncovered_count = len(scheme_rows) - covered_count
     pct_covered = (covered_count / len(scheme_rows) * 100) if scheme_rows else 0.0
@@ -2125,10 +1637,9 @@ def render_schemes_workspace(teacher: dict):
     m2.metric("Covered", f"{covered_count} ({pct_covered:.0f}%)")
     m3.metric("Not Covered (For Next Term Rollover)", f"{uncovered_count} Lsns")
 
-    # Inline Scheme Customizer
     cust_opts = render_scheme_customizer(teacher, scheme_rows, is_844)
 
-    # 9. Download Gate: Schemes Only (1 Free Welcome Credit / KES 25 Per Scheme Per Session)
+    # 7. Download Gate: Schemes Only (1 Free Welcome Credit / KES 25 Per Scheme Per Session)
     s_key = f"{teacher['id']}|{selected_curr}|{s_grade.strip()}|{s_area.strip().lower()}|{s_term}|{int(s_year)}"
     if "unlocked_schemes" not in st.session_state:
         st.session_state["unlocked_schemes"] = set()
@@ -2232,11 +1743,10 @@ def render_schemes_workspace(teacher: dict):
                     f"Top up in the sidebar via **M-Pesa Paybill `{absa_paybill}`**, Account **`{absa_acct}`**."
                 )
 
-    # 10. Admin Absa 303030 Reconciliation Panel (Visible only to ADMIN_PHONE 0704470022)
     render_admin_absa_reconciliation(teacher)
 
 # ==============================================================================
-# 10. APP ENTRY POINT
+# 9. APP ENTRY POINT
 # ==============================================================================
 def main():
     st.set_page_config(page_title="Kenya Schemes of Work Portal", layout="wide")
