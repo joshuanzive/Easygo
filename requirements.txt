@@ -1,6 +1,6 @@
 streamlit
 psycopg2-binary
-fpdf2
-python-docx
 pandas
-openpyxl
+reportlab
+python-docx
+requests
