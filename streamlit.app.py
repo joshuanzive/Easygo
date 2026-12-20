@@ -262,9 +262,9 @@ def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
     if not at_key:
         return False, "Africa's Talking api_key not found in Secrets."
 
-    try:   url = "https://africastalking.com"
-        if at_user == "sandbox":
-            url = "https://africastalking.com"
+    try:
+        host = "africastalking.com" if at_user == "sandbox" else "africastalking.com"
+        url = f"https://{host}/version1/messaging"
 
         payload = {
             "username": at_user,
@@ -594,6 +594,8 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
+
+
 # ==============================================================================
 # 4. SIDEBAR: MY PROFILE, CHANGE PASSWORD, ABSA 303030 TOP-UP & WALLET HISTORY
 # ==============================================================================
@@ -605,7 +607,6 @@ def render_sidebar_profile_and_wallet(user: dict):
     absa_paybill = st.secrets.get("ABSA_PAYBILL", DEFAULT_ABSA_PAYBILL)
     absa_acct = st.secrets.get("ABSA_ACCOUNT_NO", DEFAULT_ABSA_ACCOUNT)
 
-    # --- MY PROFILE CARD ---
     with st.sidebar.container(border=True):
         st.markdown("### My Profile")
         st.markdown(f"**{user['full_name']}**")
@@ -698,7 +699,6 @@ def render_sidebar_profile_and_wallet(user: dict):
                         finally:
                             conn.close()
 
-    # --- ACCOUNT WALLET, ABSA 303030 TOP-UP & TRANSACTION HISTORY ---
     with st.sidebar.container(border=True):
         st.markdown("### Account Wallet")
         st.metric("Available Balance", f"KES {balance:,.2f}")
@@ -1174,7 +1174,6 @@ def spread_topics_across_term(
     distributed.sort(key=lambda r: (int(r["week"]), int(r["lesson"])))
     return distributed
 
-
 def render_uncovered_rollover_section(
     teacher: dict,
     curriculum: str,
@@ -1325,9 +1324,8 @@ def render_uncovered_rollover_section(
             finally:
                 conn.close()
 
-
 # ==============================================================================
-# 7. INLINE SCHEME CUSTOMIZER, BULK PAGE AUTO-FILL & ADMIN DASHBOARDS
+# 7. INLINE SCHEME CUSTOMIZER, BULK PAGE AUTO-FILL & ADMIN RECONCILIATION
 # ==============================================================================
 def auto_distribute_page_ranges(
     scheme_rows: list[dict],
@@ -1366,7 +1364,6 @@ def auto_distribute_page_ranges(
         updates.append((pg_label, int(r["id"])))
 
     return updates
-
 
 def render_scheme_customizer(
     teacher: dict,
@@ -1559,7 +1556,6 @@ def render_scheme_customizer(
         "include_cc_col": include_cc_col,
     }
 
-
 def render_admin_absa_reconciliation(teacher: dict):
     admin_phone = normalize_ke_phone(st.secrets.get("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
     if normalize_ke_phone(teacher.get("phone_number", "")) != admin_phone:
@@ -1627,8 +1623,6 @@ def render_admin_absa_reconciliation(teacher: dict):
                         conn.close()
             else:
                 col4.caption("Welcome Bonus")
-
-
 def render_superadmin_dashboard():
     st.sidebar.markdown("### Superadmin Session")
     st.sidebar.success("Logged in as **Superadmin**")
@@ -1816,6 +1810,8 @@ def render_superadmin_dashboard():
                 conn.close()
             st.success("All syllabus topics and sub-topics updated across all grades!")
             st.rerun()
+
+
 # ==============================================================================
 # 8. MAIN SCHEMES OF WORK WORKSPACE (4-STEP DROPDOWN + TERM SPREADER)
 # ==============================================================================
