@@ -7,8 +7,8 @@ enableXsrfProtection = false
 gatherUsageStats = false
 
 [theme]
-primaryColor = "#1B5E20"              # Deep green for buttons, sliders, active tabs
-backgroundColor = "#F8FAFC"           # Main page background colour
-secondaryBackgroundColor = "#E8F5E9"  # Sidebar, cards, and expander background
-textColor = "#1E293B"                 # Primary body text colour
+primaryColor = "#1B5E20"              # Deep green buttons, active tabs & accents
+backgroundColor = "#F8FAFC"           # Soft off-white page background
+secondaryBackgroundColor = "#E8F5E9"  # Light sage sidebar & form card tint
+textColor = "#1E293B"                 # Dark slate readable text
 font = "sans serif"
