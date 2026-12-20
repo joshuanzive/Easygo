@@ -20,6 +20,29 @@ def get_secret(key: str, default=None):
         return st.secrets[key]
     except Exception:
         return default
+# 1. Existing imports at the top of streamlit_app.py
+import os
+import psycopg2
+import streamlit as st
+# ... your other imports ...
+
+# 2. Place these two functions right here, before any page or DB setup code
+def get_secret(key: str, default=None):
+    val = os.getenv(key)
+    if val:
+        return val
+    try:
+        return st.secrets[key]
+    except Exception:
+        return default
+
+def get_connection():
+    db_url = get_secret("DATABASE_URL")
+    if not db_url:
+        raise ValueError("DATABASE_URL is not set in environment variables or secrets.toml.")
+    return psycopg2.connect(db_url)
+
+# 3. Your existing st.set_page_config(), initialize_database(), and UI code go below this line
 
 st.set_page_config(page_title="Kenya Schemes of Work Portal", layout="wide")
 
