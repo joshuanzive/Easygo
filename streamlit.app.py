@@ -7,7 +7,6 @@ import pandas as pd
 import psycopg2
 from psycopg2.extras import RealDictCursor
 import streamlit as st
-
 try:
     from docx import Document
     from docx.shared import Inches, Pt
@@ -18,7 +17,6 @@ try:
     HAS_DOCX = True
 except ModuleNotFoundError:
     HAS_DOCX = False
-
 try:
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape
@@ -29,7 +27,6 @@ try:
     HAS_REPORTLAB = True
 except ModuleNotFoundError:
     HAS_REPORTLAB = False
-
 try:
     from sms_service import (
         ensure_sms_tables,
@@ -41,19 +38,14 @@ try:
 except ModuleNotFoundError:
     def ensure_sms_tables(conn):
         pass
-
     def normalize_kenyan_phone(p: str) -> str:
         return (p or "").strip()
-
     def send_africastalking_sms(p: str, m: str) -> tuple[bool, str]:
         return False, "sms_service.py not found in repository."
-
     def request_password_reset_otp(conn, u: str) -> tuple[bool, str]:
         return False, "sms_service.py not found in repository."
-
     def verify_otp_and_reset_password(conn, u: str, o: str, n: str, h) -> tuple[bool, str]:
         return False, "sms_service.py not found in repository."
-
 # ==============================================================================
 # 1. PAGE CONFIG & SECRET / DATABASE CONNECTION HELPERS
 # ==============================================================================
@@ -63,7 +55,6 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
-
 def get_secret(key: str, default: str = "") -> str:
     val = os.getenv(key)
     if val:
@@ -74,7 +65,6 @@ def get_secret(key: str, default: str = "") -> str:
     except Exception:
         pass
     return default
-
 @st.cache_resource
 def get_db_connection():
     db_url = get_secret("DATABASE_URL")
@@ -84,7 +74,6 @@ def get_db_connection():
     conn = psycopg2.connect(db_url, sslmode="require")
     conn.autocommit = False
     return conn
-
 def get_active_conn():
     conn = get_db_connection()
     try:
@@ -94,7 +83,6 @@ def get_active_conn():
         st.cache_resource.clear()
         conn = get_db_connection()
     return conn
-
 # ==============================================================================
 # 2. DATABASE SCHEMA INITIALIZATION (CURRICULUM BANK, SCHEMES, USERS & THEMES)
 # ==============================================================================
@@ -170,7 +158,6 @@ def init_database(conn):
         )
     conn.commit()
     ensure_sms_tables(conn)
-
 # ==============================================================================
 # 3. APP-ONLY SIDEBAR COLOUR PICKER & NEON PERSISTENCE (EXPORTS REMAIN B&W)
 # ==============================================================================
@@ -180,7 +167,6 @@ DEFAULT_THEME = {
     "bg": "#F8FAFC",
     "sidebar": "#E8F5E9",
 }
-
 def load_user_theme(conn, username: str) -> dict:
     if not username or username == "guest":
         return DEFAULT_THEME.copy()
@@ -197,7 +183,6 @@ def load_user_theme(conn, username: str) -> dict:
     if row:
         return {"preset": row[0], "primary": row[1], "bg": row[2], "sidebar": row[3]}
     return DEFAULT_THEME.copy()
-
 def save_user_theme(conn, username: str, preset: str, primary_col: str, bg_col: str, sidebar_col: str):
     if not username or username == "guest":
         return
@@ -217,20 +202,16 @@ def save_user_theme(conn, username: str, preset: str, primary_col: str, bg_col: 
             (username.strip().lower(), preset, primary_col, bg_col, sidebar_col),
         )
     conn.commit()
-
 def render_app_theme_picker(conn, username: str):
     user_key = (username or "guest").strip().lower()
     if st.session_state.get("_loaded_theme_user") != user_key:
         st.session_state["app_theme"] = load_user_theme(conn, user_key)
         st.session_state["_loaded_theme_user"] = user_key
-
     saved = st.session_state.get("app_theme", DEFAULT_THEME.copy())
     presets = ["CBC Emerald Green", "8-4-4 Royal Blue", "Academic Maroon", "Custom"]
     default_idx = presets.index(saved["preset"]) if saved["preset"] in presets else 0
-
     with st.sidebar.expander("🎨 App Colour Theme", expanded=False):
         preset = st.selectbox("Theme Preset", presets, index=default_idx, key="ui_theme_preset")
-
         if preset == "CBC Emerald Green":
             primary_col, bg_col, sidebar_col = "#1B5E20", "#F8FAFC", "#E8F5E9"
         elif preset == "8-4-4 Royal Blue":
@@ -241,7 +222,6 @@ def render_app_theme_picker(conn, username: str):
             primary_col = st.color_picker("Accent / Button Colour", saved["primary"], key="ui_col_primary")
             bg_col = st.color_picker("Main Page Background", saved["bg"], key="ui_col_bg")
             sidebar_col = st.color_picker("Sidebar Background", saved["sidebar"], key="ui_col_sidebar")
-
         if user_key != "guest":
             if st.button("Save My Colour Theme", use_container_width=True, key="btn_save_theme"):
                 save_user_theme(conn, user_key, preset, primary_col, bg_col, sidebar_col)
@@ -252,7 +232,6 @@ def render_app_theme_picker(conn, username: str):
                     "sidebar": sidebar_col,
                 }
                 st.success("Theme saved to your profile.")
-
     st.markdown(
         f"""
         <style>
@@ -304,7 +283,6 @@ def fetch_curriculum_rows(conn, curriculum: str, grade: str, learning_area: str)
             (curriculum, grade, learning_area),
         )
         return [dict(r) for r in cur.fetchall()]
-
 def format_paged_reference(row: dict, chosen_book: str = "") -> str:
     book = (chosen_book or row.get("coursebook_1") or "").strip()
     pages = (row.get("reference_pages") or "").strip()
@@ -313,7 +291,6 @@ def format_paged_reference(row: dict, chosen_book: str = "") -> str:
             return pages
         return f"{book} — {pages}"
     return book or pages or "Approved KICD / KNEC Coursebook"
-
 def build_scheme_schedule(
     bank_rows: list[dict],
     num_weeks: int = 12,
@@ -323,11 +300,9 @@ def build_scheme_schedule(
 ) -> pd.DataFrame:
     if not bank_rows:
         return pd.DataFrame()
-
     schedule = []
     total_topics = len(bank_rows)
     topic_idx = 0
-
     for wk in range(1, num_weeks + 1):
         if wk == num_weeks:
             if "CBC" in curriculum.upper():
@@ -361,7 +336,6 @@ def build_scheme_schedule(
                     "Reflection": "",
                 })
             continue
-
         for lsn in range(1, lessons_per_week + 1):
             item = bank_rows[topic_idx % total_topics]
             topic_idx += 1
@@ -380,9 +354,7 @@ def build_scheme_schedule(
                 "Assessment": item.get("assessment_methods", ""),
                 "Reflection": "",
             })
-
     return pd.DataFrame(schedule)
-
 # ==============================================================================
 # 5. BLACK-AND-WHITE PDF EXPORT WITH "PAGE X OF Y" & DEPUTY PRINCIPAL SIGN-OFF
 # ==============================================================================
@@ -391,11 +363,9 @@ if HAS_REPORTLAB:
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
             self._saved_page_states = []
-
         def showPage(self):
             self._saved_page_states.append(dict(self.__dict__))
             self._startPage()
-
         def save(self):
             num_pages = len(self._saved_page_states)
             for state in self._saved_page_states:
@@ -403,14 +373,12 @@ if HAS_REPORTLAB:
                 self.draw_page_footer(num_pages)
                 super().showPage()
             super().save()
-
         def draw_page_footer(self, page_count: int):
             width, _ = landscape(A4)
             self.setFont("Helvetica", 8)
             self.setFillColor(colors.black)
             self.drawString(12 * mm, 8 * mm, "EasyGo Kenya Schemes of Work Portal • Official Printable Copy")
             self.drawRightString(width - 12 * mm, 8 * mm, f"Page {self._pageNumber} of {page_count}")
-
     def generate_bw_pdf(
         df: pd.DataFrame,
         meta: dict,
@@ -425,7 +393,6 @@ if HAS_REPORTLAB:
             topMargin=10 * mm,
             bottomMargin=15 * mm,
         )
-
         styles = getSampleStyleSheet()
         title_style = ParagraphStyle(
             "BWTitle",
@@ -462,7 +429,6 @@ if HAS_REPORTLAB:
             textColor=colors.black,
             alignment=1,
         )
-
         elements = []
         school_title = (meta.get("school_name") or "KENYA SCHEME OF WORK").upper()
         elements.append(Paragraph(school_title, title_style))
@@ -536,7 +502,6 @@ if HAS_REPORTLAB:
                 "Learning Resources", "References (Book & Pages)",
                 "Assessment", "Reflection",
             ]
-
         table_data = [[Paragraph(h, hdr_style) for h in headers]]
         for _, r in df.iterrows():
             row_cells = [Paragraph(str(r.get(c, "")).replace("\n", "<br/>"), cell_style) for c in cols_map]
@@ -583,7 +548,6 @@ if HAS_REPORTLAB:
             ])
         )
         elements.append(sign_tbl)
-
         doc.build(elements, canvasmaker=NumberedBWCanvas)
         return buffer.getvalue()
 else:
@@ -593,7 +557,6 @@ else:
         reference_books: list[str],
     ) -> bytes:
         return b""
-
 # ==============================================================================
 # 6. BLACK-AND-WHITE WORD (.DOCX) EXPORT WITH "PAGE X OF Y" & SIGN-OFF
 # ==============================================================================
@@ -615,14 +578,12 @@ if HAS_DOCX:
         r.append(instrText)
         r.append(fldChar2)
         r.append(fldChar3)
-
     def generate_bw_docx(
         df: pd.DataFrame,
         meta: dict,
         reference_books: list[str],
     ) -> bytes:
         doc = Document()
-
         section = doc.sections[0]
         section.orientation = WD_ORIENT.LANDSCAPE
         section.page_width = Inches(11.69)
@@ -631,7 +592,6 @@ if HAS_DOCX:
         section.bottom_margin = Inches(0.55)
         section.left_margin = Inches(0.45)
         section.right_margin = Inches(0.45)
-
         footer = section.footer
         fp = footer.paragraphs[0]
         fp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
@@ -641,13 +601,11 @@ if HAS_DOCX:
         r_mid = fp.add_run(" of ")
         r_mid.font.size = Pt(8.5)
         _add_word_field(fp, "NUMPAGES")
-
         h1 = doc.add_paragraph()
         h1.alignment = WD_ALIGN_PARAGRAPH.CENTER
         r1 = h1.add_run((meta.get("school_name") or "KENYA SCHEME OF WORK").upper())
         r1.bold = True
         r1.font.size = Pt(14)
-
         h2 = doc.add_paragraph()
         h2.alignment = WD_ALIGN_PARAGRAPH.CENTER
         r2 = h2.add_run(
@@ -655,7 +613,6 @@ if HAS_DOCX:
         )
         r2.bold = True
         r2.font.size = Pt(10.5)
-
         books_str = " ; ".join([b for b in reference_books if b]) or "Approved KICD / KNEC Coursebooks"
         info_p = doc.add_paragraph()
         r_info = info_p.add_run(
@@ -663,7 +620,6 @@ if HAS_DOCX:
             f"Approved Reference Materials: {books_str}"
         )
         r_info.font.size = Pt(9)
-
         is_cbc = "CBC" in meta["curriculum"].upper()
         if is_cbc:
             headers = [
@@ -691,7 +647,6 @@ if HAS_DOCX:
                 "Learning Resources", "References (Book & Pages)",
                 "Assessment", "Reflection",
             ]
-
         tbl = doc.add_table(rows=1, cols=len(headers))
         tbl.style = "Table Grid"
         hdr_cells = tbl.rows[0].cells
@@ -700,14 +655,12 @@ if HAS_DOCX:
             run = p.add_run(text)
             run.bold = True
             run.font.size = Pt(8)
-
         for _, r in df.iterrows():
             row_cells = tbl.add_row().cells
             for idx, col_name in enumerate(cols_map):
                 p = row_cells[idx].paragraphs[0]
                 run = p.add_run(str(r.get(col_name, "")))
                 run.font.size = Pt(7.5)
-
         doc.add_paragraph()
         sign_p = doc.add_paragraph()
         r_sign = sign_p.add_run(
@@ -717,7 +670,6 @@ if HAS_DOCX:
         )
         r_sign.bold = True
         r_sign.font.size = Pt(9)
-
         out = io.BytesIO()
         doc.save(out)
         return out.getvalue()
@@ -733,12 +685,10 @@ else:
 # ==============================================================================
 def hash_password(raw: str) -> str:
     return hashlib.sha256(raw.strip().encode("utf-8")).hexdigest()
-
 def authenticate_user(conn, username: str, password: str) -> dict | None:
     uname = username.strip().lower()
     pwd = password.strip()
     super_pwd = get_secret("SUPERADMIN_PASSWORD", "EasyGoAdmin2026")
-
     if uname in ("superadmin", "admin") and pwd == super_pwd:
         return {
             "username": "superadmin",
@@ -747,7 +697,6 @@ def authenticate_user(conn, username: str, password: str) -> dict | None:
             "school_name": "EasyGo National Portal",
             "phone_number": "",
         }
-
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             """
@@ -767,7 +716,6 @@ def authenticate_user(conn, username: str, password: str) -> dict | None:
             "phone_number": user.get("phone_number", ""),
         }
     return None
-
 def register_teacher(
     conn,
     username: str,
@@ -781,7 +729,6 @@ def register_teacher(
         return False, "Provide a valid username, full name, and a password of at least 4 characters."
     if uname in ("superadmin", "admin"):
         return False, "That username is reserved."
-
     norm_phone = normalize_kenyan_phone(phone_number) if phone_number.strip() else ""
     try:
         with conn.cursor() as cur:
@@ -802,7 +749,6 @@ def register_teacher(
     except psycopg2.IntegrityError:
         conn.rollback()
         return False, "Username already exists. Please choose another."
-
 # ==============================================================================
 # 8. TEACHER WORKSPACE (PAGED REFERENCE MATERIALS & SCHEME GENERATOR)
 # ==============================================================================
@@ -814,10 +760,8 @@ CBC_GRADES = [
     "Grade 10", "Grade 11", "Grade 12",
 ]
 EIGHT_FOUR_FOUR_GRADES = [f"Standard {i}" for i in range(1, 9)] + ["Form 4"]
-
 def render_teacher_workspace(conn, user: dict):
     st.subheader("📋 Teacher Workspace — Scheme of Work Generator")
-
     # Step 1: Curriculum, Class & Subject Selection
     col1, col2, col3, col4 = st.columns(4)
     with col1:
@@ -838,7 +782,6 @@ def render_teacher_workspace(conn, user: dict):
         learning_area = st.selectbox("Subject / Learning Area", subjects, key="tw_subj")
     with col4:
         term = st.selectbox("Term", ["Term 1", "Term 2", "Term 3"], key="tw_term")
-
     # Step 2: School, Teacher & Timetable Details
     c1, c2, c3, c4 = st.columns(4)
     with c1:
@@ -849,14 +792,11 @@ def render_teacher_workspace(conn, user: dict):
         year = st.text_input("Academic Year", value=str(datetime.date.today().year), key="tw_year")
     with c4:
         lessons_per_week = st.number_input("Lessons / Week", min_value=1, max_value=12, value=5, key="tw_lpw")
-
     num_weeks = st.slider("Number of Weeks in Term", min_value=8, max_value=14, value=12, key="tw_weeks")
-
     bank_rows = fetch_curriculum_rows(conn, curriculum, grade, learning_area)
     if not bank_rows:
         st.info("No curriculum entries found for this selection.")
         return
-
     # Step 3: Paged Reference Materials Selector & Preview
     sample = bank_rows[0]
     available_books = [
@@ -882,7 +822,6 @@ def render_teacher_workspace(conn, user: dict):
                 for r in bank_rows
             ])
             st.dataframe(ref_preview, use_container_width=True, height=170, hide_index=True)
-
     # Step 4: Generate & Edit Scheme Table
     if st.button("⚡ Generate Scheme of Work", use_container_width=True, key="btn_gen_scheme"):
         df_gen = build_scheme_schedule(
@@ -904,7 +843,6 @@ def render_teacher_workspace(conn, user: dict):
             "lessons_per_week": int(lessons_per_week),
             "reference_books": [chosen_book] + [b for b in available_books if b != chosen_book],
         }
-
     if "active_scheme_df" in st.session_state and not st.session_state["active_scheme_df"].empty:
         st.markdown("### ✏️ Review & Customize Scheme (Edit Any Cell or Page Number Below)")
         edited_df = st.data_editor(
@@ -917,7 +855,6 @@ def render_teacher_workspace(conn, user: dict):
         st.session_state["active_scheme_df"] = edited_df
         meta = st.session_state["active_scheme_meta"]
         ref_books = meta.get("reference_books", available_books)
-
         # Step 5: Save to Database (+ SMS Notification) & Export Black-and-White PDF / Word
         ex1, ex2, ex3 = st.columns(3)
         with ex1:
@@ -945,7 +882,6 @@ def render_teacher_workspace(conn, user: dict):
                     )
                 conn.commit()
                 st.success("Scheme saved to your account!")
-
                 with conn.cursor() as cur:
                     cur.execute("SELECT phone_number FROM portal_users WHERE username = %s;", (user["username"],))
                     p_row = cur.fetchone()
@@ -956,7 +892,6 @@ def render_teacher_workspace(conn, user: dict):
                     )
                     if sms_ok:
                         st.toast(sms_msg)
-
         with ex2:
             if HAS_REPORTLAB:
                 pdf_bytes = generate_bw_pdf(edited_df, meta, ref_books)
@@ -969,7 +904,6 @@ def render_teacher_workspace(conn, user: dict):
                 )
             else:
                 st.warning("PDF export unavailable: add `reportlab` to `requirements.txt` and redeploy.")
-
         with ex3:
             if HAS_DOCX:
                 docx_bytes = generate_bw_docx(edited_df, meta, ref_books)
@@ -982,7 +916,6 @@ def render_teacher_workspace(conn, user: dict):
                 )
             else:
                 st.warning("Word export unavailable: add `python-docx` to `requirements.txt` and redeploy.")
-
     # Saved Schemes History
     with st.expander("🗂️ My Saved Schemes", expanded=False):
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -1000,20 +933,17 @@ def render_teacher_workspace(conn, user: dict):
             st.dataframe(pd.DataFrame(saved_list), use_container_width=True, hide_index=True)
         else:
             st.caption("No saved schemes yet.")
-
 # ==============================================================================
 # 9. SUPERADMIN CONTROL CENTER (SEEDER, PAGE EDITOR, USERS & BULK SMS)
 # ==============================================================================
 def render_superadmin_center(conn):
     st.subheader("🛡️ Superadmin Control Center")
-
     tab1, tab2, tab3, tab4 = st.tabs([
         "🌱 Seed & Sync Syllabus Bank",
         "📖 Edit Textbook Page Numbers",
         "👥 Portal Users & Saved Schemes",
         "📲 Africa's Talking Bulk SMS",
     ])
-
     with tab1:
         with conn.cursor() as cur:
             cur.execute("SELECT curriculum, COUNT(*) FROM cbe_curriculum_bank GROUP BY curriculum;")
@@ -1037,7 +967,6 @@ def render_superadmin_center(conn):
             except Exception as e:
                 conn.rollback()
                 st.error(f"Seeder error: {e}")
-
     with tab2:
         f1, f2 = st.columns(2)
         with f1:
@@ -1045,7 +974,6 @@ def render_superadmin_center(conn):
         with f2:
             sa_grades = CBC_GRADES if sa_curr == "CBC / CBE" else EIGHT_FOUR_FOUR_GRADES
             sa_grade = st.selectbox("Filter Grade", sa_grades, key="sa_grade")
-
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
                 """
@@ -1057,7 +985,6 @@ def render_superadmin_center(conn):
                 (sa_curr, sa_grade),
             )
             bank_edit_rows = [dict(r) for r in cur.fetchall()]
-
         if bank_edit_rows:
             df_bank = pd.DataFrame(bank_edit_rows)
             edited_bank = st.data_editor(
@@ -1082,7 +1009,6 @@ def render_superadmin_center(conn):
                 st.success("Textbook page numbers updated in database!")
         else:
             st.caption("No entries found for this grade.")
-
     with tab3:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
@@ -1091,13 +1017,11 @@ def render_superadmin_center(conn):
             users_rows = cur.fetchall()
         st.markdown("**Registered Teachers**")
         st.dataframe(pd.DataFrame(users_rows) if users_rows else pd.DataFrame(), use_container_width=True, hide_index=True)
-
     with tab4:
         st.markdown("**Send SMS Notification via Africa's Talking**")
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute("SELECT full_name, phone_number FROM portal_users WHERE phone_number <> '';")
             phone_users = cur.fetchall()
-
         target_mode = st.radio(
             "Recipients",
             [f"All Registered Teachers with Phone Numbers ({len(phone_users)})", "Single Custom Phone Number"],
@@ -1106,7 +1030,6 @@ def render_superadmin_center(conn):
         custom_phone = ""
         if target_mode == "Single Custom Phone Number":
             custom_phone = st.text_input("Recipient Mobile Number (e.g., 0712345678)", key="sms_single_phone")
-
         sms_body = st.text_area(
             "SMS Message",
             value="EasyGo Portal: Term schemes of work are now updated with KICD/KNEC textbook page numbers. Log in to download.",
@@ -1118,34 +1041,36 @@ def render_superadmin_center(conn):
                 st.error("Enter an SMS message.")
             elif target_mode == "Single Custom Phone Number":
                 ok, msg = send_africastalking_sms(custom_phone, sms_body.strip())
-                if ok: st.success(msg)
+                if ok:
+                    st.success(msg)
+                else:
+                    st.error(msg)
+            else:
                 if not phone_users:
                     st.warning("No registered teachers have a phone number saved yet.")
-                else: sent, failed = 0, 0
+                else:
+                    sent, failed = 0, 0
+                    for u in phone_users:
                         ok, _ = send_africastalking_sms(u["phone_number"], sms_body.strip())
                         if ok:
                             sent += 1
                         else:
                             failed += 1
                     st.success(f"SMS Broadcast complete: {sent} sent, {failed} failed.")
-
 # ==============================================================================
 # 10. MAIN ENTRYPOINT (UNIFIED LOGIN + SMS OTP + ONE-CLICK WORKSPACE SWITCHER)
 # ==============================================================================
 def main():
     conn = get_active_conn()
     init_database(conn)
-
     user = st.session_state.get("auth_user")
     render_app_theme_picker(conn, user["username"] if user else "guest")
-
     if not user:
         login_tab, reg_tab, otp_tab = st.tabs([
             "🔐 Sign In (Teacher & Superadmin)",
             "📝 Register Teacher Account",
             "📲 Reset Password (SMS OTP)",
         ])
-
         with login_tab:
             with st.form("unified_login_form"):
                 uname = st.text_input("Username (or 'superadmin')")
@@ -1161,7 +1086,6 @@ def main():
                         st.rerun()
                     else:
                         st.error("Invalid username or password.")
-
         with reg_tab:
             with st.form("teacher_register_form"):
                 r_name = st.text_input("Full Name (e.g., Mr. Joshua Nzive)")
@@ -1176,22 +1100,25 @@ def main():
                         st.success(msg)
                     else:
                         st.error(msg)
-
         with otp_tab:
             st.caption("Receive a 6-digit verification code via Africa's Talking SMS to reset your password.")
             otp_user = st.text_input("Enter Your Username", key="otp_reset_user")
             if st.button("Send SMS OTP", key="btn_send_otp"):
                 ok, msg = request_password_reset_otp(conn, otp_user)
-                st.success(msg) if ok else st.error(msg)
-
+                if ok:
+                    st.success(msg)
+                else:
+                    st.error(msg)
             with st.form("verify_otp_form"):
                 otp_input = st.text_input("6-Digit OTP Code")
                 new_pwd = st.text_input("New Password", type="password")
                 if st.form_submit_button("Verify OTP & Reset Password", use_container_width=True):
                     ok, msg = verify_otp_and_reset_password(conn, otp_user, otp_input, new_pwd, hash_password)
-                    st.success(msg) if ok else st.error(msg)
+                    if ok:
+                        st.success(msg)
+                    else:
+                        st.error(msg)
         return
-
     # Sidebar Navigation & One-Click Workspace Switcher
     st.sidebar.markdown(f"**Signed in as:** {user['full_name']}")
     st.sidebar.caption(f"Role: `{user['role'].upper()}`")
@@ -1208,16 +1135,13 @@ def main():
             st.rerun()
     else:
         st.session_state["active_view"] = "Teacher Workspace"
-
     if st.sidebar.button("🚪 Sign Out", use_container_width=True, key="btn_sign_out"):
         for k in ["auth_user", "active_view", "active_scheme_df", "active_scheme_meta", "_loaded_theme_user"]:
             st.session_state.pop(k, None)
         st.rerun()
-
     if st.session_state.get("active_view") == "Superadmin Control Center" and user["role"] == "superadmin":
         render_superadmin_center(conn)
     else:
         render_teacher_workspace(conn, user)
-
 if __name__ == "__main__":
     main()
