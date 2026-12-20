@@ -1118,7 +1118,10 @@ def render_superadmin_center(conn):
                 st.error("Enter an SMS message.")
             elif target_mode == "Single Custom Phone Number":
                 ok, msg = send_africastalking_sms(custom_phone, sms_body.strip())
-                st.success(msg) if ok else st.error(msg)
+                if ok:
+    st.success(msg)
+else:
+    st.error(msg)
             else:
                 if not phone_users:
                     st.warning("No registered teachers have a phone number saved yet.")
