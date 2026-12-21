@@ -3,6 +3,7 @@ import os
 import random
 import hashlib
 import secrets
+import base64
 from datetime import datetime
 import requests
 import pandas as pd
@@ -28,6 +29,19 @@ from syllabus_seeder import (
     EIGHT_FOUR_FOUR_SECONDARY_SUBJECTS,
     seed_all_syllabus_entries,
 )
+
+
+def get_secret(key: str, default=None):
+    val = os.getenv(key)
+    if val:
+        return val
+    try:
+        return st.secrets.get(key, default)
+    except Exception:
+        return default
+
+
+st.set_page_config(page_title="Kenya Schemes of Work Portal", layout="wide")
 
 # ==============================================================================
 # 0. CONSTANTS, PAYMENT SETTINGS & CURRICULUM CONFIGURATIONS (CBC/CBE & 8-4-4)
@@ -98,7 +112,9 @@ def get_level_badge(curriculum: str, grade: str) -> str:
 # 1. DATABASE CONNECTION & SCHEMA INITIALIZATION
 # ==============================================================================
 def get_db_conn():
-    db_url = st.secrets.get("DATABASE_URL") or os.environ.get("DATABASE_URL")
+    db_url = get_secret("DATABASE_URL")
+    if not db_url:
+        raise ValueError("DATABASE_URL is not set in environment variables or secrets.toml.")
     return psycopg2.connect(db_url, cursor_factory=RealDictCursor)
 
 
@@ -152,6 +168,20 @@ def init_all_tables():
                     payment_date DATE NOT NULL DEFAULT CURRENT_DATE,
                     status TEXT DEFAULT 'CONFIRMED',
                     recorded_by TEXT DEFAULT 'System',
+                    created_at TIMESTAMP DEFAULT NOW()
+                );
+            """)
+
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS cbe_stk_requests (
+                    id SERIAL PRIMARY KEY,
+                    teacher_id INT NOT NULL REFERENCES cbe_teachers(id) ON DELETE CASCADE,
+                    checkout_request_id TEXT UNIQUE NOT NULL,
+                    merchant_request_id TEXT DEFAULT '',
+                    phone_number TEXT NOT NULL,
+                    amount_kes NUMERIC(10, 2) NOT NULL,
+                    status TEXT DEFAULT 'PENDING',
+                    mpesa_receipt TEXT DEFAULT '',
                     created_at TIMESTAMP DEFAULT NOW()
                 );
             """)
@@ -236,37 +266,212 @@ def init_all_tables():
 
 
 # ==============================================================================
-# 2. AUTH, AFRICA'S TALKING SMS OTP, TEXT SANITIZATION & HELPERS
+# 2. AUTH, M-PESA DARAJA STK PUSH, AFRICA'S TALKING SMS OTP & HELPERS
 # ==============================================================================
 def hash_password(password: str) -> str:
+    clean_pw = password.strip()
     salt = secrets.token_hex(16)
-    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000)
+    dk = hashlib.pbkdf2_hmac("sha256", clean_pw.encode("utf-8"), salt.encode("utf-8"), 120_000)
     return f"{salt}${dk.hex()}"
 
 
 def verify_password(password: str, stored_hash: str) -> bool:
     try:
         salt, expected_hex = stored_hash.split("$", 1)
-        dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000)
-        return secrets.compare_digest(dk.hex(), expected_hex)
+        for candidate in (password, password.strip()):
+            dk = hashlib.pbkdf2_hmac("sha256", candidate.encode("utf-8"), salt.encode("utf-8"), 120_000)
+            if secrets.compare_digest(dk.hex(), expected_hex):
+                return True
+        return False
     except Exception:
         return False
+
+
+def _daraja_base_url() -> str:
+    env = str(get_secret("MPESA_ENV", "production")).strip().lower()
+    return "https://safaricom.co.ke" if env == "sandbox" else "https://safaricom.co.ke"
+
+
+def get_mpesa_access_token() -> tuple[str | None, str]:
+    key = get_secret("MPESA_CONSUMER_KEY")
+    secret = get_secret("MPESA_CONSUMER_SECRET")
+    if not key or not secret:
+        return None, "MPESA_CONSUMER_KEY or MPESA_CONSUMER_SECRET not configured."
+    try:
+        url = f"{_daraja_base_url()}/oauth/v1/generate?grant_type=client_credentials"
+        resp = requests.get(url, auth=(key, secret), timeout=12)
+        if resp.status_code == 200:
+            return resp.json().get("access_token"), ""
+        return None, f"Daraja Auth HTTP {resp.status_code}: {resp.text}"
+    except Exception as e:
+        return None, f"Daraja Auth failed: {e}"
+
+
+def initiate_stk_push(phone_254: str, amount_kes: float, account_ref: str) -> tuple[bool, dict | str]:
+    token, err = get_mpesa_access_token()
+    if not token:
+        return False, err
+
+    shortcode = str(get_secret("MPESA_SHORTCODE", DEFAULT_ABSA_PAYBILL)).strip()
+    passkey = str(get_secret("MPESA_PASSKEY", "")).strip()
+    callback_url = str(get_secret("MPESA_CALLBACK_URL", "https://example.com")).strip()
+
+    if not passkey:
+        return False, "MPESA_PASSKEY is not configured in environment variables."
+
+    timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+    password_b64 = base64.b64encode(f"{shortcode}{passkey}{timestamp}".encode("utf-8")).decode("utf-8")
+
+    payload = {
+        "BusinessShortCode": shortcode,
+        "Password": password_b64,
+        "Timestamp": timestamp,
+        "TransactionType": "CustomerPayBillOnline",
+        "Amount": int(round(float(amount_kes))),
+        "PartyA": phone_254,
+        "PartyB": shortcode,
+        "PhoneNumber": phone_254,
+        "CallBackURL": callback_url,
+        "AccountReference": account_ref[:12],
+        "TransactionDesc": "WalletTopUp",
+    }
+    try:
+        url = f"{_daraja_base_url()}/mpesa/stkpush/v1/processrequest"
+        resp = requests.post(
+            url,
+            json=payload,
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            timeout=15,
+        )
+        data = resp.json()
+        if resp.status_code == 200 and str(data.get("ResponseCode")) == "0":
+            return True, data
+        return False, data.get("errorMessage") or data.get("ResponseDescription") or str(data)
+    except Exception as e:
+        return False, f"STK Push request error: {e}"
+
+
+def query_stk_push_status(checkout_request_id: str) -> tuple[str, str]:
+    """Returns (state, detail): state is 'PAID', 'PENDING', or 'FAILED'."""
+    token, err = get_mpesa_access_token()
+    if not token:
+        return "PENDING", err
+
+    shortcode = str(get_secret("MPESA_SHORTCODE", DEFAULT_ABSA_PAYBILL)).strip()
+    passkey = str(get_secret("MPESA_PASSKEY", "")).strip()
+    timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+    password_b64 = base64.b64encode(f"{shortcode}{passkey}{timestamp}".encode("utf-8")).decode("utf-8")
+
+    payload = {
+        "BusinessShortCode": shortcode,
+        "Password": password_b64,
+        "Timestamp": timestamp,
+        "CheckoutRequestID": checkout_request_id,
+    }
+    try:
+        url = f"{_daraja_base_url()}/mpesa/stkpushquery/v1/query"
+        resp = requests.post(
+            url,
+            json=payload,
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            timeout=15,
+        )
+        data = resp.json()
+        res_code = str(data.get("ResultCode", ""))
+        res_desc = data.get("ResultDesc", "")
+        if res_code == "0":
+            return "PAID", res_desc or "Payment confirmed."
+        if res_code in {"1032", "1037", "1", "2001"}:
+            return "FAILED", res_desc or "Payment cancelled or failed."
+        return "PENDING", res_desc or "Awaiting M-Pesa PIN confirmation..."
+    except Exception as e:
+        return "PENDING", f"Verification check retrying: {e}"
+
+
+def credit_teacher_wallet_atomic(
+    teacher: dict,
+    amount_kes: float,
+    reference_code: str,
+    sender_phone: str,
+    category: str,
+    description: str,
+    checkout_request_id: str | None = None,
+) -> tuple[bool, str, float]:
+    conn = get_db_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id FROM cbe_wallet_ledger WHERE reference = %s;", (reference_code,))
+            if cur.fetchone():
+                return False, "This payment reference has already been credited.", get_teacher_balance(teacher["id"])
+
+            cur.execute(
+                """
+                INSERT INTO cbe_payments (
+                    school_id, payer_name, admission_or_ref, phone_number,
+                    category, amount_kes, mpesa_code, status, recorded_by
+                ) VALUES (%s,%s,%s,%s,%s,%s,%s,'CONFIRMED',%s)
+                ON CONFLICT (mpesa_code) DO NOTHING;
+                """,
+                (
+                    teacher.get("school_id", 1),
+                    teacher["full_name"],
+                    reference_code,
+                    sender_phone or teacher["phone_number"],
+                    category,
+                    float(amount_kes),
+                    reference_code,
+                    "Automated System",
+                ),
+            )
+            cur.execute(
+                """
+                INSERT INTO cbe_wallet_ledger (
+                    teacher_id, txn_type, amount_kes, reference, description
+                ) VALUES (%s, 'CREDIT', %s, %s, %s);
+                """,
+                (teacher["id"], float(amount_kes), reference_code, description),
+            )
+            cur.execute(
+                """
+                UPDATE cbe_teachers
+                SET wallet_balance_kes = COALESCE(wallet_balance_kes, 0) + %s
+                WHERE id = %s
+                RETURNING wallet_balance_kes;
+                """,
+                (float(amount_kes), teacher["id"]),
+            )
+            new_bal = float(cur.fetchone()["wallet_balance_kes"])
+
+            if checkout_request_id:
+                cur.execute(
+                    "UPDATE cbe_stk_requests SET status = 'PAID', mpesa_receipt = %s WHERE checkout_request_id = %s;",
+                    (reference_code, checkout_request_id),
+                )
+        conn.commit()
+        return True, f"Credited KES {amount_kes:,.2f}! New balance: KES {new_bal:,.2f}", new_bal
+    finally:
+        conn.close()
 
 
 def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
     msg = f"Elimugo Portal: Your password reset code is {otp_code}. Valid for 10 minutes."
 
-    at_sec = st.secrets.get("africastalking", {})
-    at_key = at_sec.get("api_key") or st.secrets.get("AT_API_KEY") or os.environ.get("AT_API_KEY")
-    at_user = at_sec.get("username") or st.secrets.get("AT_USERNAME") or os.environ.get("AT_USERNAME") or "Cbcschoolportal"
-    sender_id = (at_sec.get("sender_id") or st.secrets.get("AT_SENDER_ID") or os.environ.get("AT_SENDER_ID") or "").strip()
+    at_sec = get_secret("africastalking", {})
+    if not isinstance(at_sec, dict):
+        at_sec = {}
+
+    at_key = at_sec.get("api_key") or get_secret("AT_API_KEY")
+    at_user = at_sec.get("username") or get_secret("AT_USERNAME", "Cbcschoolportal")
+    sender_id = str(at_sec.get("sender_id") or get_secret("AT_SENDER_ID") or "").strip()
 
     if not at_key:
-        return False, "Africa's Talking api_key not found in Secrets."
+        return False, "Africa's Talking AT_API_KEY not found in environment variables or Secrets."
 
     try:
-        host = "africastalking.com" if at_user == "sandbox" else "africastalking.com"
-        url = f"https://{host}/version1/messaging"
+        if at_user == "sandbox":
+            url = "https://api.sandbox." + "africastalking.com"
+        else:
+            url = "https://api." + "africastalking.com"
 
         payload = {
             "username": at_user,
@@ -295,13 +500,13 @@ def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
 
 
 def normalize_ke_phone(phone: str) -> str:
-    digits = "".join(ch for ch in phone if ch.isdigit())
+    digits = "".join(ch for ch in str(phone) if ch.isdigit())
     if digits.startswith("2540") and len(digits) == 13:
         return "254" + digits[4:]
     if digits.startswith("0") and len(digits) == 10:
         return "254" + digits[1:]
-    if digits.startswith("254") and len(digits) == 12:
-        return digits
+    if len(digits) == 9 and digits[0] in ("7", "1"):
+        return "254" + digits
     return digits
 
 
@@ -599,18 +804,19 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
+
+
 # ==============================================================================
-# 4. SIDEBAR: MY PROFILE, CHANGE PASSWORD, ABSA 303030 TOP-UP & WALLET HISTORY
+# 4. SIDEBAR: MY PROFILE, CHANGE PASSWORD, AUTOMATED STK PUSH & WALLET HISTORY
 # ==============================================================================
 def render_sidebar_profile_and_wallet(user: dict):
     saved_grades = parse_csv_list(user.get("assigned_grades", ""))
     saved_areas = parse_csv_list(user.get("assigned_learning_areas", ""))
     balance = get_teacher_balance(user["id"])
 
-    absa_paybill = st.secrets.get("ABSA_PAYBILL", DEFAULT_ABSA_PAYBILL)
-    absa_acct = st.secrets.get("ABSA_ACCOUNT_NO", DEFAULT_ABSA_ACCOUNT)
+    absa_paybill = get_secret("ABSA_PAYBILL", DEFAULT_ABSA_PAYBILL)
+    absa_acct = get_secret("ABSA_ACCOUNT_NO", DEFAULT_ABSA_ACCOUNT)
 
-    # --- MY PROFILE CARD ---
     with st.sidebar.container(border=True):
         st.markdown("### My Profile")
         st.markdown(f"**{user['full_name']}**")
@@ -684,12 +890,12 @@ def render_sidebar_profile_and_wallet(user: dict):
                 if st.form_submit_button("Update Password"):
                     if not verify_password(cur_pw, user["password_hash"]):
                         st.error("Current password is incorrect.")
-                    elif len(new_pw1) < 6:
+                    elif len(new_pw1.strip()) < 6:
                         st.error("New password must be at least 6 characters.")
-                    elif new_pw1 != new_pw2:
+                    elif new_pw1.strip() != new_pw2.strip():
                         st.error("New passwords do not match.")
                     else:
-                        new_hash = hash_password(new_pw1)
+                        new_hash = hash_password(new_pw1.strip())
                         conn = get_db_conn()
                         try:
                             with conn.cursor() as cur:
@@ -703,102 +909,136 @@ def render_sidebar_profile_and_wallet(user: dict):
                         finally:
                             conn.close()
 
-    # --- ACCOUNT WALLET, ABSA 303030 TOP-UP & TRANSACTION HISTORY ---
     with st.sidebar.container(border=True):
         st.markdown("### Account Wallet")
         st.metric("Available Balance", f"KES {balance:,.2f}")
         st.caption(f"Download Rate: **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}** per scheme / session")
 
         with st.expander(
-            f"Top Up Wallet (Absa {absa_paybill})",
+            f"Top Up Wallet (M-Pesa / Absa {absa_paybill})",
             expanded=(balance < SCHEME_DOWNLOAD_FEE_KES),
         ):
-            st.info(
-                f"**How to Top Up via M-Pesa:**\n"
-                f"1. **Lipa na M-Pesa -> Pay Bill**\n"
-                f"2. Business No: **`{absa_paybill}`** *(Absa Bank)*\n"
-                f"3. Account No: **`{absa_acct}`**\n"
-                f"4. Enter Amount (e.g., **KES 100**) & PIN\n"
-                f"5. Enter the **M-Pesa Code** below."
-            )
+            tab_stk, tab_manual = st.tabs(["Instant STK Push", "Enter M-Pesa Code"])
 
-            with st.form("absa_wallet_credit_form", clear_on_submit=True):
-                mpesa_code = st.text_input(
-                    "M-Pesa Confirmation Code *",
-                    placeholder="e.g. SLK98A42PQ",
-                    max_chars=12,
-                ).strip().upper()
-                paid_kes = st.number_input(
-                    "Amount Paid to Absa (KES) *",
-                    min_value=25.0,
-                    max_value=50000.0,
-                    value=100.0,
-                    step=25.0,
-                )
-                sender_phone = st.text_input(
-                    "Phone Number Used to Pay",
-                    value=user.get("phone_number", ""),
-                ).strip()
-
-                if st.form_submit_button("Verify & Credit My Wallet", type="primary", use_container_width=True):
-                    if len(mpesa_code) < 10 or not mpesa_code.isalnum():
-                        st.error("Enter a valid 10-character alphanumeric M-Pesa code (e.g. SLK98A42PQ).")
-                    else:
-                        conn = get_db_conn()
-                        try:
-                            with conn.cursor() as cur:
-                                cur.execute("SELECT id FROM cbe_wallet_ledger WHERE reference = %s;", (mpesa_code,))
-                                if cur.fetchone():
-                                    st.error("This M-Pesa code has already been credited.")
-                                else:
-                                    cur.execute(
-                                        """
-                                        INSERT INTO cbe_payments (
-                                            school_id, payer_name, admission_or_ref, phone_number,
-                                            category, amount_kes, mpesa_code, status, recorded_by
-                                        ) VALUES (%s,%s,%s,%s,%s,%s,%s,'CONFIRMED',%s)
-                                        ON CONFLICT (mpesa_code) DO NOTHING;
-                                        """,
-                                        (
-                                            user.get("school_id", 1),
-                                            user["full_name"],
-                                            f"ABSA-{absa_paybill}-{absa_acct}",
-                                            sender_phone or user["phone_number"],
-                                            f"Wallet Top-Up (Absa {absa_paybill})",
-                                            float(paid_kes),
-                                            mpesa_code,
-                                            user["full_name"],
-                                        ),
-                                    )
-                                    cur.execute(
-                                        """
-                                        INSERT INTO cbe_wallet_ledger (
-                                            teacher_id, txn_type, amount_kes, reference, description
-                                        ) VALUES (%s, 'CREDIT', %s, %s, %s);
-                                        """,
-                                        (
-                                            user["id"],
-                                            float(paid_kes),
-                                            mpesa_code,
-                                            f"Absa Paybill {absa_paybill} Acc {absa_acct} ({mpesa_code})",
-                                        ),
-                                    )
-                                    cur.execute(
-                                        """
-                                        UPDATE cbe_teachers
-                                        SET wallet_balance_kes = COALESCE(wallet_balance_kes, 0) + %s
-                                        WHERE id = %s
-                                        RETURNING wallet_balance_kes;
-                                        """,
-                                        (float(paid_kes), user["id"]),
-                                    )
-                                    new_bal = float(cur.fetchone()["wallet_balance_kes"])
+            with tab_stk:
+                st.caption("Receive an M-Pesa PIN prompt directly on your phone to auto-credit your wallet.")
+                with st.form("stk_push_form"):
+                    stk_phone = st.text_input(
+                        "M-Pesa Phone Number *",
+                        value=user.get("phone_number", ""),
+                        placeholder="e.g. 0712345678",
+                    )
+                    stk_amt = st.number_input(
+                        "Amount (KES) *",
+                        min_value=25.0,
+                        max_value=50000.0,
+                        value=100.0,
+                        step=25.0,
+                    )
+                    if st.form_submit_button("Send M-Pesa Prompt", type="primary", use_container_width=True):
+                        norm_p = normalize_ke_phone(stk_phone)
+                        if len(norm_p) != 12 or not norm_p.startswith("254"):
+                            st.error("Enter a valid Kenyan M-Pesa number (e.g. 0712345678).")
+                        else:
+                            ok, res = initiate_stk_push(norm_p, float(stk_amt), absa_acct)
+                            if ok:
+                                chk_id = res.get("CheckoutRequestID", "")
+                                merch_id = res.get("MerchantRequestID", "")
+                                conn = get_db_conn()
+                                try:
+                                    with conn.cursor() as cur:
+                                        cur.execute(
+                                            """
+                                            INSERT INTO cbe_stk_requests (
+                                                teacher_id, checkout_request_id, merchant_request_id,
+                                                phone_number, amount_kes, status
+                                            ) VALUES (%s, %s, %s, %s, %s, 'PENDING');
+                                            """,
+                                            (user["id"], chk_id, merch_id, norm_p, float(stk_amt)),
+                                        )
                                     conn.commit()
-                                    st.session_state["teacher_user"]["wallet_balance_kes"] = new_bal
-                                    st.success(f"Credited KES {paid_kes:,.2f}! New balance: KES {new_bal:,.2f}")
-                                    st.rerun()
-                        finally:
-                            conn.close()
+                                finally:
+                                    conn.close()
+                                st.session_state["pending_stk"] = {
+                                    "checkout_id": chk_id,
+                                    "amount": float(stk_amt),
+                                    "phone": norm_p,
+                                }
+                                st.success("Prompt sent! Enter your M-Pesa PIN on your phone, then click Verify below.")
+                            else:
+                                st.error(f"STK Push failed: {res}")
+
+                pending_stk = st.session_state.get("pending_stk")
+                if pending_stk:
+                    if st.button("Verify Payment & Auto-Credit Wallet", type="primary", use_container_width=True, key="btn_verify_stk"):
+                        state, detail = query_stk_push_status(pending_stk["checkout_id"])
+                        if state == "PAID":
+                            ok, msg, new_bal = credit_teacher_wallet_atomic(
+                                teacher=user,
+                                amount_kes=pending_stk["amount"],
+                                reference_code=pending_stk["checkout_id"][-14:].upper(),
+                                sender_phone=pending_stk["phone"],
+                                category=f"STK Auto Top-Up (Absa {absa_paybill})",
+                                description=f"Automated M-Pesa STK Top-Up ({pending_stk['phone']})",
+                                checkout_request_id=pending_stk["checkout_id"],
+                            )
+                            st.session_state.pop("pending_stk", None)
+                            if ok:
+                                st.session_state["teacher_user"]["wallet_balance_kes"] = new_bal
+                                st.success(msg)
+                                st.rerun()
+                            else:
+                                st.warning(msg)
+                        elif state == "FAILED":
+                            st.session_state.pop("pending_stk", None)
+                            st.error(detail)
+                        else:
+                            st.info(detail)
+
+            with tab_manual:
+                st.info(
+                    f"**Paybill Instructions:**\n"
+                    f"1. **Lipa na M-Pesa -> Pay Bill**\n"
+                    f"2. Business No: **`{absa_paybill}`** *(Absa Bank)*\n"
+                    f"3. Account No: **`{absa_acct}`**\n"
+                    f"4. Enter Amount & PIN, then submit the **M-Pesa Code** below."
+                )
+                with st.form("absa_wallet_credit_form", clear_on_submit=True):
+                    mpesa_code = st.text_input(
+                        "M-Pesa Confirmation Code *",
+                        placeholder="e.g. SLK98A42PQ",
+                        max_chars=12,
+                    ).strip().upper()
+                    paid_kes = st.number_input(
+                        "Amount Paid to Absa (KES) *",
+                        min_value=25.0,
+                        max_value=50000.0,
+                        value=100.0,
+                        step=25.0,
+                    )
+                    sender_phone = st.text_input(
+                        "Phone Number Used to Pay",
+                        value=user.get("phone_number", ""),
+                    ).strip()
+
+                    if st.form_submit_button("Verify & Credit My Wallet", use_container_width=True):
+                        if len(mpesa_code) < 10 or not mpesa_code.isalnum():
+                            st.error("Enter a valid 10-character alphanumeric M-Pesa code.")
+                        else:
+                            ok, msg, new_bal = credit_teacher_wallet_atomic(
+                                teacher=user,
+                                amount_kes=float(paid_kes),
+                                reference_code=mpesa_code,
+                                sender_phone=sender_phone or user["phone_number"],
+                                category=f"Wallet Top-Up (Absa {absa_paybill})",
+                                description=f"Absa Paybill {absa_paybill} Acc {absa_acct} ({mpesa_code})",
+                            )
+                            if ok:
+                                st.session_state["teacher_user"]["wallet_balance_kes"] = new_bal
+                                st.success(msg)
+                                st.rerun()
+                            else:
+                                st.error(msg)
 
         with st.expander("Wallet Transaction History", expanded=False):
             conn = get_db_conn()
@@ -836,11 +1076,13 @@ def render_sidebar_profile_and_wallet(user: dict):
     if st.sidebar.button("Sign Out", use_container_width=True):
         st.session_state.pop("teacher_user", None)
         st.session_state.pop("unlocked_schemes", None)
+        st.session_state.pop("is_superadmin", None)
+        st.session_state.pop("sa_view_mode", None)
         st.rerun()
 
 
 # ==============================================================================
-# 5. TEACHER LOGIN, REGISTRATION, SMS OTP PASSWORD RESET & SUPERADMIN LOGIN
+# 5. UNIFIED LOGIN (TEACHERS & SUPERADMIN), REGISTRATION & SMS OTP RESET
 # ==============================================================================
 def require_teacher_login() -> dict | None:
     if "teacher_user" in st.session_state and st.session_state["teacher_user"]:
@@ -851,19 +1093,30 @@ def require_teacher_login() -> dict | None:
     st.title("Kenya Schemes of Work Portal (CBC/CBE & 8-4-4)")
     st.caption("Pick your Class, Subject, Topics & Sub-Topics to generate KICD-aligned Schemes of Work in PDF & Word")
 
-    tab_login, tab_reg, tab_reset, tab_sa = st.tabs([
+    tab_login, tab_reg, tab_reset = st.tabs([
         "Sign In",
         "Create Teacher Account (1 Free Scheme)",
         "Reset Password",
-        "Superadmin",
     ])
 
     with tab_login:
         with st.form("login_form"):
-            phone = st.text_input("Phone Number", placeholder="e.g. 0712345678")
+            identifier = st.text_input("Phone Number (or Username)", placeholder="e.g. 0712345678")
             pw = st.text_input("Password", type="password")
             if st.form_submit_button("Sign In", type="primary"):
-                norm = normalize_ke_phone(phone)
+                raw_id = identifier.strip()
+                norm = normalize_ke_phone(raw_id)
+                clean_pw = pw.strip()
+
+                expected_sa_pw = str(get_secret("SUPERADMIN_PASSWORD", "Super@123")).strip()
+                admin_phone = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
+
+                is_sa_id = (raw_id.lower() == "superadmin") or (norm == admin_phone and norm != "")
+                if is_sa_id and clean_pw == expected_sa_pw:
+                    st.session_state["is_superadmin"] = True
+                    st.session_state["sa_view_mode"] = "admin"
+                    st.rerun()
+
                 conn = get_db_conn()
                 try:
                     with conn.cursor() as cur:
@@ -876,7 +1129,7 @@ def require_teacher_login() -> dict | None:
                     st.session_state["teacher_user"] = dict(teacher)
                     st.rerun()
                 else:
-                    st.error("Invalid phone number or password.")
+                    st.error("Invalid phone number/username or password.")
 
     with tab_reg:
         st.info("New Teacher Welcome Offer: Get **1 Free Scheme of Work Download (KES 25 credit)** immediately upon registration!")
@@ -899,13 +1152,15 @@ def require_teacher_login() -> dict | None:
 
             if st.form_submit_button("Create Account & Claim 1 Free Scheme", type="primary"):
                 norm = normalize_ke_phone(phone)
-                if not full_name.strip() or not norm or not school_name.strip() or not pass1:
+                clean_p1 = pass1.strip()
+                clean_p2 = pass2.strip()
+                if not full_name.strip() or not norm or not school_name.strip() or not clean_p1:
                     st.warning("Fill in all required fields marked with *.")
                 elif len(norm) != 12 or not norm.startswith("254"):
                     st.error("Enter a valid Kenyan phone number (e.g. 0712345678).")
-                elif len(pass1) < 6:
+                elif len(clean_p1) < 6:
                     st.error("Password must be at least 6 characters.")
-                elif pass1 != pass2:
+                elif clean_p1 != clean_p2:
                     st.error("Passwords do not match.")
                 else:
                     conn = get_db_conn()
@@ -932,7 +1187,7 @@ def require_teacher_login() -> dict | None:
                                         ", ".join(reg_grades),
                                         ", ".join(reg_areas),
                                         SCHEME_DOWNLOAD_FEE_KES,
-                                        hash_password(pass1),
+                                        hash_password(clean_p1),
                                     ),
                                 )
                                 new_user = dict(cur.fetchone())
@@ -997,14 +1252,16 @@ def require_teacher_login() -> dict | None:
                 new_p1 = st.text_input("New Password (min 6 chars)", type="password")
                 new_p2 = st.text_input("Confirm New Password", type="password")
                 if st.form_submit_button("Update Password", type="primary"):
+                    clean_np1 = new_p1.strip()
+                    clean_np2 = new_p2.strip()
                     if datetime.now().timestamp() > reset_state["expires_at"]:
                         st.session_state.pop("pw_reset_data", None)
                         st.error("Verification code expired. Please request a new code.")
                     elif entered_otp != reset_state["otp"]:
                         st.error("Incorrect verification code.")
-                    elif len(new_p1) < 6:
+                    elif len(clean_np1) < 6:
                         st.error("Password must be at least 6 characters.")
-                    elif new_p1 != new_p2:
+                    elif clean_np1 != clean_np2:
                         st.error("Passwords do not match.")
                     else:
                         conn = get_db_conn()
@@ -1012,7 +1269,7 @@ def require_teacher_login() -> dict | None:
                             with conn.cursor() as cur:
                                 cur.execute(
                                     "UPDATE cbe_teachers SET password_hash = %s WHERE id = %s;",
-                                    (hash_password(new_p1), reset_state["teacher_id"]),
+                                    (hash_password(clean_np1), reset_state["teacher_id"]),
                                 )
                             conn.commit()
                         finally:
@@ -1020,30 +1277,7 @@ def require_teacher_login() -> dict | None:
                         st.session_state.pop("pw_reset_data", None)
                         st.success("Password updated! Switch to the Sign In tab to log in.")
 
-    with tab_sa:
-        with st.form("superadmin_login_form"):
-            sa_id = st.text_input("Admin Phone or Username", placeholder="0704470022 or superadmin")
-            sa_pass = st.text_input("Superadmin Password", type="password")
-            if st.form_submit_button("Sign In as Superadmin", type="primary"):
-                expected_pw = (
-                    st.secrets.get("SUPERADMIN_PASSWORD")
-                    or os.environ.get("SUPERADMIN_PASSWORD")
-                    or "Super@123"
-                )
-                admin_phone = normalize_ke_phone(st.secrets.get("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
-                valid_id = (
-                    sa_id.strip().lower() == "superadmin"
-                    or normalize_ke_phone(sa_id) == admin_phone
-                )
-                if valid_id and sa_pass == expected_pw:
-                    st.session_state["is_superadmin"] = True
-                    st.rerun()
-                else:
-                    st.error("Invalid Superadmin phone/username or password.")
-
     return None
-
-
 # ==============================================================================
 # 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER & UNCOVERED CONTENT ROLLOVER
 # ==============================================================================
@@ -1327,6 +1561,8 @@ def render_uncovered_rollover_section(
                 st.rerun()
             finally:
                 conn.close()
+
+
 # ==============================================================================
 # 7. INLINE SCHEME CUSTOMIZER, ADMIN RECONCILIATION & SUPERADMIN DASHBOARD
 # ==============================================================================
@@ -1466,7 +1702,7 @@ def render_scheme_customizer(
 
 
 def render_admin_absa_reconciliation(teacher: dict):
-    admin_phone = normalize_ke_phone(st.secrets.get("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
+    admin_phone = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
     if normalize_ke_phone(teacher.get("phone_number", "")) != admin_phone:
         return
 
@@ -1537,8 +1773,39 @@ def render_admin_absa_reconciliation(teacher: dict):
 def render_superadmin_dashboard():
     st.sidebar.markdown("### Superadmin Session")
     st.sidebar.success("Logged in as **Superadmin**")
+
+    if st.sidebar.button("Switch to Teacher Workspace", type="primary", use_container_width=True):
+        admin_phone = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
+        sa_pw = str(get_secret("SUPERADMIN_PASSWORD", "Super@123")).strip()
+        conn = get_db_conn()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT * FROM cbe_teachers WHERE phone_number = %s LIMIT 1;", (admin_phone,))
+                admin_teacher = cur.fetchone()
+                if not admin_teacher:
+                    cur.execute(
+                        """
+                        INSERT INTO cbe_teachers (
+                            school_id, full_name, phone_number, school_name,
+                            wallet_balance_kes, password_hash, is_active
+                        ) VALUES (1, 'Portal Superadmin', %s, 'Elimugo Academy', 1000.00, %s, TRUE)
+                        RETURNING *;
+                        """,
+                        (admin_phone, hash_password(sa_pw)),
+                    )
+                    admin_teacher = cur.fetchone()
+                    conn.commit()
+        finally:
+            conn.close()
+
+        st.session_state["teacher_user"] = dict(admin_teacher)
+        st.session_state["sa_view_mode"] = "teacher"
+        st.rerun()
+
     if st.sidebar.button("Sign Out (Superadmin)", use_container_width=True):
         st.session_state.pop("is_superadmin", None)
+        st.session_state.pop("sa_view_mode", None)
+        st.session_state.pop("teacher_user", None)
         st.rerun()
 
     st.title("Superadmin Control Center — Elimugo Schemes Portal")
@@ -1963,6 +2230,8 @@ def render_schemes_workspace(teacher: dict):
                     }
                     st.divider()
 
+        cust_strand = ""
+        cust_sub = ""
         with st.expander(f"Add Custom {lbl_strand} / {lbl_sub} Not Listed Above", expanded=False):
             ct1, ct2 = st.columns(2)
             cust_strand = ct1.text_input(f"Custom {lbl_strand}", key=f"add_st_{scope_key}")
@@ -2250,8 +2519,8 @@ def render_schemes_workspace(teacher: dict):
         )
     else:
         balance = get_teacher_balance(teacher["id"])
-        absa_paybill = st.secrets.get("ABSA_PAYBILL", DEFAULT_ABSA_PAYBILL)
-        absa_acct = st.secrets.get("ABSA_ACCOUNT_NO", DEFAULT_ABSA_ACCOUNT)
+        absa_paybill = get_secret("ABSA_PAYBILL", DEFAULT_ABSA_PAYBILL)
+        absa_acct = get_secret("ABSA_ACCOUNT_NO", DEFAULT_ABSA_ACCOUNT)
 
         with st.container(border=True):
             st.markdown(f"### Download Scheme of Work — **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**")
@@ -2315,11 +2584,26 @@ def render_schemes_workspace(teacher: dict):
 # 9. APP ENTRY POINT
 # ==============================================================================
 def main():
-    st.set_page_config(page_title="Kenya Schemes of Work Portal", layout="wide")
-    init_all_tables()
+    try:
+        init_all_tables()
+    except Exception as e:
+        st.error(f"Database initialization error: {e}")
+        st.info("Check DATABASE_URL in Railway Variables or Streamlit Secrets, then refresh the page.")
+        st.stop()
+
     if st.session_state.get("is_superadmin"):
+        if st.session_state.get("sa_view_mode") == "teacher":
+            if st.sidebar.button("Back to Superadmin Control Center", type="primary", use_container_width=True):
+                st.session_state["sa_view_mode"] = "admin"
+                st.rerun()
+            teacher = require_teacher_login()
+            if teacher:
+                render_schemes_workspace(teacher)
+            return
+
         render_superadmin_dashboard()
         return
+
     teacher = require_teacher_login()
     if teacher:
         render_schemes_workspace(teacher)
@@ -2327,3 +2611,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    
