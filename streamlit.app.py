@@ -1032,7 +1032,7 @@ def require_teacher_login() -> dict | None:
                     st.error("Invalid Superadmin phone/username or password.")
 
     return None
-    # ==============================================================================
+# ==============================================================================
 # 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER & UNCOVERED CONTENT ROLLOVER
 # ==============================================================================
 def spread_topics_across_term(
