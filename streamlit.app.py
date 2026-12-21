@@ -9,7 +9,14 @@ import pandas as pd
 import streamlit as st
 import psycopg2
 from psycopg2.extras import RealDictCursor, execute_values
-from fpdf import FPDF
+
+try:
+    from fpdf import FPDF
+    HAS_FPDF = True
+except ImportError:
+    FPDF = object
+    HAS_FPDF = False
+
 from docx import Document
 from docx.shared import Inches, Pt
 from docx.enum.section import WD_ORIENT
@@ -385,6 +392,9 @@ def format_references_cell(r: dict) -> str:
 
 
 def build_scheme_pdf(rows: list, meta: dict) -> bytes:
+    if not HAS_FPDF:
+        raise RuntimeError("fpdf2 is not installed. Add 'fpdf2' to requirements.txt.")
+
     pdf = SchemePDF(orientation="L", unit="mm", format="A4")
     pdf.alias_nb_pages()
     pdf.set_auto_page_break(auto=True, margin=12)
@@ -397,7 +407,7 @@ def build_scheme_pdf(rows: list, meta: dict) -> bytes:
     show_cc = (not is_844) and bool(meta.get("include_cc_col"))
 
     pdf.set_font("Helvetica", "B", 13)
-    pdf.cell(0, 6.5, clean_txt(meta.get("school_name", "SCHOOL NAME").upper()), ln=True, align="C")
+    pdf.cell(0, 6.5, clean_txt((meta.get("school_name") or "SCHOOL NAME").upper()), ln=True, align="C")
 
     if meta.get("school_motto"):
         pdf.set_font("Helvetica", "I", 8.5)
@@ -422,9 +432,9 @@ def build_scheme_pdf(rows: list, meta: dict) -> bytes:
     )
 
     cb_list = [
-        meta.get("coursebook_1", "").strip(),
-        meta.get("coursebook_2", "").strip(),
-        meta.get("coursebook_3", "").strip(),
+        (meta.get("coursebook_1") or "").strip(),
+        (meta.get("coursebook_2") or "").strip(),
+        (meta.get("coursebook_3") or "").strip(),
     ]
     active_cbs = [f"Bk {i}: {b}" for i, b in enumerate(cb_list, start=1) if b]
     if active_cbs:
@@ -517,7 +527,7 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
 
     p = doc.add_paragraph()
     p.alignment = 1
-    header_lines = [meta.get("school_name", "SCHOOL").upper()]
+    header_lines = [(meta.get("school_name") or "SCHOOL").upper()]
     if meta.get("school_motto"):
         header_lines.append(meta["school_motto"])
     if meta.get("dept_name"):
@@ -589,8 +599,6 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
-
-
 # ==============================================================================
 # 4. SIDEBAR: MY PROFILE, CHANGE PASSWORD, ABSA 303030 TOP-UP & WALLET HISTORY
 # ==============================================================================
@@ -602,6 +610,7 @@ def render_sidebar_profile_and_wallet(user: dict):
     absa_paybill = st.secrets.get("ABSA_PAYBILL", DEFAULT_ABSA_PAYBILL)
     absa_acct = st.secrets.get("ABSA_ACCOUNT_NO", DEFAULT_ABSA_ACCOUNT)
 
+    # --- MY PROFILE CARD ---
     with st.sidebar.container(border=True):
         st.markdown("### My Profile")
         st.markdown(f"**{user['full_name']}**")
@@ -694,6 +703,7 @@ def render_sidebar_profile_and_wallet(user: dict):
                         finally:
                             conn.close()
 
+    # --- ACCOUNT WALLET, ABSA 303030 TOP-UP & TRANSACTION HISTORY ---
     with st.sidebar.container(border=True):
         st.markdown("### Account Wallet")
         st.metric("Available Balance", f"KES {balance:,.2f}")
@@ -1032,6 +1042,8 @@ def require_teacher_login() -> dict | None:
                     st.error("Invalid Superadmin phone/username or password.")
 
     return None
+
+
 # ==============================================================================
 # 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER & UNCOVERED CONTENT ROLLOVER
 # ==============================================================================
@@ -1315,8 +1327,6 @@ def render_uncovered_rollover_section(
                 st.rerun()
             finally:
                 conn.close()
-
-
 # ==============================================================================
 # 7. INLINE SCHEME CUSTOMIZER, ADMIN RECONCILIATION & SUPERADMIN DASHBOARD
 # ==============================================================================
@@ -1843,9 +1853,9 @@ def render_schemes_workspace(teacher: dict):
     finally:
         conn.close()
 
-    term_cb1 = matching_rows[0].get("coursebook_1", "") if matching_rows else ""
-    term_cb2 = matching_rows[0].get("coursebook_2", "") if matching_rows else ""
-    term_cb3 = matching_rows[0].get("coursebook_3", "") if matching_rows else ""
+    term_cb1 = (matching_rows[0].get("coursebook_1") or "") if matching_rows else ""
+    term_cb2 = (matching_rows[0].get("coursebook_2") or "") if matching_rows else ""
+    term_cb3 = (matching_rows[0].get("coursebook_3") or "") if matching_rows else ""
 
     with st.container(border=True):
         st.markdown(f"### Select {lbl_strand}s & Spread Across {s_term} ({s_grade} — {s_area})")
@@ -1923,23 +1933,23 @@ def render_schemes_workspace(teacher: dict):
                     e1, e2 = st.columns(2)
                     c_out = e1.text_area(
                         "Specific Objectives / Outcomes",
-                        value=item.get("learning_outcomes", ""),
+                        value=item.get("learning_outcomes") or "",
                         height=85,
                         key=f"{item_key}_out",
                     )
                     c_exp = e2.text_area(
                         "Learning Experiences / Activities",
-                        value=item.get("learning_experiences", ""),
+                        value=item.get("learning_experiences") or "",
                         height=85,
                         key=f"{item_key}_exp",
                     )
                     r1, r2, r3, r4 = st.columns([2, 2, 2, 1.5])
-                    c_cb1 = r1.text_input("Coursebook 1", value=item.get("coursebook_1", ""), key=f"{item_key}_cb1")
-                    c_cb2 = r2.text_input("Coursebook 2", value=item.get("coursebook_2", ""), key=f"{item_key}_cb2")
-                    c_cb3 = r3.text_input("Coursebook 3", value=item.get("coursebook_3", ""), key=f"{item_key}_cb3")
+                    c_cb1 = r1.text_input("Coursebook 1", value=item.get("coursebook_1") or "", key=f"{item_key}_cb1")
+                    c_cb2 = r2.text_input("Coursebook 2", value=item.get("coursebook_2") or "", key=f"{item_key}_cb2")
+                    c_cb3 = r3.text_input("Coursebook 3", value=item.get("coursebook_3") or "", key=f"{item_key}_cb3")
                     c_pg = r4.text_input(
                         "Ref Page Nos",
-                        value=item.get("reference_pages", ""),
+                        value=item.get("reference_pages") or "",
                         placeholder="e.g. pp. 12-18",
                         key=f"{item_key}_pg",
                     )
@@ -1989,9 +1999,9 @@ def render_schemes_workspace(teacher: dict):
             })
 
         if chosen_items:
-            term_cb1 = chosen_items[0].get("coursebook_1", "")
-            term_cb2 = chosen_items[0].get("coursebook_2", "")
-            term_cb3 = chosen_items[0].get("coursebook_3", "")
+            term_cb1 = chosen_items[0].get("coursebook_1") or ""
+            term_cb2 = chosen_items[0].get("coursebook_2") or ""
+            term_cb3 = chosen_items[0].get("coursebook_3") or ""
 
         st.divider()
         st.markdown("**Term Pacing & Calendar Setup (Decide Your Own Schedule)**")
@@ -2065,15 +2075,15 @@ def render_schemes_workspace(teacher: dict):
                         r["strand"],
                         r["sub_strand"],
                         r["learning_outcomes"],
-                        r.get("key_inquiry_q", ""),
-                        r.get("learning_experiences", ""),
-                        "" if is_844 else r.get("core_comp_values_pcis", ""),
-                        r.get("learning_resources", ""),
-                        r.get("coursebook_1", ""),
-                        r.get("coursebook_2", ""),
-                        r.get("coursebook_3", ""),
-                        r.get("reference_pages", ""),
-                        r.get("assessment_methods", ""),
+                        r.get("key_inquiry_q") or "",
+                        r.get("learning_experiences") or "",
+                        "" if is_844 else (r.get("core_comp_values_pcis") or ""),
+                        r.get("learning_resources") or "",
+                        r.get("coursebook_1") or "",
+                        r.get("coursebook_2") or "",
+                        r.get("coursebook_3") or "",
+                        r.get("reference_pages") or "",
+                        r.get("assessment_methods") or "",
                         "",
                     )
                     for r in spread_rows
@@ -2217,15 +2227,19 @@ def render_schemes_workspace(teacher: dict):
     if s_key in st.session_state["unlocked_schemes"]:
         st.success(f"Scheme unlocked for this session ({s_grade} {s_area} - {s_term} {s_year}).")
         dl1, dl2 = st.columns(2)
-        dl1.download_button(
-            "Download Scheme of Work (PDF)",
-            data=build_scheme_pdf(scheme_rows, meta),
-            file_name=f"Scheme_{s_grade}_{s_area}_{s_term}.pdf".replace(" ", "_"),
-            mime="application/pdf",
-            type="primary",
-            use_container_width=True,
-            key=f"dl_pdf_{s_key}",
-        )
+        if HAS_FPDF:
+            dl1.download_button(
+                "Download Scheme of Work (PDF)",
+                data=build_scheme_pdf(scheme_rows, meta),
+                file_name=f"Scheme_{s_grade}_{s_area}_{s_term}.pdf".replace(" ", "_"),
+                mime="application/pdf",
+                type="primary",
+                use_container_width=True,
+                key=f"dl_pdf_{s_key}",
+            )
+        else:
+            dl1.warning("PDF export requires `fpdf2` in requirements.txt.")
+
         dl2.download_button(
             "Download Scheme of Work (Word .docx)",
             data=build_scheme_docx(scheme_rows, meta),
