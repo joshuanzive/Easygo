@@ -1717,68 +1717,41 @@ def render_superadmin_dashboard():
                         st.rerun()
                     finally:
                         conn.close()
-
     # --- TAB 3: SYLLABUS & SYSTEM TOOLS ---
     with tab_sys:
-        conn = get_db_conn()
-        try:
-            with conn.cursor() as cur:
-                cur.execute("SELECT curriculum, COUNT(*) AS entries FROM cbe_curriculum_bank GROUP BY curriculum;")
-                bank_counts = [dict(r) for r in cur.fetchall()]
-        finally:
-            conn.close()
+        st.subheader("Railway Environment & Integration Status")
+        env_checks = [
+            ("DATABASE_URL", "PostgreSQL Database", bool(get_secret("DATABASE_URL")), True),
+            ("SUPERADMIN_PASSWORD", "Superadmin Auth", bool(get_secret("SUPERADMIN_PASSWORD")), True),
+            ("ADMIN_PHONE", f"Admin Phone ({get_secret('ADMIN_PHONE', DEFAULT_ADMIN_PHONE)})", bool(get_secret("ADMIN_PHONE")), True),
+            ("MPESA_TILL_NUMBER", f"Buy Goods Till ({get_secret('MPESA_TILL_NUMBER', DEFAULT_MPESA_TILL)})", bool(get_secret("MPESA_TILL_NUMBER")), True),
+            ("MPESA_ENV", f"Daraja Mode ({get_secret('MPESA_ENV', 'sandbox')})", bool(get_secret("MPESA_ENV")), False),
+            ("MPESA_CONSUMER_KEY", "Daraja Consumer Key (STK Push)", bool(get_secret("MPESA_CONSUMER_KEY")), False),
+            ("MPESA_CONSUMER_SECRET", "Daraja Consumer Secret (STK Push)", bool(get_secret("MPESA_CONSUMER_SECRET")), False),
+            ("MPESA_SHORTCODE", "Daraja Shortcode / HO", bool(get_secret("MPESA_SHORTCODE")), False),
+            ("MPESA_PASSKEY", "Daraja Passkey (STK Push)", bool(get_secret("MPESA_PASSKEY")), False),
+            ("MPESA_CALLBACK_URL", "Daraja Callback URL", bool(get_secret("MPESA_CALLBACK_URL")), False),
+            ("WEBHOOK_SECRET", "SMS Forwarder Webhook Secret", bool(get_secret("WEBHOOK_SECRET")), False),
+            ("AT_API_KEY", "Africa's Talking SMS OTP Key", bool(get_secret("AT_API_KEY")), False),
+            ("AT_USERNAME", f"Africa's Talking User ({get_secret('AT_USERNAME', 'Cbcschoolportal')})", bool(get_secret("AT_USERNAME")), False),
+        ]
 
-        if bank_counts:
-            st.table(pd.DataFrame(bank_counts))
+        env_rows = []
+        for var_name, desc, is_set, is_required in env_checks:
+            if is_set:
+                badge = "Loaded"
+            elif is_required:
+                badge = "MISSING (Required)"
+            else:
+                badge = "Not Set (Optional / Default)"
+            env_rows.append({
+                "Variable": var_name,
+                "Purpose": desc,
+                "Status": badge,
+            })
 
-        if st.button("Sync / Refresh All Syllabus Topics (All Grades CBC & 8-4-4)", type="primary", key="sa_reseed"):
-            conn = get_db_conn()
-            try:
-                seed_all_syllabus_entries(conn)
-            finally:
-                conn.close()
-            st.success("All syllabus topics and sub-topics updated across all grades!")
-            st.rerun()
-
+        st.dataframe(pd.DataFrame(env_rows), use_container_width=True, hide_index=True)
         st.divider()
-        st.subheader("Reset & Re-Seed Selected Subject")
-        st.caption("Deletes legacy or unnumbered rows for a single Grade/Form and Subject and restores clean ordered entries.")
-        rs_c1, rs_c2, rs_c3 = st.columns([1.2, 1.3, 1.8])
-        rs_curr = rs_c1.selectbox("Curriculum System", CURRICULUM_OPTIONS, key="sa_reset_curr")
-        rs_grade = rs_c2.selectbox(
-            "Grade / Form",
-            EIGHT_FOUR_FOUR_FORMS if rs_curr == "8-4-4" else CBC_GRADES,
-            key="sa_reset_grade",
-        )
-        rs_subj = rs_c3.selectbox(
-            "Subject / Learning Area",
-            get_subjects_for_level(rs_curr, rs_grade),
-            key="sa_reset_subj",
-        )
-
-        confirm_reset = st.checkbox(
-            f"Confirm permanent deletion of existing rows for **{rs_grade} — {rs_subj}** ({rs_curr}) before re-seeding",
-            key="sa_confirm_subj_reset",
-        )
-        if st.button(
-            "Reset & Re-Seed Selected Subject",
-            type="primary",
-            disabled=not confirm_reset,
-            use_container_width=True,
-            key="btn_sa_reset_single_subject",
-        ):
-            conn = get_db_conn()
-            try:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        "DELETE FROM cbe_curriculum_bank WHERE curriculum = %s AND grade = %s AND learning_area ILIKE %s;",
-                        (rs_curr, rs_grade.strip(), rs_subj.strip()),
-                    )
-                    deleted_rows = cur.rowcount
-                seed_all_syllabus_entries(conn)
-                st.success(f"Removed {deleted_rows} old rows and restored ordered entries for {rs_grade} — {rs_subj}.")
-            finally:
-                conn.close()
 
 # ==============================================================================
 # 8. MAIN SCHEMES OF WORK WORKSPACE (4-STEP DROPDOWN + TERM SPREADER)
