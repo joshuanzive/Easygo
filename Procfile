@@ -1,1 +1,1 @@
-web: streamlit run streamlit.app.py --server.port=$PORT --server.address=0.0.0.0 --server.headless=true
+web: streamlit run streamlit_app.py --server.port=${PORT:-8501} --server.address=0.0.0.0 --server.headless=true
