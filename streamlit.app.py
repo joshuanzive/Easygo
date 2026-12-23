@@ -49,9 +49,8 @@ CBC_GRADES = [
 ]
 
 EIGHT_FOUR_FOUR_FORMS = [
-    "Standard 1", "Standard 2", "Standard 3", "Standard 4",
-    "Standard 5", "Standard 6", "Standard 7", "Standard 8",
-    "Form 1", "Form 2", "Form 3", "Form 4",
+    "Form 3",
+    "Form 4",
 ]
 
 ALL_LEVELS = CBC_GRADES + EIGHT_FOUR_FOUR_FORMS
@@ -87,7 +86,7 @@ def get_level_badge(curriculum: str, grade: str) -> str:
         if grade.startswith("Standard"):
             return "8-4-4 Primary (Std 1-8)"
         if grade.startswith("Form"):
-            return "8-4-4 Secondary (Form 1-4)"
+            return "8-4-4 Secondary (Form 3-4)"
         return "8-4-4 System"
     if grade in {"PP1", "PP2"}:
         return "Early Years: Pre-Primary (PP1-PP2)"
@@ -230,9 +229,7 @@ def init_all_tables():
             cur.execute("ALTER TABLE cbe_curriculum_bank ADD COLUMN IF NOT EXISTS coursebook_3 TEXT DEFAULT '';")
             cur.execute("ALTER TABLE cbe_curriculum_bank ADD COLUMN IF NOT EXISTS reference_pages TEXT DEFAULT '';")
 
-            cur.execute("SELECT COUNT(*) AS cnt FROM cbe_curriculum_bank;")
-            if cur.fetchone()["cnt"] == 0:
-                seed_all_syllabus_entries(conn)
+            seed_all_syllabus_entries(conn)
         conn.commit()
     finally:
         conn.close()
@@ -271,7 +268,7 @@ def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
 
     try:
         host = "africastalking.com" if at_user == "sandbox" else "africastalking.com"
-        url = "https://" + host + "/version1/messaging"
+        url = f"https://{host}/version1/messaging"
 
         payload = {
             "username": at_user,
@@ -334,6 +331,7 @@ def get_teacher_balance(teacher_id: int) -> float:
             return float(row["wallet_balance_kes"] or 0.0) if row else 0.0
     finally:
         conn.close()
+
 # ==============================================================================
 # 3. SCHEME OF WORK PDF & WORD BUILDERS (PAGE NUMBERS, REF PAGES, DEPUTY)
 # ==============================================================================
@@ -594,13 +592,12 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
-
 # ==============================================================================
 # 3B. M-PESA STK PUSH & QUERY VERIFICATION (BUY GOODS TILL 5218741)
 # ==============================================================================
 def _get_mpesa_config() -> dict:
     return {
-        "env": get_secret("MPESA_ENV", "sandbox"),
+        "env": get_secret("MPESA_ENV", "sandbox").strip().lower(),
         "consumer_key": get_secret("MPESA_CONSUMER_KEY"),
         "consumer_secret": get_secret("MPESA_CONSUMER_SECRET"),
         "shortcode": get_secret("MPESA_SHORTCODE", DEFAULT_MPESA_TILL),
@@ -610,8 +607,11 @@ def _get_mpesa_config() -> dict:
         "txn_type": get_secret("MPESA_TXN_TYPE", "CustomerBuyGoodsOnline"),
     }
 
+def _get_daraja_base(cfg: dict) -> str:
+    return "https://safaricom.co.ke" if cfg["env"] == "live" else "https://safaricom.co.ke"
+
 def _get_daraja_token(cfg: dict) -> str | None:
-    base = "https://safaricom.co.ke" if cfg["env"] == "live" else "https://safaricom.co.ke"
+    base = _get_daraja_base(cfg)
     resp = requests.get(
         base + "/oauth/v1/generate?grant_type=client_credentials",
         auth=(cfg["consumer_key"], cfg["consumer_secret"]),
@@ -624,7 +624,7 @@ def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str
     if not all([cfg["consumer_key"], cfg["consumer_secret"], cfg["passkey"], cfg["callback_url"]]):
         return False, "STK Push not configured yet. Pay via M-Pesa Till below and verify your receipt code."
 
-    base = "https://safaricom.co.ke" if cfg["env"] == "live" else "https://safaricom.co.ke"
+    base = _get_daraja_base(cfg)
     try:
         token = _get_daraja_token(cfg)
         if not token:
@@ -665,7 +665,7 @@ def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool
     if not all([cfg["consumer_key"], cfg["consumer_secret"], cfg["passkey"]]):
         return False, "Daraja credentials missing."
 
-    base = "https://safaricom.co.ke" if cfg["env"] == "live" else "https://safaricom.co.ke"
+    base = _get_daraja_base(cfg)
     try:
         token = _get_daraja_token(cfg)
         if not token:
@@ -1041,6 +1041,7 @@ def render_sidebar_profile_and_wallet(user: dict):
         st.session_state.pop("teacher_user", None)
         st.session_state.pop("unlocked_schemes", None)
         st.rerun()
+
 # ==============================================================================
 # 5. TEACHER LOGIN, REGISTRATION, SMS OTP PASSWORD RESET & SUPERADMIN LOGIN
 # ==============================================================================
@@ -1384,7 +1385,6 @@ def spread_topics_across_term(
 
     distributed.sort(key=lambda r: (int(r["week"]), int(r["lesson"])))
     return distributed
-
 # ==============================================================================
 # 7A. INLINE SCHEME CUSTOMIZER
 # ==============================================================================
@@ -1521,6 +1521,7 @@ def render_scheme_customizer(
         "include_signoff": include_signoff,
         "include_cc_col": include_cc_col,
     }
+
 # ==============================================================================
 # 7B. UNIFIED SUPERADMIN / ADMIN CONTROL CENTER
 # ==============================================================================
@@ -1717,8 +1718,21 @@ def render_superadmin_dashboard():
                         st.rerun()
                     finally:
                         conn.close()
+
     # --- TAB 3: SYLLABUS & SYSTEM TOOLS ---
     with tab_sys:
+        st.subheader("Curriculum Bank Maintenance (CBC PP1–Grade 12 & 8-4-4 Form 3–4)")
+        if st.button("Force Re-Sync Syllabus Bank & Clean Legacy Rows", type="primary", key="sa_resync_syllabus"):
+            conn = get_db_conn()
+            try:
+                seed_all_syllabus_entries(conn)
+                st.success("Syllabus bank synced (CBC PP1–Grade 12 & 8-4-4 Form 3–4; Stoichiometry removed).")
+            except Exception as e:
+                st.error(f"Syllabus sync failed: {e}")
+            finally:
+                conn.close()
+
+        st.divider()
         st.subheader("Railway Environment & Integration Status")
         env_checks = [
             ("DATABASE_URL", "PostgreSQL Database", bool(get_secret("DATABASE_URL")), True),
@@ -1778,7 +1792,7 @@ def render_schemes_workspace(teacher: dict):
     level_pool = EIGHT_FOUR_FOUR_FORMS if is_844 else CBC_GRADES
     matching_grades = [g for g in assigned_grades if g in level_pool]
     grade_options = list(dict.fromkeys(matching_grades + level_pool))
-    default_grade = matching_grades[0] if matching_grades else ("Form 1" if is_844 else "Grade 7")
+    default_grade = matching_grades[0] if matching_grades else ("Form 4" if is_844 else "Grade 7")
     grade_idx = grade_options.index(default_grade) if default_grade in grade_options else 0
 
     c1, c2, c3, c4 = st.columns(4)
@@ -1888,7 +1902,7 @@ def render_schemes_workspace(teacher: dict):
             if sub_hdr2.button("All Sub-Topics", key=f"all_sub_{scope_key}", use_container_width=True):
                 st.session_state[subs_key] = list(sub_labels)
                 st.rerun()
-            if st_hdr3.button("Clear", key=f"clr_sub_{scope_key}", use_container_width=True):
+            if sub_hdr3.button("Clear", key=f"clr_sub_{scope_key}", use_container_width=True):
                 st.session_state[subs_key] = []
                 st.rerun()
 
