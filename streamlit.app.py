@@ -27,6 +27,7 @@ from syllabus_seeder import (
     CBC_LEVEL_SUBJECT_MAP,
     EIGHT_FOUR_FOUR_PRIMARY_SUBJECTS,
     EIGHT_FOUR_FOUR_SECONDARY_SUBJECTS,
+    get_subject_cc_values_pcis,
     seed_all_syllabus_entries,
 )
 
@@ -49,7 +50,8 @@ CBC_GRADES = [
 ]
 
 EIGHT_FOUR_FOUR_FORMS = [
-    "Form 3", "Form 4",
+    "Form 3",
+    "Form 4",
 ]
 
 ALL_LEVELS = CBC_GRADES + EIGHT_FOUR_FOUR_FORMS
@@ -75,11 +77,15 @@ def get_secret(key: str, default: str = "") -> str:
 
 def get_subjects_for_level(curriculum: str, grade: str) -> list[str]:
     if curriculum == "8-4-4":
+        if grade.startswith("Standard"):
+            return EIGHT_FOUR_FOUR_PRIMARY_SUBJECTS
         return EIGHT_FOUR_FOUR_SECONDARY_SUBJECTS
     return CBC_LEVEL_SUBJECT_MAP.get(grade, CBC_ALL_LEARNING_AREAS)
 
 def get_level_badge(curriculum: str, grade: str) -> str:
     if curriculum == "8-4-4":
+        if grade.startswith("Standard"):
+            return "8-4-4 Primary (Std 1-8)"
         if grade.startswith("Form"):
             return "8-4-4 Secondary (Form 3-4)"
         return "8-4-4 System"
@@ -224,8 +230,8 @@ def init_all_tables():
             cur.execute("ALTER TABLE cbe_curriculum_bank ADD COLUMN IF NOT EXISTS coursebook_3 TEXT DEFAULT '';")
             cur.execute("ALTER TABLE cbe_curriculum_bank ADD COLUMN IF NOT EXISTS reference_pages TEXT DEFAULT '';")
 
+            seed_all_syllabus_entries(conn)
         conn.commit()
-        seed_all_syllabus_entries(conn)
     finally:
         conn.close()
     return True
@@ -263,7 +269,7 @@ def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
 
     try:
         host = "africastalking.com" if at_user == "sandbox" else "africastalking.com"
-        url = "https://" + host + "/version1/messaging"
+        url = f"https://{host}/version1/messaging"
 
         payload = {
             "username": at_user,
@@ -326,6 +332,7 @@ def get_teacher_balance(teacher_id: int) -> float:
             return float(row["wallet_balance_kes"] or 0.0) if row else 0.0
     finally:
         conn.close()
+
 # ==============================================================================
 # 3. SCHEME OF WORK PDF & WORD BUILDERS (PAGE NUMBERS, REF PAGES, DEPUTY)
 # ==============================================================================
@@ -392,7 +399,7 @@ def build_scheme_pdf(rows: list, meta: dict) -> bytes:
     lvl = meta.get("level_badge", "")
     lvl_tag = f" | {lvl.upper()}" if lvl else ""
     is_844 = curr == "8-4-4"
-    show_cc = (not is_844) and bool(meta.get("include_cc_col"))
+    show_cc = bool(meta.get("include_cc_col", True))
 
     pdf.set_font("Helvetica", "B", 13)
     pdf.cell(0, 6.5, clean_txt((meta.get("school_name") or "SCHOOL NAME").upper()), ln=True, align="C")
@@ -430,7 +437,15 @@ def build_scheme_pdf(rows: list, meta: dict) -> bytes:
         pdf.cell(0, 4.8, clean_txt("References: " + "  |  ".join(active_cbs)), ln=True, align="C")
     pdf.ln(2)
 
-    if is_844:
+    if is_844 and show_cc:
+        headers = [
+            "Wk", "Lsn", "Topic", "Sub-Topic", "Specific Objectives",
+            "Key Inquiry Qs", "Teaching / Learning Activities", "Competencies, Values & PCIs",
+            "T/L Aids", "References & Page Nos", "Assessment", "Remarks"
+        ]
+        col_widths = (8, 8, 21, 22, 38, 24, 37, 34, 21, 28, 20, 16)
+        aligns = ("C", "C", "L", "L", "L", "L", "L", "L", "L", "L", "L", "L")
+    elif is_844:
         headers = [
             "Wk", "Lsn", "Topic", "Sub-Topic", "Specific Objectives",
             "Key Inquiry Qs", "Teaching / Learning Activities", "T/L Aids",
@@ -510,7 +525,7 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     lvl = meta.get("level_badge", "")
     lvl_tag = f" | {lvl.upper()}" if lvl else ""
     is_844 = curr == "8-4-4"
-    show_cc = (not is_844) and bool(meta.get("include_cc_col"))
+    show_cc = bool(meta.get("include_cc_col", True))
 
     p = doc.add_paragraph()
     p.alignment = 1
@@ -527,7 +542,13 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     tsc_txt = f"  |  TSC No: {meta['tsc_number']}" if meta.get("tsc_number") else ""
     p.add_run(f"Facilitator: {meta['facilitator']}{tsc_txt}  |  Term: {meta['term']}  |  Year: {meta['year']}")
 
-    if is_844:
+    if is_844 and show_cc:
+        headers = [
+            "Wk", "Lsn", "Topic", "Sub-Topic", "Specific Objectives",
+            "Key Inquiry Questions", "Teaching / Learning Activities", "Competencies, Values & PCIs",
+            "T/L Aids", "References & Page Nos", "Assessment", "Remarks"
+        ]
+    elif is_844:
         headers = [
             "Wk", "Lsn", "Topic", "Sub-Topic", "Specific Objectives",
             "Key Inquiry Questions", "Teaching / Learning Activities", "T/L Aids",
@@ -586,32 +607,28 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
-
 # ==============================================================================
-# 3B. M-PESA STK PUSH & QUERY VERIFICATION (SANDBOX & BUY GOODS TILL)
+# 3B. M-PESA STK PUSH & QUERY VERIFICATION (BUY GOODS TILL 5218741)
 # ==============================================================================
 def _get_mpesa_config() -> dict:
-    env = get_secret("MPESA_ENV", "sandbox").strip().lower()
-    is_live = env in {"live", "production"}
-    default_sc = DEFAULT_MPESA_TILL if is_live else "174379"
-    shortcode = get_secret("MPESA_SHORTCODE", default_sc).strip()
-    till_number = get_secret("MPESA_TILL_NUMBER", default_sc).strip() if is_live else shortcode
-    default_txn = "CustomerBuyGoodsOnline" if is_live else "CustomerPayBillOnline"
     return {
-        "env": "live" if is_live else "sandbox",
-        "base_url": "https://safaricom.co.ke" if is_live else "https://safaricom.co.ke",
-        "consumer_key": get_secret("MPESA_CONSUMER_KEY").strip(),
-        "consumer_secret": get_secret("MPESA_CONSUMER_SECRET").strip(),
-        "shortcode": shortcode,
-        "till_number": till_number,
-        "passkey": get_secret("MPESA_PASSKEY").strip(),
-        "callback_url": get_secret("MPESA_CALLBACK_URL").strip(),
-        "txn_type": get_secret("MPESA_TXN_TYPE", default_txn).strip(),
+        "env": get_secret("MPESA_ENV", "sandbox").strip().lower(),
+        "consumer_key": get_secret("MPESA_CONSUMER_KEY"),
+        "consumer_secret": get_secret("MPESA_CONSUMER_SECRET"),
+        "shortcode": get_secret("MPESA_SHORTCODE", DEFAULT_MPESA_TILL),
+        "till_number": get_secret("MPESA_TILL_NUMBER", DEFAULT_MPESA_TILL),
+        "passkey": get_secret("MPESA_PASSKEY"),
+        "callback_url": get_secret("MPESA_CALLBACK_URL"),
+        "txn_type": get_secret("MPESA_TXN_TYPE", "CustomerBuyGoodsOnline"),
     }
 
+def _get_daraja_base(cfg: dict) -> str:
+    return "https://safaricom.co.ke" if cfg["env"] == "live" else "https://safaricom.co.ke"
+
 def _get_daraja_token(cfg: dict) -> str | None:
+    base = _get_daraja_base(cfg)
     resp = requests.get(
-        cfg["base_url"] + "/oauth/v1/generate?grant_type=client_credentials",
+        base + "/oauth/v1/generate?grant_type=client_credentials",
         auth=(cfg["consumer_key"], cfg["consumer_secret"]),
         timeout=10,
     )
@@ -622,10 +639,11 @@ def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str
     if not all([cfg["consumer_key"], cfg["consumer_secret"], cfg["passkey"], cfg["callback_url"]]):
         return False, "STK Push not configured yet. Pay via M-Pesa Till below and verify your receipt code."
 
+    base = _get_daraja_base(cfg)
     try:
         token = _get_daraja_token(cfg)
         if not token:
-            return False, "Could not authenticate with M-Pesa Daraja. Check Consumer Key and Secret."
+            return False, "Could not authenticate with M-Pesa Daraja."
 
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
         password = base64.b64encode(f"{cfg['shortcode']}{cfg['passkey']}{timestamp}".encode()).decode()
@@ -645,7 +663,7 @@ def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str
         }
 
         stk_resp = requests.post(
-            cfg["base_url"] + "/mpesa/stkpush/v1/processrequest",
+            base + "/mpesa/stkpush/v1/processrequest",
             json=payload,
             headers={"Authorization": f"Bearer {token}"},
             timeout=15,
@@ -662,6 +680,7 @@ def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool
     if not all([cfg["consumer_key"], cfg["consumer_secret"], cfg["passkey"]]):
         return False, "Daraja credentials missing."
 
+    base = _get_daraja_base(cfg)
     try:
         token = _get_daraja_token(cfg)
         if not token:
@@ -671,7 +690,7 @@ def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool
         password = base64.b64encode(f"{cfg['shortcode']}{cfg['passkey']}{timestamp}".encode()).decode()
 
         q_resp = requests.post(
-            cfg["base_url"] + "/mpesa/stkpushquery/v1/query",
+            base + "/mpesa/stkpushquery/v1/query",
             json={
                 "BusinessShortCode": cfg["shortcode"],
                 "Password": password,
@@ -1023,10 +1042,9 @@ def render_sidebar_profile_and_wallet(user: dict):
             else:
                 st.caption("No wallet transactions yet.")
 
-        st.markdown(
-            f'<small>Support: <b>{SUPPORT_DISPLAY_PHONE}</b> | '
-            f'<a href="https://wa.me{admin_254}" target="_blank" rel="noopener noreferrer">WhatsApp Help</a></small>',
-            unsafe_allow_html=True,
+        st.caption(
+            f"Support: **{SUPPORT_DISPLAY_PHONE}** | "
+            f"[WhatsApp Help](https://wa.me{admin_254})"
         )
 
     if normalize_ke_phone(user.get("phone_number", "")) == admin_254:
@@ -1038,6 +1056,7 @@ def render_sidebar_profile_and_wallet(user: dict):
         st.session_state.pop("teacher_user", None)
         st.session_state.pop("unlocked_schemes", None)
         st.rerun()
+
 # ==============================================================================
 # 5. TEACHER LOGIN, REGISTRATION, SMS OTP PASSWORD RESET & SUPERADMIN LOGIN
 # ==============================================================================
@@ -1241,12 +1260,10 @@ def require_teacher_login() -> dict | None:
 
     st.divider()
     admin_254 = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
-    wa_url = "https://" + "wa.me/" + admin_254 + "?text=Hello%20ElimuGo%20Support%2C%20I%20need%20help%20with%20my%20account."
-    st.markdown(
+    st.caption(
         f"Need help with login, wallet top-ups, or password reset? "
         f"Call / SMS **{SUPPORT_DISPLAY_PHONE}** or "
-        f'<a href="{wa_url}" target="_blank" rel="noopener noreferrer">Chat with Support on WhatsApp</a>',
-        unsafe_allow_html=True,
+        f"[Chat with Support on WhatsApp](https://wa.me{admin_254})"
     )
 
     return None
@@ -1383,7 +1400,6 @@ def spread_topics_across_term(
 
     distributed.sort(key=lambda r: (int(r["week"]), int(r["lesson"])))
     return distributed
-
 # ==============================================================================
 # 7A. INLINE SCHEME CUSTOMIZER
 # ==============================================================================
@@ -1411,13 +1427,11 @@ def render_scheme_customizer(
             key="cust_signoff",
         )
 
-        include_cc_col = False
-        if not is_844:
-            include_cc_col = st.checkbox(
-                "Include 'Core Competencies, Values & PCIs' column in exported PDF & Word",
-                value=True,
-                key="cust_include_cc",
-            )
+        include_cc_col = st.checkbox(
+            "Include 'Competencies, Values & PCIs' column in exported PDF & Word",
+            value=True,
+            key="cust_include_cc",
+        )
 
         st.divider()
         st.markdown("**2. Edit Scheme Rows Inline (Double-click any cell to modify)**")
@@ -1433,10 +1447,7 @@ def render_scheme_customizer(
                 "Objectives / Outcomes": r["learning_outcomes"],
                 "Key Inquiry Qs": r.get("key_inquiry_q") or "",
                 "Activities / Experiences": r.get("learning_experiences") or "",
-            }
-            if not is_844:
-                row_dict["Competencies, Values & PCIs"] = r.get("core_comp_values_pcis") or ""
-            row_dict.update({
+                "Competencies, Values & PCIs": r.get("core_comp_values_pcis") or get_subject_cc_values_pcis(r.get("learning_area", "")),
                 "Resources / Aids": r.get("learning_resources") or "",
                 "Coursebook 1": r.get("coursebook_1") or "",
                 "Coursebook 2": r.get("coursebook_2") or "",
@@ -1444,7 +1455,7 @@ def render_scheme_customizer(
                 "Ref Page Nos": r.get("reference_pages") or "",
                 "Assessment": r.get("assessment_methods") or "",
                 "Remarks / Reflection": r.get("reflection") or "",
-            })
+            }
             table_data.append(row_dict)
 
         df_edit = pd.DataFrame(table_data)
@@ -1467,7 +1478,7 @@ def render_scheme_customizer(
             try:
                 with conn.cursor() as cur:
                     for _, row in edited_df.iterrows():
-                        cc_edited = str(row["Competencies, Values & PCIs"]).strip() if not is_844 else ""
+                        cc_edited = str(row["Competencies, Values & PCIs"]).strip()
                         cur.execute(
                             """
                             UPDATE cbe_schemes
@@ -1573,6 +1584,7 @@ def render_superadmin_dashboard():
         "Syllabus & System Tools",
     ])
 
+    # --- TAB 1: M-PESA TILL RECONCILIATION ---
     with tab_pay:
         conn = get_db_conn()
         try:
@@ -1639,6 +1651,7 @@ def render_superadmin_dashboard():
                         finally:
                             conn.close()
 
+    # --- TAB 2: MANAGE TEACHERS & WALLETS ---
     with tab_teachers:
         conn = get_db_conn()
         try:
@@ -1716,7 +1729,20 @@ def render_superadmin_dashboard():
                     finally:
                         conn.close()
 
+    # --- TAB 3: SYLLABUS & SYSTEM TOOLS ---
     with tab_sys:
+        st.subheader("Curriculum Bank Maintenance (CBC PP1–Grade 12 & 8-4-4 Form 3–4)")
+        if st.button("Force Re-Sync Syllabus Bank & Clean Legacy Rows", type="primary", key="sa_resync_syllabus"):
+            conn = get_db_conn()
+            try:
+                seed_all_syllabus_entries(conn)
+                st.success("Syllabus bank synced (CBC PP1–Grade 12 & 8-4-4 Form 3–4; Stoichiometry removed).")
+            except Exception as e:
+                st.error(f"Syllabus sync failed: {e}")
+            finally:
+                conn.close()
+
+        st.divider()
         st.subheader("Railway Environment & Integration Status")
         env_checks = [
             ("DATABASE_URL", "PostgreSQL Database", bool(get_secret("DATABASE_URL")), True),
@@ -1776,7 +1802,7 @@ def render_schemes_workspace(teacher: dict):
     level_pool = EIGHT_FOUR_FOUR_FORMS if is_844 else CBC_GRADES
     matching_grades = [g for g in assigned_grades if g in level_pool]
     grade_options = list(dict.fromkeys(matching_grades + level_pool))
-    default_grade = matching_grades[0] if matching_grades else ("Form 3" if is_844 else "Grade 7")
+    default_grade = matching_grades[0] if matching_grades else ("Form 4" if is_844 else "Grade 7")
     grade_idx = grade_options.index(default_grade) if default_grade in grade_options else 0
 
     c1, c2, c3, c4 = st.columns(4)
@@ -1800,6 +1826,8 @@ def render_schemes_workspace(teacher: dict):
 
     s_term = c3.selectbox("Term", ["Term 1", "Term 2", "Term 3"], key="sw_term")
     s_year = c4.number_input("Year", min_value=2024, max_value=2035, value=datetime.now().year, key="sw_year")
+
+    subject_default_cc = get_subject_cc_values_pcis(s_area)
 
     conn = get_db_conn()
     try:
@@ -1886,7 +1914,7 @@ def render_schemes_workspace(teacher: dict):
             if sub_hdr2.button("All Sub-Topics", key=f"all_sub_{scope_key}", use_container_width=True):
                 st.session_state[subs_key] = list(sub_labels)
                 st.rerun()
-            if st_hdr3.button("Clear", key=f"clr_sub_{scope_key}", use_container_width=True):
+            if sub_hdr3.button("Clear", key=f"clr_sub_{scope_key}", use_container_width=True):
                 st.session_state[subs_key] = []
                 st.rerun()
 
@@ -1905,7 +1933,7 @@ def render_schemes_workspace(teacher: dict):
                 f"Customise Content Covered, Coursebooks & Reference Pages ({len(raw_chosen)} selected)",
                 expanded=False,
             ):
-                st.caption("Edit outcomes, activities, coursebooks, or exact reference page numbers before generating:")
+                st.caption("Edit outcomes, activities, competencies/PCIs, coursebooks, or reference page numbers before generating:")
                 for idx, item in enumerate(raw_chosen):
                     item_key = f"{scope_key}_pre_{idx}_{item['sub_strand'][:20]}"
                     st.markdown(f"**{idx + 1}. {item['strand']} -> {item['sub_strand']}**")
@@ -1922,6 +1950,11 @@ def render_schemes_workspace(teacher: dict):
                         height=85,
                         key=f"{item_key}_exp",
                     )
+                    c_cc = st.text_input(
+                        "Competencies, Values & PCIs",
+                        value=item.get("core_comp_values_pcis") or subject_default_cc,
+                        key=f"{item_key}_cc",
+                    )
                     r1, r2, r3, r4 = st.columns([2, 2, 2, 1.5])
                     c_cb1 = r1.text_input("Coursebook 1", value=item.get("coursebook_1") or "", key=f"{item_key}_cb1")
                     c_cb2 = r2.text_input("Coursebook 2", value=item.get("coursebook_2") or "", key=f"{item_key}_cb2")
@@ -1935,6 +1968,7 @@ def render_schemes_workspace(teacher: dict):
                     custom_overrides[idx] = {
                         "learning_outcomes": c_out.strip(),
                         "learning_experiences": c_exp.strip(),
+                        "core_comp_values_pcis": c_cc.strip(),
                         "coursebook_1": c_cb1.strip(),
                         "coursebook_2": c_cb2.strip(),
                         "coursebook_3": c_cb3.strip(),
@@ -1949,6 +1983,11 @@ def render_schemes_workspace(teacher: dict):
             ct3, ct4 = st.columns(2)
             cust_out = ct3.text_area("Specific Objectives / Outcomes", height=75, key=f"add_out_{scope_key}")
             cust_exp = ct4.text_area("Learning Experiences / Activities", height=75, key=f"add_exp_{scope_key}")
+            cust_cc = st.text_input(
+                "Competencies, Values & PCIs",
+                value=subject_default_cc,
+                key=f"add_cc_{scope_key}",
+            )
             ct5, ct6, ct7 = st.columns([2, 2, 1.5])
             cust_kiq = ct5.text_input("Key Inquiry Questions", key=f"add_kiq_{scope_key}")
             cust_res = ct6.text_input("Learning Resources / Aids", key=f"add_res_{scope_key}")
@@ -1959,6 +1998,8 @@ def render_schemes_workspace(teacher: dict):
             merged = dict(item)
             if idx in custom_overrides:
                 merged.update(custom_overrides[idx])
+            if not (merged.get("core_comp_values_pcis") or "").strip():
+                merged["core_comp_values_pcis"] = subject_default_cc
             chosen_items.append(merged)
 
         if cust_strand.strip() and cust_sub.strip():
@@ -1968,7 +2009,7 @@ def render_schemes_workspace(teacher: dict):
                 "learning_outcomes": cust_out.strip() or f"By the end of the lesson, the learner should be able to explain {cust_sub.strip()}.",
                 "key_inquiry_q": cust_kiq.strip(),
                 "learning_experiences": cust_exp.strip(),
-                "core_comp_values_pcis": "",
+                "core_comp_values_pcis": cust_cc.strip() or subject_default_cc,
                 "learning_resources": cust_res.strip(),
                 "coursebook_1": term_cb1,
                 "coursebook_2": term_cb2,
@@ -2056,7 +2097,7 @@ def render_schemes_workspace(teacher: dict):
                         r["learning_outcomes"],
                         r.get("key_inquiry_q") or "",
                         r.get("learning_experiences") or "",
-                        "" if is_844 else (r.get("core_comp_values_pcis") or ""),
+                        (r.get("core_comp_values_pcis") or subject_default_cc),
                         r.get("learning_resources") or "",
                         r.get("coursebook_1") or "",
                         r.get("coursebook_2") or "",
@@ -2207,7 +2248,6 @@ def render_schemes_workspace(teacher: dict):
         balance = get_teacher_balance(teacher["id"])
         till_number = get_secret("MPESA_TILL_NUMBER", DEFAULT_MPESA_TILL)
         admin_254 = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
-        wa_url = "https://" + "wa.me/" + admin_254
 
         with st.container(border=True):
             st.markdown(f"### Download Scheme of Work — **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**")
@@ -2259,12 +2299,10 @@ def render_schemes_workspace(teacher: dict):
                     finally:
                         conn.close()
             else:
-                st.markdown(
-                    f"⚠️ Insufficient balance (need **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**). "
+                st.warning(
+                    f"Insufficient balance (need **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**). "
                     f"Top up in the sidebar via **M-Pesa Prompt** or **M-Pesa Buy Goods Till `{till_number}`**. "
-                    f"Need help? Call/SMS **{SUPPORT_DISPLAY_PHONE}** or "
-                    f'<a href="{wa_url}" target="_blank" rel="noopener noreferrer">WhatsApp Support</a>.',
-                    unsafe_allow_html=True,
+                    f"Need help? Call/SMS **{SUPPORT_DISPLAY_PHONE}** or [WhatsApp Support](https://wa.me{admin_254})."
                 )
 
 # ==============================================================================
