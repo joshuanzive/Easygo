@@ -1,437 +1,801 @@
-# Tuple format:
-# (curriculum, grade_level, subject, term, seq_order, topic, sub_topic, lessons_needed, page_ref)
+from psycopg2.extras import execute_values
 
-SEED_PART_1_EARLY_YEARS = [
-    # =========================================================================
-    # PP1 | PRE-PRIMARY 1 (CBC / CBE)
-    # =========================================================================
+# ==============================================================================
+# 1. SUBJECT MAPPINGS (CBC/CBE PP1–Grade 12 & 8-4-4 Form 3–4 Only)
+# ==============================================================================
+CBC_LEVEL_SUBJECT_MAP = {
+    "PP1": [
+        "Language Activities",
+        "Mathematical Activities",
+        "Environmental Activities",
+        "Creative Activities",
+        "Religious Education Activities (CRE/IRE/HRE)",
+    ],
+    "PP2": [
+        "Language Activities",
+        "Mathematical Activities",
+        "Environmental Activities",
+        "Creative Activities",
+        "Religious Education Activities (CRE/IRE/HRE)",
+    ],
+    "Grade 1": [
+        "English",
+        "Kiswahili",
+        "Indigenous Language Activities",
+        "Mathematics",
+        "Environmental Activities",
+        "Creative Activities",
+        "CRE",
+        "IRE",
+    ],
+    "Grade 2": [
+        "English",
+        "Kiswahili",
+        "Indigenous Language Activities",
+        "Mathematics",
+        "Environmental Activities",
+        "Creative Activities",
+        "CRE",
+        "IRE",
+    ],
+    "Grade 3": [
+        "English",
+        "Kiswahili",
+        "Indigenous Language Activities",
+        "Mathematics",
+        "Environmental Activities",
+        "Creative Activities",
+        "CRE",
+        "IRE",
+    ],
+    "Grade 4": [
+        "English",
+        "Kiswahili",
+        "Mathematics",
+        "Science and Technology",
+        "Agriculture and Nutrition",
+        "Social Studies",
+        "Creative Arts",
+        "CRE",
+        "IRE",
+    ],
+    "Grade 5": [
+        "English",
+        "Kiswahili",
+        "Mathematics",
+        "Science and Technology",
+        "Agriculture and Nutrition",
+        "Social Studies",
+        "Creative Arts",
+        "CRE",
+        "IRE",
+    ],
+    "Grade 6": [
+        "English",
+        "Kiswahili",
+        "Mathematics",
+        "Science and Technology",
+        "Agriculture and Nutrition",
+        "Social Studies",
+        "Creative Arts",
+        "CRE",
+        "IRE",
+    ],
+    "Grade 7": [
+        "English",
+        "Kiswahili",
+        "Mathematics",
+        "Integrated Science",
+        "Agriculture and Nutrition",
+        "Social Studies",
+        "Pre-Technical Studies",
+        "Creative Arts and Sports",
+        "CRE",
+        "IRE",
+    ],
+    "Grade 8": [
+        "English",
+        "Kiswahili",
+        "Mathematics",
+        "Integrated Science",
+        "Agriculture and Nutrition",
+        "Social Studies",
+        "Pre-Technical Studies",
+        "Creative Arts and Sports",
+        "CRE",
+        "IRE",
+    ],
+    "Grade 9": [
+        "English",
+        "Kiswahili",
+        "Mathematics",
+        "Integrated Science",
+        "Agriculture and Nutrition",
+        "Social Studies",
+        "Pre-Technical Studies",
+        "Creative Arts and Sports",
+        "CRE",
+        "IRE",
+    ],
+    "Grade 10": [
+        "English",
+        "Kiswahili",
+        "Core Mathematics",
+        "Essential Mathematics",
+        "Community Service Learning (CSL)",
+        "ICT",
+        "Biology",
+        "Chemistry",
+        "Physics",
+        "Agriculture",
+        "Home Science",
+        "Computer Studies",
+        "Electricity",
+        "Building Construction",
+        "History and Citizenship",
+        "Geography",
+        "Business Studies",
+        "CRE",
+        "IRE",
+        "Literature in English",
+        "Fasihi ya Kiswahili",
+        "Fine Arts",
+        "Music and Dance",
+        "Sports and Recreation",
+    ],
+    "Grade 11": [
+        "English",
+        "Kiswahili",
+        "Core Mathematics",
+        "Essential Mathematics",
+        "Community Service Learning (CSL)",
+        "ICT",
+        "Biology",
+        "Chemistry",
+        "Physics",
+        "Agriculture",
+        "Home Science",
+        "Computer Studies",
+        "History and Citizenship",
+        "Geography",
+        "Business Studies",
+        "CRE",
+        "IRE",
+        "Literature in English",
+        "Fasihi ya Kiswahili",
+        "Fine Arts",
+        "Music and Dance",
+        "Sports and Recreation",
+    ],
+    "Grade 12": [
+        "English",
+        "Kiswahili",
+        "Core Mathematics",
+        "Essential Mathematics",
+        "Community Service Learning (CSL)",
+        "ICT",
+        "Biology",
+        "Chemistry",
+        "Physics",
+        "Agriculture",
+        "Home Science",
+        "Computer Studies",
+        "History and Citizenship",
+        "Geography",
+        "Business Studies",
+        "CRE",
+        "IRE",
+        "Literature in English",
+        "Fasihi ya Kiswahili",
+        "Fine Arts",
+        "Music and Dance",
+        "Sports and Recreation",
+    ],
+}
 
-    # --- PP1 Language Activities (5 lessons/wk) ---
-    ("CBC", "PP1", "Language Activities", "Term 1", 1, "1. Listening and Speaking", "Greetings, Polite Expressions, Self-Introduction & Responding to Simple Instructions", 15, "pp. 1–18"),
-    ("CBC", "PP1", "Language Activities", "Term 1", 2, "2. Pre-Reading Skills", "Picture Reading, Visual Discrimination, Left-to-Right Eye Movement & Phonics Sounds (a–h)", 15, "pp. 19–36"),
-    ("CBC", "PP1", "Language Activities", "Term 1", 3, "3. Pre-Writing Skills", "Scribbling, Colouring Within Borders, Tracing Lines/Patterns & Proper Pencil Grip", 15, "pp. 37–54"),
+EIGHT_FOUR_FOUR_PRIMARY_SUBJECTS = []
 
-    ("CBC", "PP1", "Language Activities", "Term 2", 1, "1. Listening and Speaking", "Naming Family Members, Domestic Animals, Classroom Objects & Singing Action Songs", 15, "pp. 55–72"),
-    ("CBC", "PP1", "Language Activities", "Term 2", 2, "2. Reading Readiness", "Phonics Letter Sounds (i–q), Matching Letters to Pictures & Rhyming Words", 15, "pp. 73–90"),
-    ("CBC", "PP1", "Language Activities", "Term 2", 3, "3. Writing Readiness", "Tracing Curves, Circles & Lowercase Letters (a–m) on Sand and Paper", 15, "pp. 91–108"),
-
-    ("CBC", "PP1", "Language Activities", "Term 3", 1, "1. Listening and Speaking", "Storytelling, Retelling Short Events, Riddles & Expressing Needs Clearly", 12, "pp. 109–124"),
-    ("CBC", "PP1", "Language Activities", "Term 3", 2, "2. Reading Readiness", "Phonics Letter Sounds (r–z), Blending Two-Letter Sounds & Picture Book Handling", 12, "pp. 125–140"),
-    ("CBC", "PP1", "Language Activities", "Term 3", 3, "3. Writing Readiness", "Tracing & Copying Lowercase Letters (n–z) and Writing Own First Name", 11, "pp. 141–156"),
-
-    # --- PP1 Mathematical Activities (5 lessons/wk) ---
-    ("CBC", "PP1", "Mathematical Activities", "Term 1", 1, "1. Pre-Number Activities", "Sorting & Grouping Objects by Colour, Size, Shape & Texture", 15, "pp. 1–18"),
-    ("CBC", "PP1", "Mathematical Activities", "Term 1", 2, "1. Pre-Number Activities", "Matching & Pairing Equal Sets, Ordering Objects (Big/Small, Tall/Short) & Simple Patterns", 15, "pp. 19–36"),
-    ("CBC", "PP1", "Mathematical Activities", "Term 1", 3, "2. Numbers (1–5)", "Rote Counting 1–5, Counting Concrete Objects 1–5 & Tracing Number Symbols 1–5", 15, "pp. 37–54"),
-
-    ("CBC", "PP1", "Mathematical Activities", "Term 2", 1, "2. Numbers (6–10)", "Counting Concrete Objects 6–10, Number Value & Tracing Number Symbols 6–10", 18, "pp. 55–76"),
-    ("CBC", "PP1", "Mathematical Activities", "Term 2", 2, "3. Measurement", "Comparing Heavy vs Light, Long vs Short & Full vs Empty Using Safe Containers", 15, "pp. 77–94"),
-    ("CBC", "PP1", "Mathematical Activities", "Term 2", 3, "4. Geometry", "Identifying Basic Shapes (Circle, Triangle, Square, Rectangle) in the Environment", 12, "pp. 95–110"),
-
-    ("CBC", "PP1", "Mathematical Activities", "Term 3", 1, "2. Numbers (1–10 Consolidation)", "Sequencing Numbers 1–10, Putting Together (Add 1) & Taking Away (Take 1) Practically", 15, "pp. 111–128"),
-    ("CBC", "Grade PP1", "Mathematical Activities", "Term 3", 2, "3. Measurement: Time & Money", "Daily Routines (Morning, Afternoon, Night) & Identifying Kenyan Coins Through Play", 10, "pp. 129–142"),
-    ("CBC", "PP1", "Mathematical Activities", "Term 3", 3, "4. Geometry & Spatial Awareness", "Positions (In, Out, On, Under, Top, Bottom) & Shape Collage Activities", 10, "pp. 143–156"),
-
-    # --- PP1 Environmental, Hygiene & Home Science Activities (4 lessons/wk) ---
-    ("CBC", "PP1", "Environmental & Hygiene Activities", "Term 1", 1, "1. Myself & Personal Hygiene", "Parts of the Body, Handwashing Steps, Toothbrushing & Toilet Etiquette", 12, "pp. 1–16"),
-    ("CBC", "PP1", "Environmental & Hygiene Activities", "Term 1", 2, "2. Home Science: Care of Personal Items & Clothes", "Identifying Personal Items (Handkerchief, Comb, Shoes), Folding Clothes & Tidying Up", 12, "pp. 17–32"),
-    ("CBC", "PP1", "Environmental & Hygiene Activities", "Term 1", 3, "3. My Family & Home Environment", "Family Members, Rooms in a House, Safe Kitchen Practices & Avoiding Sharp/Hot Objects", 12, "pp. 33–48"),
-
-    ("CBC", "PP1", "Environmental & Hygiene Activities", "Term 2", 1, "4. Home Science: Healthy Foods & Table Manners", "Identifying Fruits, Vegetables & Healthy Snacks; Washing Fruits & Eating Etiquette", 12, "pp. 49–64"),
-    ("CBC", "PP1", "Environmental & Hygiene Activities", "Term 2", 2, "5. Plants & Animals Around Us", "Common Plants, Domestic Animals, Animal Sounds & Caring for Pets/Plants", 12, "pp. 65–80"),
-    ("CBC", "PP1", "Environmental & Hygiene Activities", "Term 2", 3, "6. Water & Weather", "Sources of Water, Safe Drinking Water, Sunny/Rainy/Windy Weather & Dressing Appropriately", 12, "pp. 81–96"),
-
-    ("CBC", "PP1", "Environmental & Hygiene Activities", "Term 3", 1, "7. Safety & Clean Environment", "Classroom & Playground Safety, Road Crossing Rules & Putting Litter in Dustbins", 14, "pp. 97–114"),
-    ("CBC", "PP1", "Environmental & Hygiene Activities", "Term 3", 2, "8. Digital Literacy & Computer Play", "Identifying Digital Devices (Phone, Tablet, Computer, TV), Screen Safety & Simple Interactive Games", 14, "pp. 115–132"),
-
-    # --- PP1 Creative & Psychomotor Activities (4 lessons/wk) ---
-    ("CBC", "PP1", "Creative Activities", "Term 1", 1, "1. Picture Making & Modelling", "Free Drawing, Finger Painting, Paper Tearing/Pasting & Clay/Plasticine Modelling", 18, "pp. 1–22"),
-    ("CBC", "PP1", "Creative Activities", "Term 1", 2, "2. Gross & Fine Motor Skills", "Walking on a Line, Jumping, Throwing/Catching Soft Balls & Threading Beads", 18, "pp. 23–44"),
-    ("CBC", "PP1", "Creative Activities", "Term 2", 1, "3. Music, Rhythm & Movement", "Singing Kenyan Lullabies/Folk Songs, Clapping Rhythms & Playing Simple Percussion Shakers", 18, "pp. 45–66"),
-    ("CBC", "PP1", "Creative Activities", "Term 2", 2, "4. Paper Craft & Weaving", "Paper Folding, Leaf Printing, Sand Play & Simple Paper Weaving", 18, "pp. 67–88"),
-    ("CBC", "PP1", "Creative Activities", "Term 3", 1, "5. Dramatic Play & Outdoor Games", "Role-Playing Family/Market Scenes, Balancing Games & End-of-Year Showcase", 28, "pp. 89–118"),
-
-    # =========================================================================
-    # PP2 | PRE-PRIMARY 2 (CBC / CBE)
-    # =========================================================================
-
-    # --- PP2 Language Activities (5 lessons/wk) ---
-    ("CBC", "PP2", "Language Activities", "Term 1", 1, "1. Listening and Speaking", "Conversational Skills, Following Two-Step Instructions, News Telling & Tongue Twisters", 15, "pp. 1–20"),
-    ("CBC", "PP2", "Language Activities", "Term 1", 2, "2. Reading Skills", "Review of Phonics Sounds (a–z), Three-Letter CVC Words & Sight Words", 15, "pp. 21–40"),
-    ("CBC", "PP2", "Language Activities", "Term 1", 3, "3. Writing Skills", "Writing Uppercase & Lowercase Letters Correctly on Lined Paper", 15, "pp. 41–60"),
-
-    ("CBC", "PP2", "Language Activities", "Term 2", 1, "1. Listening and Speaking", "Describing Pictures, Asking & Answering 'Wh-' Questions & Reciting Poems", 15, "pp. 61–80"),
-    ("CBC", "PP2", "Language Activities", "Term 2", 2, "2. Reading Skills", "Reading Short Simple Sentences, Consonant Blends & Picture Story Comprehension", 15, "pp. 81–100"),
-    ("CBC", "PP2", "Language Activities", "Term 2", 3, "3. Writing Skills", "Copying Simple Words, Spacing Between Words & Writing Full Name", 15, "pp. 101–120"),
-
-    ("CBC", "PP2", "Language Activities", "Term 3", 1, "1. Listening, Reading & Writing Consolidation", "Reading Short Paragraphs, Dictation of Three-Letter Words & Writing Two-Word Phrases", 20, "pp. 121–146"),
-    ("CBC", "PP2", "Language Activities", "Term 3", 2, "2. Grade 1 Transition Readiness", "Oral Storytelling, Vocabulary Games & Pre-Primary Portfolio Review", 15, "pp. 147–164"),
-
-    # --- PP2 Mathematical Activities (5 lessons/wk) ---
-    ("CBC", "PP2", "Mathematical Activities", "Term 1", 1, "1. Classification & Patterns", "Sorting by Multiple Attributes, Number & Shape Patterns and One-to-One Correspondence", 15, "pp. 1–20"),
-    ("CBC", "PP2", "Mathematical Activities", "Term 1", 2, "2. Numbers (1–20)", "Counting 1–20, Number Recognition, Ordering Numbers & Writing Symbols 1–20", 15, "pp. 21–42"),
-    ("CBC", "PP2", "Mathematical Activities", "Term 1", 3, "3. Addition (Sum up to 10)", "Putting Together Concrete Objects & Simple Horizontal Addition up to 10", 15, "pp. 43–62"),
-
-    ("CBC", "PP2", "Mathematical Activities", "Term 2", 1, "4. Subtraction (Within 10)", "Taking Away Concrete Objects & Simple Horizontal Subtraction Within 10", 15, "pp. 63–82"),
-    ("CBC", "PP2", "Mathematical Activities", "Term 2", 2, "5. Numbers (21–50)", "Rote Counting up to 50, Counting in Tens (10, 20, 30, 40, 50) & Missing Numbers", 15, "pp. 83–102"),
-    ("CBC", "PP2", "Mathematical Activities", "Term 2", 3, "6. Measurement", "Measuring Length Using Non-Standard Units (Handspans, Sticks), Mass & Capacity", 15, "pp. 103–122"),
-
-    ("CBC", "PP2", "Mathematical Activities", "Term 3", 1, "7. Time & Kenyan Currency", "Days of the Week, Months of the Year & Identifying Kenyan Coins (KSh 1, 5, 10, 20)", 18, "pp. 123–144"),
-    ("CBC", "PP2", "Mathematical Activities", "Term 3", 2, "8. Geometry & Grade 1 Readiness", "2D Shapes, 3D Objects (Ball, Box, Tin) & Number Operations Review", 17, "pp. 145–166"),
-
-    # --- PP2 Environmental, Hygiene & Home Science Activities (4 lessons/wk) ---
-    ("CBC", "PP2", "Environmental & Hygiene Activities", "Term 1", 1, "1. Personal & Oral Hygiene", "Caring for Eyes, Ears, Nose, Teeth & Nails; Cleanliness Habits at Home and School", 12, "pp. 1–18"),
-    ("CBC", "PP2", "Environmental & Hygiene Activities", "Term 1", 2, "2. Home Science: Food Hygiene & Utensils", "Identifying Kitchen Utensils, Washing Hands Before Meals & Covering Food From Flies", 12, "pp. 19–36"),
-    ("CBC", "PP2", "Environmental & Hygiene Activities", "Term 1", 3, "3. Home Science: Care of Clothes & Shelter", "Matching Clothes to Weather, Keeping Shoes Clean & Sweeping/Dusting Living Spaces", 12, "pp. 37–54"),
-
-    ("CBC", "PP2", "Environmental & Hygiene Activities", "Term 2", 1, "4. Our Neighbourhood & Community Helpers", "Teachers, Doctors, Police, Farmers, Shopkeepers & Means of Transport", 12, "pp. 55–72"),
-    ("CBC", "PP2", "Environmental & Hygiene Activities", "Term 2", 2, "5. Plants, Animals & Water Conservation", "Parts of a Plant, Wild vs Domestic Animals, Uses of Water & Turning Off Taps", 12, "pp. 73–90"),
-    ("CBC", "PP2", "Environmental & Hygiene Activities", "Term 2", 3, "6. Digital Literacy & Basic Computer Parts", "Identifying Monitor, Keyboard, Mouse, System Unit & Tablet; Turning Devices On/Off Safely", 12, "pp. 91–108"),
-
-    ("CBC", "PP2", "Environmental & Hygiene Activities", "Term 3", 1, "7. First Aid Basics & Child Safety", "Reporting Injuries, Stranger Danger, Fire/Electrical Safety & Safe Play", 14, "pp. 109–126"),
-    ("CBC", "PP2", "Environmental & Hygiene Activities", "Term 3", 2, "8. Digital Drawing & Educational Games", "Using Mouse/Touchscreen to Draw Shapes, Colour Pictures & Match Letters/Numbers", 14, "pp. 127–144"),
-
-    # --- PP2 Creative & Psychomotor Activities (4 lessons/wk) ---
-    ("CBC", "PP2", "Creative Activities", "Term 1", 1, "1. Drawing, Painting & Collage", "Drawing Family/Animals, Brush Painting, Mosaic & Nature Collage", 18, "pp. 1–24"),
-    ("CBC", "PP2", "Creative Activities", "Term 1", 2, "2. Athletics & Coordination", "Running, Hopping, Skipping Rope, Balancing & Ball Games", 18, "pp. 25–48"),
-    ("CBC", "PP2", "Creative Activities", "Term 2", 1, "3. Music, Dance & Kenyan Cultural Songs", "National Anthem First Stanza, Singing Games, Traditional Dances & Rhythm Instruments", 18, "pp. 49–72"),
-    ("CBC", "PP2", "Creative Activities", "Term 2", 2, "4. Modelling, Construction & Weaving", "Clay Pinch Pots, Box Construction & Two-Colour Paper/Fibre Weaving", 18, "pp. 73–96"),
-    ("CBC", "PP2", "Creative Activities", "Term 3", 1, "5. Creative Exhibition & Graduation Showcase", "Art Portfolio Assembly, Musical Performance & Psychomotor Assessment", 28, "pp. 97–124"),
-
-    # =========================================================================
-    # LOWER PRIMARY | GRADES 1 - 3 (CBC / CBE)
-    # =========================================================================
-
-    # --- Grade 1 Mathematics (5 lessons/wk) ---
-    ("CBC", "Grade 1", "Mathematics", "Term 1", 1, "1. Numbers: Pre-Number & Whole Numbers (1–50)", "Sorting, Matching, Ordering, Counting 1–50, Place Value (Ones & Tens) & Reading/Writing Numbers", 22, "pp. 1–32"),
-    ("CBC", "Grade 1", "Mathematics", "Term 1", 2, "1. Numbers: Addition (Sum up to 50)", "Adding Single-Digit & Two-Digit Numbers Without Regrouping & Number Line Addition", 23, "pp. 33–64"),
-    ("CBC", "Grade 1", "Mathematics", "Term 2", 1, "1. Numbers: Whole Numbers (51–100) & Subtraction", "Counting to 100, Counting in 2s/5s/10s, Subtraction Within 50 & Missing Numbers", 25, "pp. 65–100"),
-    ("CBC", "Grade 1", "Mathematics", "Term 2", 2, "2. Measurement: Length, Mass & Capacity", "Comparing & Measuring Length, Mass and Capacity Using Arbitrary/Non-Standard Units", 20, "pp. 101–128"),
-    ("CBC", "Grade 1", "Mathematics", "Term 3", 1, "2. Measurement: Time & Money", "Days of the Week, Months, Kenyan Coins & Notes (up to KSh 100) and Shopping Role-Play", 18, "pp. 129–152"),
-    ("CBC", "Grade 1", "Mathematics", "Term 3", 2, "3. Geometry: Lines & Shapes", "Straight & Curved Lines, Rectangles, Squares, Triangles, Circles & Pattern Making", 17, "pp. 153–176"),
-
-    # --- Grade 1 English Activities (5 lessons/wk) ---
-    ("CBC", "Grade 1", "English Activities", "Term 1", 1, "1. Welcome and Greetings & School", "Listening, Speaking, Phonics Blends, Vocabulary & Simple Sentences on School", 22, "pp. 1–32"),
-    ("CBC", "Grade 1", "English Activities", "Term 1", 2, "2. Family & Home", "Pronouns (I, You, He, She), Singular/Plural Nouns, Reading Short Stories & Guided Writing", 23, "pp. 33–64"),
-    ("CBC", "Grade 1", "English Activities", "Term 2", 1, "3. Time, Weather & Environment", "Present Continuous Tense (-ing), Describing Weather, Comprehension & Sentence Writing", 23, "pp. 65–96"),
-    ("CBC", "Grade 1", "English Activities", "Term 2", 2, "4. Hygiene, Nutrition & Safety", "Imperatives (Commands), Adjectives of Size/Colour, Reading Passages & Punctuation", 22, "pp. 97–128"),
-    ("CBC", "Grade 1", "English Activities", "Term 3", 1, "5. Transport, Shopping & Technology", "Prepositions (in, on, under, near), Simple Past Tense, Reading Fluency & Short Compositions", 35, "pp. 129–172"),
-
-    # --- Grade 1 Environmental, Home Science & Digital Activities (4 lessons/wk) ---
-    ("CBC", "Grade 1", "Environmental & Hygiene Activities", "Term 1", 1, "1. Home Science: Personal Hygiene & Healthy Habits", "Handwashing, Bathing, Care of Teeth/Hair, Healthy vs Unhealthy Foods & Table Etiquette", 18, "pp. 1–26"),
-    ("CBC", "Grade 1", "Environmental & Hygiene Activities", "Term 1", 2, "2. Weather, Water & Soil", "Recording Daily Weather, Sources/Uses of Water & Exploring Clay, Loam and Sand Soils", 18, "pp. 27–52"),
-    ("CBC", "Grade 1", "Environmental & Hygiene Activities", "Term 2", 1, "3. Home Science: Cleaning Home & Kitchen Safety", "Cleaning Utensils, Sweeping/Mopping, Safe Storage of Medicines/Chemicals & Fire Safety", 18, "pp. 53–78"),
-    ("CBC", "Grade 1", "Environmental & Hygiene Activities", "Term 2", 2, "4. Plants & Animals in Our Environment", "Parts of Plants, Caring for Plants, Domestic Animals & Animal Products", 18, "pp. 79–104"),
-    ("CBC", "Grade 1", "Environmental & Hygiene Activities", "Term 3", 1, "5. Digital Literacy & Basic Computer Operations", "Parts of a Computer/Tablet, Proper Posture, Switching On/Off, Mouse Click/Drag & Typing Letters", 28, "pp. 105–140"),
-
-    # --- Grade 2 Mathematics (5 lessons/wk) ---
-    ("CBC", "Grade 2", "Mathematics", "Term 1", 1, "1. Numbers: Whole Numbers (1–500) & Place Value", "Counting up to 500, Place Value (Ones, Tens, Hundreds), Number Patterns & Fractions (1/2, 1/4)", 22, "pp. 1–34"),
-    ("CBC", "Grade 2", "Mathematics", "Term 1", 2, "1. Numbers: Addition (Sum up to 500)", "Adding 2-Digit & 3-Digit Numbers With and Without Regrouping & Word Problems", 23, "pp. 35–68"),
-    ("CBC", "Grade 2", "Mathematics", "Term 2", 1, "1. Numbers: Subtraction, Multiplication & Division", "Subtraction Within 500, Multiplication as Repeated Addition (up to 5x5) & Sharing Equally", 25, "pp. 69–106"),
-    ("CBC", "Grade 2", "Mathematics", "Term 2", 2, "2. Measurement: Length (Metres), Mass (kg) & Capacity (Litres)", "Measuring Length in Metres, Mass in Kilograms & Capacity in Litres", 20, "pp. 107–136"),
-    ("CBC", "Grade 2", "Mathematics", "Term 3", 1, "2. Measurement: Time & Money (up to KSh 500)", "Reading Clock Face (Hour & Half-Hour), Kenyan Notes/Coins & Calculating Change", 18, "pp. 137–162"),
-    ("CBC", "Grade 2", "Mathematics", "Term 3", 2, "3. Geometry: Lines, Shapes & Patterns", "Straight/Curved Lines, Ovals, Rectangles, Squares, Triangles & Geometric Patterns", 17, "pp. 163–188"),
-
-    # --- Grade 2 Environmental, Home Science & Digital Activities (4 lessons/wk) ---
-    ("CBC", "Grade 2", "Environmental & Hygiene Activities", "Term 1", 1, "1. Home Science: Food Groups & Kitchen Hygiene", "Energy-Giving, Body-Building & Protective Foods; Washing & Storing Kitchen Utensils", 18, "pp. 1–28"),
-    ("CBC", "Grade 2", "Environmental & Hygiene Activities", "Term 1", 2, "2. Weather, Air & Water Purification", "Weather Instruments, Importance of Clean Air & Boiling/Filtering Water for Drinking", 18, "pp. 29–56"),
-    ("CBC", "Grade 2", "Environmental & Hygiene Activities", "Term 2", 1, "3. Home Science: Care of Clothes & First Aid", "Sorting & Washing Handkerchiefs/Socks, Making a Bed & First Aid for Minor Cuts/Burns", 18, "pp. 57–84"),
-    ("CBC", "Grade 2", "Environmental & Hygiene Activities", "Term 2", 2, "4. Soil, Plants & Conservation", "Uses of Soil, Planting Seeds, Weeding, Watering & Conserving Trees", 18, "pp. 85–112"),
-    ("CBC", "Grade 2", "Environmental & Hygiene Activities", "Term 3", 1, "5. Digital Literacy: Keyboarding & Paint/Drawing Tools", "Using Keyboard Keys (Spacebar, Enter, Backspace, Shift), Digital Drawing & Online Safety Rules", 28, "pp. 113–148"),
-
-    # --- Grade 3 Mathematics (5 lessons/wk) ---
-    ("CBC", "Grade 3", "Mathematics", "Term 1", 1, "1. Numbers: Whole Numbers (1–1,000) & Fractions", "Place Value up to Thousands, Ordering Numbers, Fractions (1/2, 1/4, 1/8, 1/3, 1/5) & Comparing Fractions", 22, "pp. 1–36"),
-    ("CBC", "Grade 3", "Mathematics", "Term 1", 2, "1. Numbers: Addition & Subtraction (Within 1,000)", "Addition & Subtraction of 3-Digit Numbers With Regrouping & Multi-Step Word Problems", 23, "pp. 37–72"),
-    ("CBC", "Grade 3", "Mathematics", "Term 2", 1, "1. Numbers: Multiplication & Division", "Multiplication Tables up to 10x10, Division by Single-Digit Numbers & Relationship Between x and ÷", 25, "pp. 73–110"),
-    ("CBC", "Grade 3", "Mathematics", "Term 2", 2, "2. Measurement: Length, Mass & Capacity", "Converting Metres/Centimetres, Adding/Subtracting Mass (kg) & Capacity (Litres)", 20, "pp. 111–142"),
-    ("CBC", "Grade 3", "Mathematics", "Term 3", 1, "2. Measurement: Time & Money (up to KSh 1,000)", "Reading Time to Quarter-Hour & 5 Minutes, Kenyan Currency Notes/Coins & Shopping Bills", 18, "pp. 143–170"),
-    ("CBC", "Grade 3", "Mathematics", "Term 3", 2, "3. Geometry: Position, Direction & Shapes", "Clockwise/Anti-Clockwise Turns, Combined Shapes & Grade 3 Summative Assessment", 17, "pp. 171–198"),
-
-    # --- Grade 3 Environmental, Home Science & Digital Activities (4 lessons/wk) ---
-    ("CBC", "Grade 3", "Environmental & Hygiene Activities", "Term 1", 1, "1. Home Science: Balanced Diet & Food Preservation", "Planning a Balanced Meal, Healthy Eating Habits & Simple Food Preservation (Drying, Refrigeration)", 18, "pp. 1–28"),
-    ("CBC", "Grade 3", "Environmental & Hygiene Activities", "Term 1", 2, "2. Soil Types, Water & Waste Management", "Properties of Sand, Clay & Loam; Water Harvesting & Reducing/Reusing/Recycling Waste", 18, "pp. 29–56"),
-    ("CBC", "Grade 3", "Environmental & Hygiene Activities", "Term 2", 1, "3. Home Science: Laundry, Needlework & Home Care", "Washing & Ironing Clothes Safely, Simple Running Stitch & Cleaning Floors/Furniture", 18, "pp. 57–84"),
-    ("CBC", "Grade 3", "Environmental & Hygiene Activities", "Term 2", 2, "4. Energy, Light, Heat & Sound", "Sources of Light/Heat/Sound, Saving Electricity & Protecting Ears/Eyes", 18, "pp. 85–112"),
-    ("CBC", "Grade 3", "Environmental & Hygiene Activities", "Term 3", 1, "5. Digital Literacy: Word Processing & Educational Apps", "Creating & Saving Simple Text Documents, Formatting Text, Basic Coding Blocks (ScratchJr) & Cyber Safety", 28, "pp. 113–150"),
+EIGHT_FOUR_FOUR_SECONDARY_SUBJECTS = [
+    "Mathematics",
+    "English",
+    "Kiswahili",
+    "Biology",
+    "Chemistry",
+    "Physics",
+    "History and Government",
+    "Geography",
+    "CRE",
+    "IRE",
+    "Agriculture",
+    "Business Studies",
+    "Home Science",
+    "Computer Studies",
 ]
-# Tuple format:
-# (curriculum, grade_level, subject, term, seq_order, topic, sub_topic, lessons_needed, page_ref)
 
-SEED_PART_2_UPPER_PRIMARY = [
-    # =========================================================================
-    # GRADE 4 | UPPER PRIMARY (CBC / CBE)
-    # =========================================================================
+# ==============================================================================
+# 2. GRANULAR SYLLABUS BANK — PART 1 (CBC PP1 – GRADE 11)
+# ==============================================================================
+SYLLABUS_BANK_ROWS = [
+    # --- EARLY YEARS (PP1 – PP2) ---
+    ("CBC / CBE", "PP1", "Language Activities", 1, "1. Listening and Speaking", "Greetings, Polite Expressions & Self-Introduction",
+     "By the end of the lesson, the learner should be able to:\na) respond appropriately to greetings and farewells,\nb) introduce themselves by name using polite expressions.",
+     "How do we greet people at home and in school?",
+     "Learners sing greeting songs, role-play polite expressions, and introduce themselves in pairs.",
+     "Competencies: Communication, Self-efficacy | Values: Respect, Love | PCIs: Social cohesion",
+     "Flashcards, puppets, picture charts", "KICD PP1 Language Design", "Longhorn Pre-Primary Language", "", "pp. 1-14", "Observation, oral questions"),
+    ("CBC / CBE", "PP1", "Mathematical Activities", 1, "1. Pre-Number Activities", "Sorting, Grouping & Matching Objects",
+     "By the end of the lesson, the learner should be able to:\na) sort and group objects according to colour, size, and shape,\nb) match equal sets of concrete objects.",
+     "How can we group objects around our classroom?",
+     "Learners collect bottle tops, leaves, and blocks and sort them by colour and size.",
+     "Competencies: Critical thinking, Learning to learn | Values: Responsibility, Unity | PCIs: Environmental awareness",
+     "Bottle tops, blocks, sorting trays", "KICD PP1 Math Design", "KLB Skillgrow Math PP1", "", "pp. 1-18", "Practical tasks, checklist"),
+    ("CBC / CBE", "PP1", "Environmental Activities", 1, "1. Myself & Personal Hygiene", "Body Parts, Handwashing & Oral Hygiene",
+     "By the end of the lesson, the learner should be able to:\na) name external body parts,\nb) demonstrate proper handwashing steps with soap and clean water.",
+     "Why is it important to wash our hands regularly?",
+     "Learners sing body-part songs and practice step-by-step handwashing at the school water station.",
+     "Competencies: Self-efficacy | Values: Responsibility | PCIs: Health promotion & hygiene",
+     "Soap, clean water, towel, body charts", "KICD PP1 Environmental Design", "", "", "pp. 1-16", "Demonstration, observation"),
+    ("CBC / CBE", "PP1", "Creative Activities", 1, "1. Picture Making & Motor Skills", "Free Drawing, Finger Painting & Gross Motor Play",
+     "By the end of the lesson, the learner should be able to:\na) make simple pictures using crayons and finger paint,\nb) perform basic balancing and ball-catching movements.",
+     "What shapes and colours can we use to draw our family?",
+     "Learners draw on manila paper using crayons and participate in outdoor ball-tossing games.",
+     "Competencies: Creativity and imagination | Values: Unity, Joy | PCIs: Child safety",
+     "Crayons, manila paper, soft balls", "KICD PP1 Creative Design", "", "", "pp. 1-20", "Portfolio, observation"),
 
-    # --- Grade 4 Mathematics (5 lessons/wk) ---
-    ("CBC", "Grade 4", "Mathematics", "Term 1", 1, "1. Numbers: Whole Numbers & Place Value", "Place Value up to Tens of Thousands, Rounding Off to Nearest 10/100, Roman Numerals (I–X) & Factors/Multiples", 22, "pp. 1–36"),
-    ("CBC", "Grade 4", "Mathematics", "Term 1", 2, "1. Numbers: Addition, Subtraction, Multiplication & Division", "Operations up to 10,000, Multiplying 2-Digit Numbers & Long Division With/Without Remainders", 23, "pp. 37–74"),
-    ("CBC", "Grade 4", "Mathematics", "Term 2", 1, "1. Numbers: Fractions & Decimals", "Proper, Improper & Mixed Fractions, Equivalent Fractions, Tenths & Hundredths", 22, "pp. 75–112"),
-    ("CBC", "Grade 4", "Mathematics", "Term 2", 2, "2. Measurement: Length, Mass, Capacity & Area", "Centimetres/Metres/Kilometres, Perimeter of Rectangles/Squares, Area by Counting Unit Squares & Litres/Millilitres", 23, "pp. 113–152"),
-    ("CBC", "Grade 4", "Mathematics", "Term 3", 1, "2. Measurement: Time & Money", "Reading Clock to the Minute, Seconds/Minutes/Hours, Duration & Kenyan Currency Conversions/Shopping Bills", 18, "pp. 153–180"),
-    ("CBC", "Grade 4", "Mathematics", "Term 3", 2, "3. Geometry, Algebra & Data Handling", "Angles (Right, Acute, Obtuse), 2D/3D Shapes, Simple Equations With Letters & Tally/Bar Graphs", 17, "pp. 181–210"),
+    ("CBC / CBE", "PP2", "Language Activities", 1, "1. Phonics & Reading Readiness", "Letter Sounds (a-z), CVC Words & Sight Words",
+     "By the end of the lesson, the learner should be able to:\na) articulate letter sounds a-z accurately,\nb) blend three-letter CVC words and read short picture sentences.",
+     "How do letter sounds help us read new words?",
+     "Learners blend letter cards on pocket charts and read illustrated story cards in small groups.",
+     "Competencies: Communication, Learning to learn | Values: Responsibility | PCIs: Literacy",
+     "Alphabet cards, pocket chart, storybooks", "KICD PP2 Language Design", "Oxford Pre-Primary English", "", "pp. 15-38", "Oral reading, flashcards"),
+    ("CBC / CBE", "PP2", "Mathematical Activities", 1, "1. Numbers & Operations", "Numbers 1-50, Addition up to 10 & Subtraction Within 10",
+     "By the end of the lesson, the learner should be able to:\na) count and write numbers 1-50,\nb) add and subtract concrete objects within 10.",
+     "How do we put objects together or take them away?",
+     "Learners use counters and number lines to solve practical addition and subtraction stories.",
+     "Competencies: Critical thinking | Values: Honesty, Sharing | PCIs: Financial literacy basics",
+     "Counters, abacus, number cards", "KICD PP2 Math Design", "KLB Skillgrow Math PP2", "", "pp. 20-55", "Written & practical work"),
 
-    # --- Grade 4 Science & Technology / Computer (4 lessons/wk) ---
-    ("CBC", "Grade 4", "Science & Technology", "Term 1", 1, "1. Living Things: Plants & Animals", "Characteristics of Living Things, Flowering vs Non-Flowering Plants, Vertebrates & Invertebrates", 18, "pp. 1–30"),
-    ("CBC", "Grade 4", "Science & Technology", "Term 1", 2, "2. Human Body Systems", "Digestive System Parts & Functions, Healthy Teeth & Care of the Digestive System", 18, "pp. 31–60"),
-    ("CBC", "Grade 4", "Science & Technology", "Term 2", 1, "3. Computer & Digital Devices", "Functions of Computer Hardware (Input, Processing, Output, Storage), Booting & File/Folder Management", 18, "pp. 61–92"),
-    ("CBC", "Grade 4", "Science & Technology", "Term 2", 2, "4. Word Processing & Visual Coding", "Creating, Formatting & Saving Documents in Word Processor; Introduction to Visual Coding (Scratch)", 18, "pp. 93–124"),
-    ("CBC", "Grade 4", "Science & Technology", "Term 3", 1, "5. Matter, Force, Energy & Earth/Space", "States of Matter, Floating & Sinking, Light/Heat/Sound Energy, Shadows & Phases of the Moon", 28, "pp. 125–166"),
+    # --- LOWER PRIMARY (GRADES 1 – 3) ---
+    ("CBC / CBE", "Grade 1", "Mathematics", 1, "1. Numbers", "Whole Numbers (1-100), Place Value & Addition/Subtraction",
+     "By the end of the lesson, the learner should be able to:\na) identify place value of digits in ones and tens,\nb) add and subtract two-digit numbers without regrouping.",
+     "How do we group tens and ones when counting?",
+     "Learners bundle sticks in groups of ten and use place-value tins to add and subtract numbers.",
+     "Competencies: Critical thinking, Communication | Values: Integrity, Unity | PCIs: Peer learning",
+     "Counting sticks, place-value tins, number charts", "KICD Grade 1 Math Design", "KLB Tusome Mathematics Gd 1", "", "pp. 1-48", "Written exercises, oral Q&A"),
+    ("CBC / CBE", "Grade 1", "English", 1, "1. Listening, Speaking & Reading", "Welcome, Greetings, Family & Simple Present Tense",
+     "By the end of the lesson, the learner should be able to:\na) use polite greetings and pronouns in short dialogues,\nb) read short leveled passages fluently and answer comprehension questions.",
+     "Why should we use polite words when speaking to others?",
+     "Learners role-play family dialogues and read leveled Tusome stories in pairs.",
+     "Competencies: Communication and collaboration | Values: Respect, Love | PCIs: Family life",
+     "Tusome readers, word wall, picture cards", "KICD Grade 1 English Design", "KLB Tusome English Gd 1", "", "pp. 1-42", "Oral reading, comprehension"),
+    ("CBC / CBE", "Grade 1", "Environmental Activities", 1, "1. Social & Natural Environment", "Weather, Water Sources, Soil & Personal Safety",
+     "By the end of the lesson, the learner should be able to:\na) record daily weather conditions using symbols,\nb) identify safe water sources and practice personal hygiene.",
+     "How does the weather affect what we wear each day?",
+     "Learners observe daily weather outside class and update a classroom weather chart.",
+     "Competencies: Citizenship, Digital literacy | Values: Responsibility | PCIs: Environmental conservation",
+     "Weather chart, water samples, soil samples", "KICD Grade 1 Environmental Design", "Oxford Everyday Hygiene & Env Gd 1", "", "pp. 1-50", "Project, observation"),
 
-    # --- Grade 4 Home Science (3 lessons/wk) ---
-    ("CBC", "Grade 4", "Home Science", "Term 1", 1, "1. Healthy Living & Personal Grooming", "Adolescent Pre-Teen Hygiene, Care of Skin/Hair/Nails, Posture & Care of Personal Items", 14, "pp. 1–24"),
-    ("CBC", "Grade 4", "Home Science", "Term 1", 2, "2. Home Care & Cleaning Materials", "Cleaning Equipment & Materials, Sweeping, Dusting, Mopping & Care of Shoes", 13, "pp. 25–48"),
-    ("CBC", "Grade 4", "Home Science", "Term 2", 1, "3. Foods and Nutrition", "Food Nutrients (Carbohydrates, Proteins, Vitamins, Minerals), Food Hygiene & Safe Kitchen Practices", 14, "pp. 49–74"),
-    ("CBC", "Grade 4", "Home Science", "Term 2", 2, "4. Cooking Methods & Milk/Egg Cookery", "Boiling, Steaming & Shallow Frying; Preparing Nutritious Snacks & Safe Food Storage", 13, "pp. 75–98"),
-    ("CBC", "Grade 4", "Home Science", "Term 3", 1, "5. Clothing, Needlework & Laundry", "Needlework Tools, Basic Stitches (Tacking, Running, Hemming), Fixing Buttons & Laundry Steps", 21, "pp. 99–132"),
+    ("CBC / CBE", "Grade 2", "Mathematics", 1, "1. Numbers & Measurement", "Numbers up to 500, Fractions (1/2, 1/4) & Standard Units (m, kg, L)",
+     "By the end of the lesson, the learner should be able to:\na) represent halves and quarters of whole objects,\nb) measure length in metres, mass in kilograms, and capacity in litres.",
+     "How do we measure length, mass, and liquids accurately?",
+     "Learners fold paper strips into halves/quarters and measure classroom items using 1-metre sticks.",
+     "Competencies: Critical thinking, Creativity | Values: Honesty, Fairness | PCIs: Consumer awareness",
+     "Metre rule, 1kg mass, 1-litre containers", "KICD Grade 2 Math Design", "KLB Tusome Mathematics Gd 2", "", "pp. 1-64", "Practical measurement, quiz"),
+    ("CBC / CBE", "Grade 2", "English", 1, "1. Grammar, Reading & Guided Writing", "School, Transport, Past Tense & Punctuation",
+     "By the end of the lesson, the learner should be able to:\na) construct simple sentences using past tense verbs,\nb) write short guided paragraphs with capital letters and full stops.",
+     "How do we talk about events that happened yesterday?",
+     "Learners read short stories on transport and write 4-sentence paragraphs about their journey to school.",
+     "Competencies: Communication, Self-efficacy | Values: Responsibility | PCIs: Road safety",
+     "Storybooks, sentence strips, flashcards", "KICD Grade 2 English Design", "KLB Tusome English Gd 2", "", "pp. 1-58", "Writing rubric, oral Q&A"),
 
-    # --- Grade 4 English (5 lessons/wk) ---
-    ("CBC", "Grade 4", "English", "Term 1", 1, "1. The Family, Celebrations & Etiquette", "Listening, Speaking, Articles (a, an, the), Plurals, Reading Comprehension & Guided Paragraph Writing", 22, "pp. 1–38"),
-    ("CBC", "Grade 4", "English", "Term 1", 2, "2. Accidents/First Aid & Nutrition", "Pronouns, Quantifiers, Reading Fluency, Vocabulary & Narrative Composition Writing", 23, "pp. 39–76"),
-    ("CBC", "Grade 4", "English", "Term 2", 1, "3. Internet/Email & Technology", "Tenses (Present, Past, Future), Adjectives, Reading Digital Texts & Writing Friendly Letters/Emails", 23, "pp. 77–114"),
-    ("CBC", "Grade 4", "English", "Term 2", 2, "4. Wildlife, Tourism & Environment", "Adverbs, Prepositions, Conjunctions, Poetry Recitation & Descriptive Compositions", 22, "pp. 115–152"),
-    ("CBC", "Grade 4", "English", "Term 3", 1, "5. Hygiene, Sanitation & Savings", "Interrogatives, Punctuation, Extensive Reading & Grade 4 Summative Assessment", 35, "pp. 153–198"),
+    ("CBC / CBE", "Grade 3", "Mathematics", 1, "1. Numbers, Multiplication & Division", "Whole Numbers up to 1,000, Multiplication Tables (up to 10x10) & Division",
+     "By the end of the lesson, the learner should be able to:\na) multiply single-digit numbers up to 10x10,\nb) divide two-digit numbers by single-digit divisors without remainder.",
+     "How is multiplication related to repeated addition and division?",
+     "Learners arrange counters in equal rows and columns to build multiplication and division fact families.",
+     "Competencies: Critical thinking, Learning to learn | Values: Unity, Integrity | PCIs: Problem solving",
+     "Multiplication chart, counters, worksheets", "KICD Grade 3 Math Design", "KLB Tusome Mathematics Gd 3", "", "pp. 1-72", "Written test, drills"),
+    ("CBC / CBE", "Grade 3", "Environmental Activities", 1, "1. Resources & Conservation", "Soil Types, Water Harvesting, Balanced Diet & Waste Management",
+     "By the end of the lesson, the learner should be able to:\na) compare properties of sand, clay, and loam soils,\nb) practice reducing, reusing, and recycling waste at school.",
+     "How can we keep our school compound clean and conserve water?",
+     "Learners test water retention in sand, clay, and loam soils and sort recyclable materials.",
+     "Competencies: Citizenship, Critical thinking | Values: Patriotism, Responsibility | PCIs: Climate change & waste",
+     "Soil samples, funnels, recycling bins", "KICD Grade 3 Environmental Design", "Longhorn Environmental Activities Gd 3", "", "pp. 1-60", "Experiment, observation"),
 
-    # --- Grade 4 Kiswahili (4 lessons/wk) ---
-    ("CBC", "Grade 4", "Kiswahili", "Term 1", 1, "1. Nyumbani, Nidhamu na Mapambo", "Kusikiliza, Kuzungumza, Nomino, Vitenzi, Kusoma Ufahamu na Kuandika Insha Fupi", 18, "uk. 1–32"),
-    ("CBC", "Grade 4", "Kiswahili", "Term 1", 2, "2. Elimu, Mazingira na Ndege wa Porini", "Vivumishi, Viwakilishi, Ngeli ya A-WA na U-I, Kusoma kwa Ufasaha na Insha ya Masimulizi", 18, "uk. 33–64"),
-    ("CBC", "Grade 4", "Kiswahili", "Term 2", 1, "3. Afya Bora, Magonjwa na Tarakilishi", "Nyakati (Uliopo, Uliopita, Ujao), Msamiati wa Kompyuta na Kuandika Barua ya Kirafiki", 18, "uk. 65–96"),
-    ("CBC", "Grade 4", "Kiswahili", "Term 2", 2, "4. Haki za Watoto na Sherehe", "Vielezi, Viunganishi, Mashairi Mepesi na Insha ya Maelezo", 18, "uk. 97–128"),
-    ("CBC", "Grade 4", "Kiswahili", "Term 3", 1, "5. Usalama Barabarani, Wanyama na Uchumi", "Vihusishi, Vihisishi, Methali/Nahau za Msingi na Marudio ya Mwaka", 28, "uk. 129–168"),
+    # --- UPPER PRIMARY (GRADES 4 – 6) ---
+    ("CBC / CBE", "Grade 4", "Mathematics", 1, "1. Numbers & Measurement", "Place Value up to 10,000, Fractions, Decimals, Perimeter & Area",
+     "By the end of the lesson, the learner should be able to:\na) identify place value and round off numbers to the nearest 100,\nb) calculate perimeter and area of squares and rectangles.",
+     "How do we find the distance around and space inside a rectangular compound?",
+     "Learners measure rectangular desks and garden plots to compute perimeter and area using unit squares.",
+     "Competencies: Critical thinking, Creativity | Values: Integrity, Accuracy | PCIs: Financial & spatial literacy",
+     "Square grid paper, tape measure, rulers", "KICD Grade 4 Math Design", "KLB Visionary Mathematics Gd 4", "", "pp. 1-85", "Written exercise, project"),
+    ("CBC / CBE", "Grade 4", "Science and Technology", 1, "1. Living Things, Matter & Digital Literacy", "Plants & Animals, Human Digestive System, States of Matter & Word Processing",
+     "By the end of the lesson, the learner should be able to:\na) describe functions of parts of the human digestive system,\nb) create, format, and save a simple text document on a digital device.",
+     "How does our body break down food, and how do digital tools help us record information?",
+     "Learners model the digestive tract using locally available materials and type a healthy-eating summary.",
+     "Competencies: Digital literacy, Critical thinking | Values: Responsibility | PCIs: Health & cyber safety",
+     "Digestion chart, tablets/computers, matter samples", "KICD Grade 4 Science & Tech Design", "Oxford Science & Tech Gd 4", "", "pp. 1-78", "Practical ICT task, quiz"),
+    ("CBC / CBE", "Grade 4", "Agriculture and Nutrition", 1, "1. Conservation, Food Production & Hygiene", "Soil Conservation, Compost Manure, Balanced Meals & Personal Grooming",
+     "By the end of the lesson, the learner should be able to:\na) prepare compost manure and establish a kitchen garden bed,\nb) plan a balanced meal using locally available food groups.",
+     "How can we recycle kitchen waste to improve soil fertility and nutrition?",
+     "Learners construct a compost heap in the school garden and classify local foods into nutrients.",
+     "Competencies: Self-efficacy, Citizenship | Values: Responsibility, Stewardship | PCIs: Food security & hygiene",
+     "Garden tools, organic waste, food charts", "KICD Grade 4 Agric & Nutrition Design", "Mountain Top Agric & Nutrition Gd 4", "", "pp. 1-70", "Garden project, rubric"),
+    ("CBC / CBE", "Grade 4", "Social Studies", 1, "1. Natural & Built Environments in the County", "Compass Directions, Physical Features, County Resources & Governance",
+     "By the end of the lesson, the learner should be able to:\na) locate physical features in the county using the 8 compass points,\nb) explain the structure and functions of the County Government.",
+     "How do physical features influence economic activities in our county?",
+     "Learners draw a sketch map of their county showing rivers, hills, roads, and administrative headquarters.",
+     "Competencies: Citizenship, Communication | Values: Patriotism, Peace | PCIs: Governance & civic education",
+     "County map, atlas, compass", "KICD Grade 4 Social Studies Design", "KLB Visionary Social Studies Gd 4", "", "pp. 1-68", "Map work, oral presentation"),
 
-    # --- Grade 4 Social Studies & Agriculture (4 lessons/wk) ---
-    ("CBC", "Grade 4", "Social Studies", "Term 1", 1, "1. Natural & Built Environments in the County", "Compass Directions (4 & 8 Points), Physical Features, Weather/Climate & Historic Built Environments", 18, "pp. 1–30"),
-    ("CBC", "Grade 4", "Social Studies", "Term 1", 2, "2. People, Population & Social Organisation", "Interdependence of People, Population Distribution in the County & Cultural Heritage", 18, "pp. 31–60"),
-    ("CBC", "Grade 4", "Social Studies", "Term 2", 1, "3. Resources & Economic Activities in the County", "Agriculture, Trade, Industries, Tourism & Sustainable Conservation of County Resources", 18, "pp. 61–92"),
-    ("CBC", "Grade 4", "Social Studies", "Term 2", 2, "4. Citizenship & Governance in Kenya", "Good Citizenship, Child Rights, Peace in School & County Government Structure", 18, "pp. 93–124"),
-    ("CBC", "Grade 4", "Social Studies", "Term 3", 1, "5. Agriculture: Soil, Crops & Domestic Animals", "Soil Conservation, Compost Manure, Drip Irrigation, Growing Vegetables & Caring for Domestic Animals", 28, "pp. 125–164"),
+    ("CBC / CBE", "Grade 5", "Mathematics", 1, "1. Numbers, Fractions, Volume & Algebra", "HCF & LCM, Operations on Fractions/Decimals, Volume of Cuboids & Simple Equations",
+     "By the end of the lesson, the learner should be able to:\na) determine HCF and LCM of numbers and add/subtract fractions,\nb) calculate volume of cubes and cuboids in cubic centimetres.",
+     "How do we calculate the capacity of rectangular storage boxes?",
+     "Learners pack unit cubes into boxes to derive the volume formula V = l x w x h.",
+     "Competencies: Critical thinking, Problem solving | Values: Honesty, Cooperation | PCIs: Entrepreneurial skills",
+     "Unit cubes, cuboid boxes, fraction strips", "KICD Grade 5 Math Design", "KLB Visionary Mathematics Gd 5", "", "pp. 1-92", "Written test, practical"),
+    ("CBC / CBE", "Grade 5", "Science and Technology", 1, "1. Human Body, Mixtures & Visual Coding", "Breathing System, Separating Mixtures, Heat Transfer & Scratch Programming",
+     "By the end of the lesson, the learner should be able to:\na) separate mixtures using filtration, decanting, and magnetism,\nb) create simple interactive animations using visual coding blocks.",
+     "Which methods can we use to separate different mixtures at home?",
+     "Learners carry out filtration and magnetic separation experiments and build a short Scratch animation.",
+     "Competencies: Digital literacy, Creativity | Values: Responsibility | PCIs: Environmental health",
+     "Filter paper, magnets, funnels, Scratch app", "KICD Grade 5 Science & Tech Design", "Oxford Science & Tech Gd 5", "", "pp. 1-88", "Lab report, coding task"),
+    ("CBC / CBE", "Grade 5", "Agriculture and Nutrition", 1, "1. Soil Erosion Control, Crop Care & Clothing", "Preventing Soil Erosion, Nursery Beds, Food Preservation & Basic Needlework",
+     "By the end of the lesson, the learner should be able to:\na) construct gabions/mulching beds to control soil erosion,\nb) demonstrate basic running and hemming stitches to mend garments.",
+     "How can we protect fertile topsoil and extend the shelf life of harvested food?",
+     "Learners mulch school seedbeds and practice basic hand stitches on fabric swatches.",
+     "Competencies: Self-efficacy, Critical thinking | Values: Stewardship, Diligence | PCIs: Sustainable agriculture",
+     "Mulch, watering cans, needles, thread, fabric", "KICD Grade 5 Agric & Nutrition Design", "KLB Visionary Agric & Nutrition Gd 5", "", "pp. 1-76", "Practical assessment"),
 
-    # --- Grade 4 CRE & Creative Arts (3 lessons/wk each) ---
-    ("CBC", "Grade 4", "CRE", "Term 1", 1, "1. Creation & The Holy Bible", "Self-Awareness, God as Creator, Respect for the Bible, Zacchaeus & Balaam's Donkey", 27, "pp. 1–48"),
-    ("CBC", "Grade 4", "CRE", "Term 2", 1, "2. The Life of Jesus Christ", "Birth of Jesus, Miracles (Blind Bartimaeus, Ten Lepers), Parables & Forgiveness", 27, "pp. 49–96"),
-    ("CBC", "Grade 4", "CRE", "Term 3", 1, "3. Christian Values & The Church", "Trust, Truthfulness, Obedience, Holiness, The Lord's Prayer & Grade 4 Review", 21, "pp. 97–136"),
+    ("CBC / CBE", "Grade 6", "Mathematics", 1, "1. Numbers, Percentages, Speed & KPSEA Readiness", "Squares & Square Roots, Percentages, Circumference, Speed & Data Handling",
+     "By the end of the lesson, the learner should be able to:\na) convert between fractions, decimals, and percentages,\nb) calculate speed, distance, time, and interpret pie charts.",
+     "How are percentages and speed used in travel, banking, and shopping?",
+     "Learners calculate percentage discounts on mock shopping budgets and solve travel-time problems.",
+     "Competencies: Critical thinking, Financial literacy | Values: Integrity | PCIs: Consumer protection",
+     "Calculators, protractors, circular objects", "KICD Grade 6 Math Design", "KLB Visionary Mathematics Gd 6", "", "pp. 1-110", "KPSEA practice test"),
+    ("CBC / CBE", "Grade 6", "Science and Technology", 1, "1. Circulatory System, Spreadsheets & Circuits", "Human Circulatory System, Spreadsheets, Light Refraction & Simple Electric Circuits",
+     "By the end of the lesson, the learner should be able to:\na) describe the structure and function of the human heart and blood vessels,\nb) construct a simple series electric circuit and enter formulas in a spreadsheet.",
+     "How does blood circulate through the body, and how does electricity flow in a closed circuit?",
+     "Learners assemble dry-cell bulb circuits and compute class scores using SUM and AVERAGE in spreadsheets.",
+     "Competencies: Digital literacy, Critical thinking | Values: Responsibility | PCIs: First aid & electrical safety",
+     "Dry cells, bulbs, wires, spreadsheets software", "KICD Grade 6 Science & Tech Design", "Oxford Science & Tech Gd 6", "", "pp. 1-98", "Practical circuit & ICT test"),
+    ("CBC / CBE", "Grade 6", "Social Studies", 1, "1. Eastern Africa Environments, History & Governance", "Physical Features of Eastern Africa, Regional Cooperation (EAC) & Constitution of Kenya",
+     "By the end of the lesson, the learner should be able to:\na) locate major relief features and countries of Eastern Africa,\nb) explain the importance of the East African Community and Kenyan Constitution.",
+     "How does regional cooperation benefit countries in Eastern Africa?",
+     "Learners map the Rift Valley and lakes of Eastern Africa and debate benefits of EAC trade.",
+     "Competencies: Citizenship, Communication | Values: Patriotism, Unity | PCIs: Regional integration",
+     "Map of Eastern Africa, Constitution summary", "KICD Grade 6 Social Studies Design", "KLB Visionary Social Studies Gd 6", "", "pp. 1-95", "Map quiz, debate rubric"),
 
-    ("CBC", "Grade 4", "Creative Arts", "Term 1", 1, "1. Picture Making, Drawing & Craft", "Smudge Technique, Crayon Etching, Montage, Clay Modelling & Leatherwork/Weaving", 27, "pp. 1–46"),
-    ("CBC", "Grade 4", "Creative Arts", "Term 2", 1, "2. Music, Folk Songs & Athletics", "Kenyan Folk Songs, Percussion Instruments, Descants Recorder Basics & Track Events", 27, "pp. 47–92"),
-    ("CBC", "Grade 4", "Creative Arts", "Term 3", 1, "3. Ball Games, Gymnastics & Creative Showcase", "Mini-Football, Netball, Gymnastics Rolls & End-of-Year Art/Sports Exhibition", 21, "pp. 93–130"),
+    # --- JUNIOR SCHOOL (GRADES 7 – 9 — NO STOICHIOMETRY) ---
+    ("CBC / CBE", "Grade 7", "Mathematics", 1, "1. Numbers, Algebra & Geometry", "Integers, Fractions, Linear Equations, Angles & Area of Plane Figures",
+     "By the end of the lesson, the learner should be able to:\na) perform operations on integers, fractions, and decimals,\nb) form and solve linear equations in one unknown.",
+     "How do algebraic equations help us solve unknown quantities in daily life?",
+     "Learners use number lines for integers and balance models to solve linear equations.",
+     "Competencies: Critical thinking, Problem solving | Values: Honesty, Diligence | PCIs: Financial literacy",
+     "Number line charts, geometrical sets, worksheets", "KICD Grade 7 Math Design", "KLB Top Scholar Mathematics Gd 7", "", "pp. 1-96", "Written tests, assignments"),
+    ("CBC / CBE", "Grade 7", "Integrated Science", 1, "1. Scientific Investigation, Mixtures & Living Systems", "Laboratory Safety, Separation of Mixtures, Acids/Bases/Indicators & Human Excretory System",
+     "By the end of the lesson, the learner should be able to:\na) apply laboratory safety rules and use basic lab apparatus,\nb) distinguish acids and bases using plant extracts and commercial indicators.",
+     "How can we safely identify acidic and basic substances in our environment?",
+     "Learners prepare hibiscus/red-cabbage indicators to test lemon juice, soap, and wood ash solutions.",
+     "Competencies: Critical thinking, Self-efficacy | Values: Responsibility | PCIs: Lab safety & health",
+     "Beakers, litmus paper, hibiscus extract, test tubes", "KICD Grade 7 Integrated Science Design", "KLB Top Scholar Integrated Science Gd 7", "", "pp. 1-92", "Lab practical, observation"),
+    ("CBC / CBE", "Grade 7", "Pre-Technical Studies", 1, "1. Safety, Technical Drawing, Materials & Computer Basics", "Workshop Safety, Freehand & Geometrical Drawing, Metallic/Non-Metallic Materials & Computer Hardware",
+     "By the end of the lesson, the learner should be able to:\na) observe personal and workshop safety rules,\nb) construct basic geometrical shapes and classify computer hardware components.",
+     "Why is technical drawing referred to as the universal language of engineering?",
+     "Learners sketch orthographic views of simple blocks and inspect internal/external computer parts.",
+     "Competencies: Creativity, Digital literacy | Values: Responsibility, Integrity | PCIs: Occupational safety",
+     "Drawing boards, T-squares, sample metals, PCs", "KICD Grade 7 Pre-Technical Design", "Longhorn Pre-Technical Studies Gd 7", "", "pp. 1-84", "Drawing portfolio, practical"),
+    ("CBC / CBE", "Grade 7", "Agriculture and Nutrition", 1, "1. Soil Conservation, Crop Production & Food Preparation", "Soil Pollution Control, Water Retention Structures, Crop Establishment & Healthy Cooking Methods",
+     "By the end of the lesson, the learner should be able to:\na) construct water-retention ditches and terraces to conserve soil moisture,\nb) prepare nutritious meals using steaming and stewing methods.",
+     "How can farmers conserve soil moisture during dry spells?",
+     "Learners establish sunken beds in the school farm and prepare balanced vegetable stews.",
+     "Competencies: Self-efficacy, Citizenship | Values: Stewardship | PCIs: Environmental conservation",
+     "Farm tools, seedlings, kitchen equipment", "KICD Grade 7 Agric & Nutrition Design", "Oxford Agric & Nutrition Gd 7", "", "pp. 1-80", "Farm & kitchen practical"),
+    ("CBC / CBE", "Grade 7", "Social Studies", 1, "1. Personal Development, People & Governance", "Self-Exploration, Early African Civilizations, Map Reading & Kenyan Constitution",
+     "By the end of the lesson, the learner should be able to:\na) interpret topographical maps using scale, grid references, and symbols,\nb) trace early human origin and African civilizations.",
+     "How do topographical maps help planners and travelers understand terrain?",
+     "Learners calculate ground distances using map scales and locate contours on sample maps.",
+     "Competencies: Citizenship, Critical thinking | Values: Patriotism, Respect | PCIs: Human rights",
+     "Topographical maps, atlas, rulers", "KICD Grade 7 Social Studies Design", "KLB Top Scholar Social Studies Gd 7", "", "pp. 1-86", "Map interpretation test"),
 
-    # =========================================================================
-    # GRADE 5 | UPPER PRIMARY (CBC / CBE)
-    # =========================================================================
+    ("CBC / CBE", "Grade 8", "Mathematics", 1, "1. Numbers, Ratios, Linear Graphs & Mensuration", "Indices & Standard Form, Rates/Ratios/Proportions, Cartesian Plane & Surface Area/Volume",
+     "By the end of the lesson, the learner should be able to:\na) express large and small numbers in standard form and apply laws of indices,\nb) plot linear graphs on the Cartesian plane and calculate surface area of prisms/cylinders.",
+     "How do ratios and linear graphs model real-world relationships?",
+     "Learners plot linear equations on graph paper and unroll cylindrical nets to derive surface area.",
+     "Competencies: Critical thinking, Digital literacy | Values: Accuracy, Integrity | PCIs: Financial math",
+     "Graph paper, cylindrical models, calculators", "KICD Grade 8 Math Design", "KLB Top Scholar Mathematics Gd 8", "", "pp. 1-104", "Written assessment"),
+    ("CBC / CBE", "Grade 8", "Integrated Science", 1, "1. Cells, Elements/Compounds & Force/Energy", "Plant & Animal Cells, Elements/Compounds/Mixtures, Chemical Symbols, Pressure & Static Electricity",
+     "By the end of the lesson, the learner should be able to:\na) compare plant and animal cell structures under a light microscope,\nb) write chemical symbols of common elements and explain pressure in solids and liquids.",
+     "How do cell structures relate to their functions, and how are elements represented chemically?",
+     "Learners mount onion epidermal slides under a microscope and classify common elements and compounds.",
+     "Competencies: Critical thinking, Communication | Values: Responsibility | PCIs: Science & technology",
+     "Light microscope, prepared slides, periodic chart", "KICD Grade 8 Integrated Science Design", "KLB Top Scholar Integrated Science Gd 8", "", "pp. 1-98", "Microscopy practical, quiz"),
+    ("CBC / CBE", "Grade 8", "Pre-Technical Studies", 1, "1. Orthographic Projection, Entrepreneurship & Visual Programming", "2D/3D Technical Drawing, Business Plan Basics & Scratch/Python Intro",
+     "By the end of the lesson, the learner should be able to:\na) draw front, plan, and end elevations of simple objects,\nb) identify viable business opportunities and write simple event-driven programs.",
+     "How can technical skills and entrepreneurship create youth employment?",
+     "Learners draft first-angle orthographic drawings and build an interactive calculator in Scratch.",
+     "Competencies: Creativity, Digital literacy | Values: Integrity, Innovation | PCIs: Financial literacy",
+     "Drawing instruments, computers, Scratch", "KICD Grade 8 Pre-Technical Design", "Longhorn Pre-Technical Studies Gd 8", "", "pp. 1-90", "Project & drawing test"),
 
-    # --- Grade 5 Mathematics (5 lessons/wk) ---
-    ("CBC", "Grade 5", "Mathematics", "Term 1", 1, "1. Numbers: Whole Numbers (up to Hundreds of Thousands)", "Place Value, Rounding Off to Nearest 1,000, Divisibility Tests (2, 5, 10), Prime Numbers, HCF & LCM", 22, "pp. 1–38"),
-    ("CBC", "Grade 5", "Mathematics", "Term 1", 2, "1. Numbers: Operations, Fractions & Decimals", "Multiplication & Division of Large Numbers, Adding/Subtracting Fractions & Decimals up to Thousandths", 23, "pp. 39–78"),
-    ("CBC", "Grade 5", "Mathematics", "Term 2", 1, "2. Measurement: Length, Area & Volume", "Kilometres/Metres/Centimetres, Area of Triangles & Rectangles, Volume of Cubes and Cuboids", 23, "pp. 79–118"),
-    ("CBC", "Grade 5", "Mathematics", "Term 2", 2, "2. Measurement: Mass, Capacity, Time & Money", "Kilograms/Grams, Litres/Millilitres, Time Conversions, Budgets, Taxes & Banking Services", 22, "pp. 119–156"),
-    ("CBC", "Grade 5", "Mathematics", "Term 3", 1, "3. Geometry, Algebra & Data Handling", "Measuring Angles With Protractor, Perpendicular/Parallel Lines, Algebraic Equations & Frequency Tables", 35, "pp. 157–204"),
+    ("CBC / CBE", "Grade 9", "Mathematics", 1, "1. Matrices, Trigonometry, Similarity & KJSEA Readiness", "Matrices Operations, Trigonometric Ratios (sin, cos, tan), Similarity/Enlargement & Probability",
+     "By the end of the lesson, the learner should be able to:\na) apply sine, cosine, and tangent ratios to solve right-angled triangles,\nb) determine probabilities of single and combined events and prepare for KJSEA.",
+     "How do trigonometric ratios help calculate heights and distances indirectly?",
+     "Learners use clinometers to estimate the height of the school flagpole using tangent ratios.",
+     "Competencies: Critical thinking, Problem solving | Values: Diligence, Honesty | PCIs: Career guidance",
+     "Clinometers, mathematical tables, calculators", "KICD Grade 9 Math Design", "KLB Top Scholar Mathematics Gd 9", "", "pp. 1-112", "KJSEA mock assessment"),
+    ("CBC / CBE", "Grade 9", "Integrated Science", 1, "1. Atomic Structure, Reproduction, Waves & KJSEA Readiness", "Atomic Structure & Periodic Table, Human Reproduction, Waves/Sound & Environmental Sustainability",
+     "By the end of the lesson, the learner should be able to:\na) describe atomic structure (protons, neutrons, electrons) and electron arrangement of the first 20 elements,\nb) explain wave properties and complete KJSEA integrated practical drills.",
+     "How does electron arrangement determine the chemical behavior of elements?",
+     "Learners build Bohr atomic models for the first 20 elements and investigate wave reflection using slinkies.",
+     "Competencies: Critical thinking, Self-efficacy | Values: Responsibility, Respect | PCIs: Reproductive health",
+     "Atomic model kits, slinky springs, tuning forks", "KICD Grade 9 Integrated Science Design", "KLB Top Scholar Integrated Science Gd 9", "", "pp. 1-106", "KJSEA practical & theory"),
+    ("CBC / CBE", "Grade 9", "English", 1, "1. Listening, Grammar, Literature & KJSEA Readiness", "Active/Passive Voice, Reported Speech, Poetry/Short Story Analysis & Functional Writing",
+     "By the end of the lesson, the learner should be able to:\na) transform sentences between direct and indirect speech accurately,\nb) analyze themes and stylistic devices in Junior School literary texts.",
+     "How do literary devices enhance meaning in poetry and short stories?",
+     "Learners analyze set poems, write formal reports/letters, and complete timed KJSEA comprehension drills.",
+     "Competencies: Communication, Creativity | Values: Empathy, Integrity | PCIs: Social justice",
+     "KICD Grade 9 English Reader, grammar charts", "KICD Grade 9 English Design", "KLB Top Scholar English Gd 9", "", "pp. 1-100", "Essay & comprehension test"),
+    ("CBC / CBE", "Grade 9", "Kiswahili", 1, "1. Sarufi, Fasihi Simulizi, Ufahamu na Maandalizi ya KJSEA", "Ngeli Zote, Mnyambuliko wa Vitenzi, Ushairi, Tanzu za Fasihi Simulizi na Uandishi wa Insha",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kutumia ngeli na mnyambuliko wa vitenzi kwa ufasaha,\nb) kuchambua mashairi na kuandika insha za kiubunifu na za kiuamilifu.",
+     "Fasihi simulizi ina umuhimu gani katika kuhifadhi utamaduni wa jamii?",
+     "Wanafunzi wanasoma na kuchambua mashairi na kuandika barua rasmi na hotuba.",
+     "Umahiri: Mawasiliano, Ubunifu | Maadili: Uzalendo, Heshima | Masuala Mtambuka: Utamaduni",
+     "Vitabu teule vya Fasihi, chati za sarufi", "KICD Grade 9 Kiswahili Design", "KLB Top Scholar Kiswahili Gd 9", "", "uk. 1-98", "Mtihani wa KJSEA"),
 
-    # --- Grade 5 Science & Technology / Computer (4 lessons/wk) ---
-    ("CBC", "Grade 5", "Science & Technology", "Term 1", 1, "1. Living Things & Human Body Systems", "Classification of Plants/Animals, Sense Organs, Breathing System & Prevention of Respiratory Illnesses", 18, "pp. 1–32"),
-    ("CBC", "Grade 5", "Science & Technology", "Term 1", 2, "2. Health Education & Environment", "Waterborne Diseases, Waste Management, Pollution Control & Conservation", 18, "pp. 33–64"),
-    ("CBC", "Grade 5", "Science & Technology", "Term 2", 1, "3. Computer Systems & Word Processing", "Input/Output/Storage Devices, Managing Files, Tables & Images in Word Processor", 18, "pp. 65–96"),
-    ("CBC", "Grade 5", "Science & Technology", "Term 2", 2, "4. Visual Programming & Digital Citizenship", "Creating Interactive Animations/Games in Scratch, Internet Browsing & Cyber Ethics", 18, "pp. 97–128"),
-    ("CBC", "Grade 5", "Science & Technology", "Term 3", 1, "5. Matter, Mixtures, Force & Energy", "Separating Mixtures (Filtration, Decanting, Sieving, Magnetism), Gravity, Friction, Sound & Heat Transfer", 28, "pp. 129–170"),
+    # --- SENIOR SCHOOL — GRADE 10 (GRANULAR STRANDS & SUB-STRANDS) ---
+    ("CBC / CBE", "Grade 10", "Core Mathematics", 1, "1. Numbers & Algebra", "Real Numbers, Surds & Rationalizing Denominators",
+     "By the end of the lesson, the learner should be able to:\na) classify real numbers and simplify surds,\nb) rationalize denominators involving binomial surds.",
+     "How do surds maintain exact values in geometric measurements?",
+     "Learners simplify radical expressions and apply conjugates to rationalize denominators.",
+     "Competencies: Critical thinking, Analytical reasoning | Values: Rigor, Integrity | PCIs: STEM literacy",
+     "Scientific calculators, surd charts", "KICD Grade 10 Core Math Design", "KLB Senior School Core Math Gd 10", "", "pp. 1-24", "Written exercises, CAT"),
+    ("CBC / CBE", "Grade 10", "Core Mathematics", 2, "1. Numbers & Algebra", "Laws of Indices & Logarithms",
+     "By the end of the lesson, the learner should be able to:\na) apply laws of fractional and negative indices,\nb) solve logarithmic equations and evaluate expressions using log tables.",
+     "How do logarithms simplify multiplicative calculations and exponential growth?",
+     "Learners convert between exponential and logarithmic forms and solve indicial equations.",
+     "Competencies: Critical thinking, Digital literacy | Values: Accuracy | PCIs: Financial & scientific modeling",
+     "Four-figure mathematical tables, calculators", "KICD Grade 10 Core Math Design", "KLB Senior School Core Math Gd 10", "", "pp. 25-48", "Topical quiz, assignment"),
+    ("CBC / CBE", "Grade 10", "Core Mathematics", 3, "2. Functions & Equations", "Quadratic Expressions, Equations & Graphs",
+     "By the end of the lesson, the learner should be able to:\na) solve quadratic equations by factorization, completing the square, and quadratic formula,\nb) sketch parabolic graphs and determine vertex and line of symmetry.",
+     "How do quadratic functions model projectile motion and area optimization?",
+     "Learners plot quadratic curves on graph paper and find roots from x-intercepts.",
+     "Competencies: Critical thinking, Problem solving | Values: Diligence | PCIs: Engineering design",
+     "Graph paper, graphing software", "KICD Grade 10 Core Math Design", "KLB Senior School Core Math Gd 10", "", "pp. 49-76", "Graphing task, written test"),
+    ("CBC / CBE", "Grade 10", "Core Mathematics", 4, "3. Geometry & Trigonometry", "Coordinate Geometry (Lines, Gradients & Equations) & Unit Circle Trigonometry",
+     "By the end of the lesson, the learner should be able to:\na) determine equations of parallel and perpendicular lines,\nb) evaluate trigonometric ratios for angles between 0° and 360° using the unit circle.",
+     "How are gradients and unit circle coordinates used in navigation and surveying?",
+     "Learners derive gradients of perpendicular lines and plot sine/cosine waves.",
+     "Competencies: Critical thinking, Creativity | Values: Precision | PCIs: Spatial awareness",
+     "Cartesian grids, protractors, calculators", "KICD Grade 10 Core Math Design", "KLB Senior School Core Math Gd 10", "", "pp. 77-105", "Structured assessment"),
 
-    # --- Grade 5 Home Science (3 lessons/wk) ---
-    ("CBC", "Grade 5", "Home Science", "Term 1", 1, "1. Healthy Living & Adolescent Changes", "Physical & Emotional Changes in Pre-Teens, Personal Hygiene, Good Grooming & Time Management", 14, "pp. 1–26"),
-    ("CBC", "Grade 5", "Home Science", "Term 1", 2, "2. Consumer Education & Household Surfaces", "Wise Buying, Budgeting, Care of Wooden/Glass/Plastic/Earthenware Surfaces & Cleaning Agents", 13, "pp. 27–50"),
-    ("CBC", "Grade 5", "Home Science", "Term 2", 1, "3. Foods and Nutrition", "Food Preservation Methods, Kitchen Hygiene, Food Safety & Nutritional Deficiency Diseases", 14, "pp. 51–76"),
-    ("CBC", "Grade 5", "Home Science", "Term 2", 2, "4. Cooking Methods & Meal Preparation", "Dry & Moist Heat Cooking (Roasting, Baking, Stewing, Boiling) & Preparing Balanced Meals", 13, "pp. 77–102"),
-    ("CBC", "Grade 5", "Home Science", "Term 3", 1, "5. Clothing, Embroidery & Laundry Work", "Permanent & Decorative Stitches, Mending Tears, Stain Removal & Laundering Coloured/White Clothes", 21, "pp. 103–138"),
+    ("CBC / CBE", "Grade 10", "Essential Mathematics", 1, "1. Financial Mathematics", "Commercial Arithmetic, PAYE, VAT & Hire Purchase",
+     "By the end of the lesson, the learner should be able to:\na) compute Kenyan PAYE income tax and VAT using current tax bands,\nb) compare cash price, hire purchase, and compound interest options.",
+     "How does tax and interest calculation support responsible personal finance?",
+     "Learners calculate net salaries from sample pay slips and evaluate loan repayment schedules.",
+     "Competencies: Financial literacy, Critical thinking | Values: Honesty, Accountability | PCIs: Consumer protection",
+     "KRA tax tables, sample receipts, calculators", "KICD Grade 10 Essential Math Design", "Oxford Essential Math Gd 10", "", "pp. 1-42", "Case study, written test"),
+    ("CBC / CBE", "Grade 10", "Essential Mathematics", 2, "2. Applied Measurement & Statistics", "Scale Drawing, Bearings, Data Tabulation & Measures of Central Tendency",
+     "By the end of the lesson, the learner should be able to:\na) construct scale drawings and locate positions using compass bearings,\nb) compute mean, median, and mode for grouped and ungrouped data.",
+     "How do bearings and statistical averages guide planning and logistics?",
+     "Learners plot survey routes using bearings and analyze school performance data in spreadsheets.",
+     "Competencies: Digital literacy, Problem solving | Values: Integrity | PCIs: Data literacy",
+     "Geometrical sets, spreadsheets, survey maps", "KICD Grade 10 Essential Math Design", "Oxford Essential Math Gd 10", "", "pp. 43-88", "Practical survey & data task"),
 
-    # --- Grade 5 English (5 lessons/wk) ---
-    ("CBC", "Grade 5", "English", "Term 1", 1, "1. Child Rights, National Celebrations & Etiquette", "Oral Skills, Collective & Abstract Nouns, Demonstratives, Reading Comprehension & Narrative Essays", 22, "pp. 1–40"),
-    ("CBC", "Grade 5", "English", "Term 1", 2, "2. Road Safety, Traditional Foods & Jobs", "Possessive Pronouns, Order of Adjectives, Vocabulary & Descriptive Compositions", 23, "pp. 41–80"),
-    ("CBC", "Grade 5", "English", "Term 2", 1, "3. Technology, Cash Crops & Health", "Future Tense, Comparative/Superlative Adjectives, Reading Passages & Functional Writing (Letters/Forms)", 23, "pp. 81–120"),
-    ("CBC", "Grade 5", "English", "Term 2", 2, "4. Leisure, Sports & Music", "Adverbs of Manner/Time/Place, Conjunctions, Poetry & Dialogue Writing", 22, "pp. 121–160"),
-    ("CBC", "Grade 5", "English", "Term 3", 1, "5. Environmental Conservation & Money/Trade", "Direct Speech, Question Tags, Extensive Reading & Grade 5 Summative Assessment", 35, "pp. 161–208"),
+    ("CBC / CBE", "Grade 10", "English", 1, "1. Listening, Speaking & Rhetoric", "Critical Listening, Oral Presentations & Rhetorical Appeals",
+     "By the end of the lesson, the learner should be able to:\na) identify ethos, pathos, and logos in speeches and media texts,\nb) deliver structured persuasive oral presentations with appropriate register.",
+     "How do speakers use rhetoric and tone to influence an audience?",
+     "Learners analyze recorded speeches and deliver 3-minute persuasive talks in class.",
+     "Competencies: Communication, Critical thinking | Values: Respect, Integrity | PCIs: Media literacy",
+     "Audio speeches, rubric checklists", "KICD Grade 10 English Design", "KLB Senior School English Gd 10", "", "pp. 1-30", "Oral presentation rubric"),
+    ("CBC / CBE", "Grade 10", "English", 2, "2. Reading Comprehension & Grammar", "Clause Analysis, Sentence Synthesis & Summary Writing",
+     "By the end of the lesson, the learner should be able to:\na) combine simple sentences into complex and compound-complex structures,\nb) extract main ideas to write concise summaries within word limits.",
+     "How does sentence variety improve clarity and flow in academic writing?",
+     "Learners deconstruct editorial articles and write 80-word summaries.",
+     "Competencies: Communication, Learning to learn | Values: Diligence | PCIs: Information literacy",
+     "Editorial articles, comprehension passages", "KICD Grade 10 English Design", "KLB Senior School English Gd 10", "", "pp. 31-62", "Comprehension & summary test"),
+    ("CBC / CBE", "Grade 10", "English", 3, "3. Academic & Functional Writing", "Argumentative Essays, Formal Proposals & Citation Basics",
+     "By the end of the lesson, the learner should be able to:\na) structure a thesis-driven argumentative essay with counterarguments,\nb) draft formal project proposals and official correspondence.",
+     "What makes an academic argument credible and persuasive?",
+     "Learners outline, peer-review, and edit formal proposals and argumentative essays.",
+     "Competencies: Creativity, Critical thinking | Values: Honesty | PCIs: Academic integrity",
+     "Sample proposals, essay outlines", "KICD Grade 10 English Design", "KLB Senior School English Gd 10", "", "pp. 63-94", "Essay portfolio"),
 
-    # --- Grade 5 Kiswahili (4 lessons/wk) ---
-    ("CBC", "Grade 5", "Kiswahili", "Term 1", 1, "1. Mapishi, Huduma ya Kwanza na Mapambo", "Kusikiliza, Kusoma, Ngeli ya KI-VI na LI-YA, Uakifishaji na Insha ya Masimulizi", 18, "uk. 1–34"),
-    ("CBC", "Grade 5", "Kiswahili", "Term 1", 2, "2. Saa na Majira, Kukabiliana na Umaskini na Maadili", "Vitenzi na Mnyambuliko (Kutenda, Kutendea, Kutendwa), Ufahamu na Insha ya Maelezo", 18, "uk. 35–68"),
-    ("CBC", "Grade 5", "Kiswahili", "Term 2", 1, "3. Elimu ya Mazingira, Ndege na Magonjwa", "Ngeli ya I-ZI na U-ZI, Ukanushaji wa Nyakati na Barua Rasmi/Kirafiki", 18, "uk. 69–102"),
-    ("CBC", "Grade 5", "Kiswahili", "Term 2", 2, "4. Teknolojia ya Mawasiliano na Utalii", "Msamiati wa Intaneti/Simu, Ushairi wa Tarbia na Ufupisho wa Habari", 18, "uk. 103–136"),
-    ("CBC", "Grade 5", "Kiswahili", "Term 3", 1, "5. Michezo, Uwekezaji na Haki za Binadamu", "Methali, Tashbihi, Vitendawili na Marudio ya Mwaka", 28, "uk. 137–178"),
+    ("CBC / CBE", "Grade 10", "Kiswahili", 1, "1. Isimu Jamii", "Sajili za Lugha katika Miktadha Rasmi na Isiyo Rasmi",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kubainisha sifa za sajili za mahakamani, bungeni, hospitalini na biasharani,\nb) kutumia lugha inayofaa kulingana na muktadha wa mawasiliano.",
+     "Muktadha na hadhira huathiri vipi uteuzi wa msamiati na muundo wa lugha?",
+     "Wanafunzi wanaigiza mazungumzo ya mahakamani na hospitalini na kuchambua sifa za sajili.",
+     "Umahiri: Mawasiliano, Ubunifu | Maadili: Heshima, Uadilifu | Masuala Mtambuka: Uraia",
+     "Makala ya magazeti, kamusi ya Kiswahili", "KICD Grade 10 Kiswahili Design", "KLB Senior School Kiswahili Gd 10", "", "uk. 1-30", "Igizo dhima, maswali ya mdomo"),
+    ("CBC / CBE", "Grade 10", "Kiswahili", 2, "2. Sarufi ya Juu", "Uchanganuzi wa Sentensi Changamano na Ambatano",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kutofautisha virai, vishazi huru na vishazi tegemezi,\nb) kuchanganua sentensi kwa njia ya matawi, jedwali na mistari.",
+     "Kwa nini uchanganuzi wa sentensi ni muhimu katika kuelewa muundo wa lugha?",
+     "Wanafunzi wanachanganua sentensi mbalimbali ubaoni na kwenye madaftari.",
+     "Umahiri: Fikra tunduizi | Maadili: Bidii | Masuala Mtambuka: Mawasiliano bora",
+     "Chati za uchanganuzi wa sentensi", "KICD Grade 10 Kiswahili Design", "KLB Senior School Kiswahili Gd 10", "", "uk. 31-60", "Mazoezi ya sarufi"),
+    ("CBC / CBE", "Grade 10", "Kiswahili", 3, "3. Ufahamu, Ufupisho na Insha", "Ufupisho wa Habari na Uandishi wa Insha za Kitaaluma",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kufupisha habari ndefu kwa kuzingatia idadi ya maneno,\nb) kuandika hotuba, ripoti na insha za hoja kwa ufasaha.",
+     "Ni mbinu zipi husaidia kufupisha habari bila kupoteza maana asilia?",
+     "Wanafunzi wanasoma makala na kuandika ufupisho pamoja na ripoti rasmi.",
+     "Umahiri: Mawasiliano, Kujifunza | Maadili: Uwajibikaji | Masuala Mtambuka: Elimu ya habari",
+     "Vitabu vya insha, magazeti ya Kiswahili", "KICD Grade 10 Kiswahili Design", "KLB Senior School Kiswahili Gd 10", "", "uk. 61-92", "Usahihishaji wa insha"),
 
-    # --- Grade 5 Social Studies & Agriculture (4 lessons/wk) ---
-    ("CBC", "Grade 5", "Social Studies", "Term 1", 1, "1. Natural & Built Environments in Kenya", "Position & Size of Kenya, Major Physical Features, Drainage, Climate & Historic Sites", 18, "pp. 1–32"),
-    ("CBC", "Grade 5", "Social Studies", "Term 1", 2, "2. People & Population in Kenya", "Language Groups in Kenya (Bantu, Nilotes, Cushites), Interdependence & Population Distribution", 18, "pp. 33–64"),
-    ("CBC", "Grade 5", "Social Studies", "Term 2", 1, "3. Resources & Economic Activities in Kenya", "Dairy/Beef Farming, Horticulture, Mining, Fishing, Wildlife/Tourism & Transport", 18, "pp. 65–96"),
-    ("CBC", "Grade 5", "Social Studies", "Term 2", 2, "4. Political Systems & Governance in Kenya", "Traditional Forms of Government, Early Visitors, National Unity, Arms of Government & Democracy", 18, "pp. 97–128"),
-    ("CBC", "Grade 5", "Social Studies", "Term 3", 1, "5. Agriculture: Soil Erosion, Water & Crop/Animal Care", "Soil Erosion Control, Organic Gardening, Nursery Bed Practices, Poultry & Small Domestic Animals", 28, "pp. 129–170"),
+    ("CBC / CBE", "Grade 10", "Biology", 1, "1. Cell Biology", "Ultrastructure of Prokaryotic & Eukaryotic Cells",
+     "By the end of the lesson, the learner should be able to:\na) compare prokaryotic and eukaryotic cell structures using electron micrographs,\nb) relate cell organelles (mitochondria, chloroplasts, ribosomes, ER) to their functions.",
+     "How does cellular compartmentalization increase metabolic efficiency in eukaryotes?",
+     "Learners examine electron micrographs and draw labeled ultrastructure diagrams.",
+     "Competencies: Critical thinking, Inquiry | Values: Rigor | PCIs: Scientific literacy",
+     "Micrographs, cell models, light microscopes", "KICD Grade 10 Biology Design", "KLB Senior School Biology Gd 10", "", "pp. 1-32", "Diagram labeling, quiz"),
+    ("CBC / CBE", "Grade 10", "Biology", 2, "2. Cell Physiology", "Membrane Structure & Transport (Diffusion, Osmosis, Active Transport)",
+     "By the end of the lesson, the learner should be able to:\na) explain the fluid-mosaic model of the plasma membrane,\nb) investigate osmosis and water potential in plant tissues experimentally.",
+     "How do plant and animal cells regulate water balance across semi-permeable membranes?",
+     "Learners measure mass and length changes of potato cylinders in graded sucrose solutions.",
+     "Competencies: Critical thinking, Problem solving | Values: Responsibility | PCIs: Health & physiology",
+     "Potato tubers, sucrose solutions, visking tubing, balances", "KICD Grade 10 Biology Design", "KLB Senior School Biology Gd 10", "", "pp. 33-64", "Lab practical report"),
+    ("CBC / CBE", "Grade 10", "Biology", 3, "3. Taxonomy & Biodiversity", "Binomial Nomenclature, Five Kingdoms & Dichotomous Keys",
+     "By the end of the lesson, the learner should be able to:\na) apply rules of binomial nomenclature and classify organisms into major taxa,\nb) construct and use dichotomous keys to identify local plant and arthropod specimens.",
+     "Why do biologists use a universal classification system for living organisms?",
+     "Learners collect leaf/insect specimens around the school and construct dichotomous keys.",
+     "Competencies: Citizenship, Inquiry | Values: Stewardship | PCIs: Biodiversity conservation",
+     "Hand lenses, preserved specimens, taxonomic charts", "KICD Grade 10 Biology Design", "KLB Senior School Biology Gd 10", "", "pp. 65-96", "Specimen identification test"),
 
-    # --- Grade 5 CRE & Creative Arts (3 lessons/wk each) ---
-    ("CBC", "Grade 5", "CRE", "Term 1", 1, "1. Creation, The Bible & Wisdom", "Talents/Abilities, The Fall of Man, King Solomon's Wisdom, Noah & Daniel in the Lions' Den", 27, "pp. 1–50"),
-    ("CBC", "Grade 5", "CRE", "Term 2", 1, "2. Life of Jesus & Miracles", "John the Baptist, Baptism of Jesus, Calming the Storm, Feeding 5,000 & Healing the Paralytic", 27, "pp. 51–100"),
-    ("CBC", "Grade 5", "CRE", "Term 3", 1, "3. The Church, Holy Spirit & Christian Living", "Fruits of the Holy Spirit, Peter's Miraculous Rescue, Child Rights & Grade 5 Review", 21, "pp. 101–142"),
+    ("CBC / CBE", "Grade 10", "Chemistry", 1, "1. Atomic Structure & Periodicity", "Quantum Sub-Shells (s, p, d), Electron Configuration & Periodic Trends",
+     "By the end of the lesson, the learner should be able to:\na) write s, p, d electron configurations for elements up to Z = 36,\nb) explain periodic trends in atomic radius, first ionization energy, and electronegativity.",
+     "How does electron configuration explain periodic variations across Periods 2 and 3?",
+     "Learners plot ionization energy and atomic radius trends across periods and down groups.",
+     "Competencies: Critical thinking, Analytical reasoning | Values: Precision | PCIs: STEM literacy",
+     "Periodic table charts, orbital energy diagrams", "KICD Grade 10 Chemistry Design", "KLB Senior School Chemistry Gd 10", "", "pp. 1-30", "Structured questions, CAT"),
+    ("CBC / CBE", "Grade 10", "Chemistry", 2, "2. Chemical Bonding", "Ionic, Covalent, Dative & Metallic Bonding and Molecular Shapes (VSEPR)",
+     "By the end of the lesson, the learner should be able to:\na) draw dot-and-cross diagrams for ionic, covalent, and coordinate (dative) bonds,\nb) predict shapes and bond angles of simple molecules using VSEPR theory.",
+     "How do electron-pair repulsions determine the 3D geometry of molecules?",
+     "Learners build 3D molecular models (linear, trigonal planar, tetrahedral, bent) using model kits.",
+     "Competencies: Creativity, Critical thinking | Values: Responsibility | PCIs: Material science",
+     "Molecular model kits, bonding charts", "KICD Grade 10 Chemistry Design", "KLB Senior School Chemistry Gd 10", "", "pp. 31-62", "Model construction, quiz"),
+    ("CBC / CBE", "Grade 10", "Chemistry", 3, "3. Structure & Properties of Substances", "Giant Ionic, Giant Covalent, Simple Molecular & Metallic Structures",
+     "By the end of the lesson, the learner should be able to:\na) compare physical properties of diamond, graphite, silicon(IV) oxide, sodium chloride, and metals,\nb) investigate electrical conductivity and solubility of different structure types in the lab.",
+     "Why does graphite conduct electricity while diamond is an electrical insulator?",
+     "Learners test melting behavior, solubility, and conductivity of NaCl, wax, graphite, and copper.",
+     "Competencies: Inquiry, Problem solving | Values: Lab safety | PCIs: Industrial materials",
+     "Conductivity apparatus, graphite, NaCl, sulfur, metals", "KICD Grade 10 Chemistry Design", "KLB Senior School Chemistry Gd 10", "", "pp. 63-92", "Lab practical & report"),
 
-    ("CBC", "Grade 5", "Creative Arts", "Term 1", 1, "1. Drawing, Painting, Collage & Sculpture", "Cross-Hatching, Still-Life Painting, Mosaic, Pottery Coil Technique & Puppetry", 27, "pp. 1–48"),
-    ("CBC", "Grade 5", "Creative Arts", "Term 2", 1, "2. Music, Rhythm, Wind Instruments & Athletics", "Solfa Notation (d, r, m, f, s), Kenyan Traditional Dances, Relays & Long Jump", 27, "pp. 49–96"),
-    ("CBC", "Grade 5", "Creative Arts", "Term 3", 1, "3. Volleyball, Rounders, Swimming & Art Showcase", "Volleyball Serving/Digging, Rounders, Water Safety & Grade 5 Creative Portfolio", 21, "pp. 97–136"),
+    ("CBC / CBE", "Grade 10", "Physics", 1, "1. Mechanics", "Kinematics Graphs, Equations of Uniformly Accelerated Motion & Projectile Motion",
+     "By the end of the lesson, the learner should be able to:\na) derive and apply equations of uniformly accelerated linear motion,\nb) analyze horizontal and angled projectile motion.",
+     "How do velocity-time graphs reveal both acceleration and displacement?",
+     "Learners analyze ticker-timer tapes and plot displacement-time and velocity-time graphs.",
+     "Competencies: Critical thinking, Problem solving | Values: Precision | PCIs: Road & transport safety",
+     "Ticker-timers, stopwatches, graph paper", "KICD Grade 10 Physics Design", "KLB Senior School Physics Gd 10", "", "pp. 1-34", "Lab report, calculations"),
+    ("CBC / CBE", "Grade 10", "Physics", 2, "2. Forces & Properties of Matter", "Newton's Laws of Motion, Momentum Conservation, Hooke's Law & Young's Modulus",
+     "By the end of the lesson, the learner should be able to:\na) apply Newton's laws and conservation of linear momentum to collisions,\nb) determine spring constant and Young's modulus experimentally.",
+     "How are crumple zones and seatbelts engineered using impulse and momentum principles?",
+     "Learners verify Hooke's law using helical springs and slotted masses and compute gradients.",
+     "Competencies: Critical thinking, Creativity | Values: Safety, Responsibility | PCIs: Structural engineering",
+     "Helical springs, slotted masses, dynamic trolleys", "KICD Grade 10 Physics Design", "KLB Senior School Physics Gd 10", "", "pp. 35-68", "Practical investigation"),
+    ("CBC / CBE", "Grade 10", "Physics", 3, "3. Thermal Physics", "Specific Heat Capacity, Specific Latent Heat & Kinetic Theory of Gases",
+     "By the end of the lesson, the learner should be able to:\na) determine specific heat capacity of solids and liquids by method of mixtures and electrical method,\nb) explain cooling curves and latent heat of fusion and vaporization.",
+     "Why does water act as an effective coolant in engines and coastal climates?",
+     "Learners measure temperature changes in lagged calorimeters to calculate specific heat capacity.",
+     "Competencies: Inquiry, Analytical reasoning | Values: Accuracy | PCIs: Energy conservation",
+     "Calorimeters, immersion heaters, thermometers, stopwatches", "KICD Grade 10 Physics Design", "KLB Senior School Physics Gd 10", "", "pp. 69-98", "Calorimetry lab & test"),
 
-    # =========================================================================
-    # GRADE 6 | UPPER PRIMARY & KPSEA READINESS (CBC / CBE)
-    # =========================================================================
+    ("CBC / CBE", "Grade 10", "Computer Studies", 1, "1. Computer Architecture & Networking", "CPU Fetch-Decode-Execute Cycle, Operating Systems & Network Topologies",
+     "By the end of the lesson, the learner should be able to:\na) explain the fetch-decode-execute cycle and functions of CPU registers,\nb) compare star, bus, ring, and mesh network topologies and OSI layers.",
+     "How do hardware components and network protocols enable data communication?",
+     "Learners diagram CPU data buses and configure simulated local area networks.",
+     "Competencies: Digital literacy, Critical thinking | Values: Cyber ethics | PCIs: Data security",
+     "Computers, network switches, simulation tools", "KICD Grade 10 Computer Studies Design", "Longhorn Computer Studies Gd 10", "", "pp. 1-46", "Theory & lab quiz"),
+    ("CBC / CBE", "Grade 10", "Computer Studies", 2, "2. Structured Programming in Python", "Algorithms, Flowcharts, Control Structures, Functions & Lists in Python",
+     "By the end of the lesson, the learner should be able to:\na) design algorithms using pseudocode and flowcharts,\nb) write modular Python programs using loops, conditionals, lists, and functions.",
+     "How do modular functions make software easier to test and maintain?",
+     "Learners code a Python student-marks calculator and debug syntax/logic errors.",
+     "Competencies: Computational thinking, Creativity | Values: Diligence | PCIs: Digital innovation",
+     "Python IDE, algorithm worksheets", "KICD Grade 10 Computer Studies Design", "Longhorn Computer Studies Gd 10", "", "pp. 47-94", "Python coding project"),
 
-    # --- Grade 6 Mathematics (5 lessons/wk) ---
-    ("CBC", "Grade 6", "Mathematics", "Term 1", 1, "1. Numbers: Whole Numbers (up to Millions)", "Place Value, Rounding Off to Nearest 10,000, Squares, Square Roots, LCM & GCD", 22, "pp. 1–38"),
-    ("CBC", "Grade 6", "Mathematics", "Term 1", 2, "1. Numbers: Fractions, Decimals & Percentages", "Operations on Fractions & Decimals, Converting Fractions/Decimals to Percentages & Applications", 23, "pp. 39–78"),
-    ("CBC", "Grade 6", "Mathematics", "Term 2", 1, "2. Measurement: Length, Area, Volume & Capacity", "Circumference of Circles, Area of Triangles/Combined Shapes, Volume of Cuboids & Capacity Conversions", 23, "pp. 79–118"),
-    ("CBC", "Grade 6", "Mathematics", "Term 2", 2, "2. Measurement: Mass, Time, Speed & Money", "Tonnes/Kilograms, Speed (Distance/Time), Profit/Loss, Budgets, Taxes & Banking", 22, "pp. 119–156"),
-    ("CBC", "Grade 6", "Mathematics", "Term 3", 1, "3. Geometry, Algebra, Data Handling & KPSEA Revision", "Angles in Triangles/Quadrilaterals, 3D Nets, Algebraic Inequalities, Pie Charts & KPSEA Practice", 35, "pp. 157–210"),
+    ("CBC / CBE", "Grade 10", "History and Citizenship", 1, "1. Pre-Colonial Africa & Constitutionalism", "Pre-Colonial African States, Evolution of Kenya's Constitution & Bill of Rights",
+     "By the end of the lesson, the learner should be able to:\na) analyze governance and economic systems of pre-colonial African states,\nb) evaluate fundamental rights and freedoms in the 2010 Constitution of Kenya.",
+     "How does the 2010 Constitution protect citizen rights and promote accountability?",
+     "Learners analyze primary historical sources and conduct a mock parliamentary debate.",
+     "Competencies: Citizenship, Critical thinking | Values: Patriotism, Social justice | PCIs: Human rights",
+     "Constitution of Kenya 2010, historical maps", "KICD Grade 10 History Design", "KLB History & Citizenship Gd 10", "", "pp. 1-88", "Research essay, debate"),
+    ("CBC / CBE", "Grade 10", "Geography", 1, "1. Earth Processes, Climatology & GIS", "Plate Tectonics, Vulcanicity, Global Climate Zones & GIS Spatial Layers",
+     "By the end of the lesson, the learner should be able to:\na) explain internal earth processes and landforms associated with faulting and vulcanicity,\nb) use digital maps and GIS layers to analyze elevation and land-use patterns.",
+     "How do tectonic processes shape the East African Rift Valley and its geothermal resources?",
+     "Learners model fault blocks and explore GIS elevation and land-use maps.",
+     "Competencies: Digital literacy, Critical thinking | Values: Stewardship | PCIs: Disaster risk reduction",
+     "Geological maps, GIS viewer, relief models", "KICD Grade 10 Geography Design", "KLB Senior School Geography Gd 10", "", "pp. 1-90", "GIS lab, fieldwork report"),
+    ("CBC / CBE", "Grade 10", "Business Studies", 1, "1. Entrepreneurship & Double-Entry Accounting", "Business Opportunity Evaluation, Legal Forms of Business & Ledger Accounting",
+     "By the end of the lesson, the learner should be able to:\na) evaluate internal and external factors affecting business enterprises,\nb) record business transactions in ledger accounts using double-entry principles.",
+     "Why is accurate double-entry bookkeeping essential for business sustainability?",
+     "Learners prepare a business model canvas and post sample cash/credit transactions to ledgers.",
+     "Competencies: Financial literacy, Entrepreneurship | Values: Integrity, Accountability | PCIs: Ethical business",
+     "Ledger books, business model canvas, case studies", "KICD Grade 10 Business Studies Design", "Inventor Business Studies Gd 10", "", "pp. 1-86", "Accounting exercise, project"),
 
-    # --- Grade 6 Science & Technology / Computer (4 lessons/wk) ---
-    ("CBC", "Grade 6", "Science & Technology", "Term 1", 1, "1. Living Things & Human Body Systems", "Parts of a Flower, Pollination, Fertilisation, Human Circulatory System & Reproductive System Basics", 18, "pp. 1–34"),
-    ("CBC", "Grade 6", "Science & Technology", "Term 1", 2, "2. Health Education & Environment", "Communicable & Non-Communicable Diseases, HIV/AIDS Awareness, First Aid & Environmental Conservation", 18, "pp. 35–68"),
-    ("CBC", "Grade 6", "Science & Technology", "Term 2", 1, "3. Spreadsheets & Presentation Software", "Creating Spreadsheets, Simple Formulas (SUM, AVERAGE), Charts & Designing Slide Presentations", 18, "pp. 69–102"),
-    ("CBC", "Grade 6", "Science & Technology", "Term 2", 2, "4. Coding, Robotics Concepts & Cyber Security", "Loops & Conditionals in Scratch, Digital Footprint, Strong Passwords & Online Safety", 18, "pp. 103–136"),
-    ("CBC", "Grade 6", "Science & Technology", "Term 3", 1, "5. Matter, Light, Electricity, Machines & KPSEA Revision", "Properties of Gases, Reflection/Refraction of Light, Simple Electric Circuits, Levers/Pulleys & KPSEA Drills", 28, "pp. 137–182"),
+    # --- SENIOR SCHOOL — GRADE 11 (GRANULAR STRANDS & SUB-STRANDS) ---
+    ("CBC / CBE", "Grade 11", "Core Mathematics", 1, "1. Sequences, Series & Binomial Expansion", "Arithmetic & Geometric Progressions (AP/GP) and Binomial Theorem",
+     "By the end of the lesson, the learner should be able to:\na) derive and apply nth-term and sum formulas for AP and GP,\nb) expand expressions using Pascal's triangle and the binomial theorem.",
+     "How do geometric progressions model compound growth and radioactive decay?",
+     "Learners solve real-world investment and population series problems.",
+     "Competencies: Critical thinking, Financial literacy | Values: Rigor | PCIs: Economic modeling",
+     "Calculators, mathematical tables", "KICD Grade 11 Core Math Design", "KLB Senior School Core Math Gd 11", "", "pp. 1-32", "Written test, problem set"),
+    ("CBC / CBE", "Grade 11", "Core Mathematics", 2, "2. Trigonometry & Vectors", "Trigonometric Identities, Sine/Cosine Rules & 2D/3D Vectors",
+     "By the end of the lesson, the learner should be able to:\na) prove trigonometric identities and solve triangles using sine and cosine rules,\nb) perform vector addition, scalar multiplication, and dot-product calculations.",
+     "How do vectors represent forces and velocities in three-dimensional space?",
+     "Learners solve navigation and surveying triangles using sine and cosine rules.",
+     "Competencies: Problem solving, Spatial reasoning | Values: Precision | PCIs: Aviation & navigation",
+     "Geometrical sets, calculators", "KICD Grade 11 Core Math Design", "KLB Senior School Core Math Gd 11", "", "pp. 33-66", "Structured assessment"),
+    ("CBC / CBE", "Grade 11", "Core Mathematics", 3, "3. Differential Calculus", "Limits, Differentiation from First Principles, Gradients & Stationary Points",
+     "By the end of the lesson, the learner should be able to:\na) differentiate polynomial functions using power, product, and chain rules,\nb) locate maxima, minima, and points of inflection to solve optimization problems.",
+     "How does differentiation identify maximum profit or minimum material cost?",
+     "Learners sketch tangent lines to curves and solve box-volume optimization tasks.",
+     "Competencies: Critical thinking, Analytical reasoning | Values: Diligence | PCIs: Industrial optimization",
+     "Graphing tools, calculators", "KICD Grade 11 Core Math Design", "KLB Senior School Core Math Gd 11", "", "pp. 67-102", "Calculus test, assignment"),
 
-    # --- Grade 6 Home Science (3 lessons/wk) ---
-    ("CBC", "Grade 6", "Home Science", "Term 1", 1, "1. Healthy Living & Pre-Adolescent Care", "Physical/Emotional Wellness, Puberty Hygiene, Cosmetics Safety & Non-Communicable Disease Prevention", 14, "pp. 1–28"),
-    ("CBC", "Grade 6", "Home Science", "Term 1", 2, "2. Consumer Education & Home Management", "Consumer Rights, Comparative Shopping, Care of Kitchen Equipment & First Aid Kit Management", 13, "pp. 29–54"),
-    ("CBC", "Grade 6", "Home Science", "Term 2", 1, "3. Foods, Nutrition & Special Diets", "Nutritional Needs of Children, Elderly, Sick & Pregnant Mothers; Food Hygiene & Preservation", 14, "pp. 55–82"),
-    ("CBC", "Grade 6", "Home Science", "Term 2", 2, "4. Meal Planning & Baking/Cooking Practicals", "Planning & Preparing Two-Course Meals, Baking Flour Mixtures & Table Presentation", 13, "pp. 83–110"),
-    ("CBC", "Grade 6", "Home Science", "Term 3", 1, "5. Clothing Construction, Knitting/Crocheting & KPSEA Review", "Simple Garment Construction, Crocheting/Knitting Basics, Laundry & KPSEA Practical Portfolio", 21, "pp. 111–148"),
+    ("CBC / CBE", "Grade 11", "Biology", 1, "1. Bioenergetics", "Photosynthesis (Light-Dependent & Calvin Cycle) and Cellular Respiration",
+     "By the end of the lesson, the learner should be able to:\na) explain photophosphorylation and carbon fixation in chloroplasts,\nb) compare aerobic respiration (glycolysis, Krebs cycle, ETC) and anaerobic fermentation.",
+     "How do chloroplasts and mitochondria transform energy to sustain life?",
+     "Learners measure oxygen bubble rates in aquatic plants under varying light intensities.",
+     "Competencies: Inquiry, Critical thinking | Values: Stewardship | PCIs: Food security & climate",
+     "Elodea/aquatic plants, light lamps, respirometers", "KICD Grade 11 Biology Design", "KLB Senior School Biology Gd 11", "", "pp. 1-48", "Lab practical, structured test"),
+    ("CBC / CBE", "Grade 11", "Biology", 2, "2. Transport & Homeostasis", "Translocation in Plants, Mammalian Circulation & Kidney Osmoregulation",
+     "By the end of the lesson, the learner should be able to:\na) explain xylem water transport and phloem pressure-flow translocation,\nb) describe ultrafiltration, selective reabsorption, and ADH regulation in the nephron.",
+     "How does the kidney maintain water and electrolyte homeostasis in mammals?",
+     "Learners examine mammalian heart and kidney models and analyze urinalysis case studies.",
+     "Competencies: Critical thinking, Self-efficacy | Values: Responsibility | PCIs: Preventive healthcare",
+     "Heart/kidney models, microscope slides", "KICD Grade 11 Biology Design", "KLB Senior School Biology Gd 11", "", "pp. 49-98", "Case study & exam"),
 
-    # --- Grade 6 English (5 lessons/wk) ---
-    ("CBC", "Grade 6", "English", "Term 1", 1, "1. Child Labour, Cultural Heritage & Etiquette", "Determiners, Phrasal Verbs, Reading Comprehension, Summary & Narrative Compositions", 22, "pp. 1–42"),
-    ("CBC", "Grade 6", "English", "Term 1", 2, "2. Communication, Sea Travel & Sports", "Relative Pronouns, Prepositions, Similes/Metaphors & Descriptive Compositions", 23, "pp. 43–84"),
-    ("CBC", "Grade 6", "English", "Term 2", 1, "3. Science & Technology, Proper Nutrition & Jobs", "Active & Passive Voice, Direct/Indirect Speech & Formal/Informal Letter Writing", 23, "pp. 85–126"),
-    ("CBC", "Grade 6", "English", "Term 2", 2, "4. Animal Welfare, Environment & Money/Banking", "Conditionals (If-Clauses), Conjunctions, Poetry Analysis & Expository Writing", 22, "pp. 127–168"),
-    ("CBC", "Grade 6", "English", "Term 3", 1, "5. KPSEA English Language & Composition Readiness", "Cloze Tests, Grammar Drills, Comprehension Techniques & Timed KPSEA Composition Practice", 35, "KPSEA Revision"),
+    ("CBC / CBE", "Grade 11", "Chemistry", 1, "1. Chemical Energetics", "Enthalpy Changes (Combustion, Neutralization, Solution) & Hess's Law",
+     "By the end of the lesson, the learner should be able to:\na) determine enthalpy of neutralization and combustion experimentally using calorimetry,\nb) construct enthalpy cycles to calculate indirect enthalpy changes via Hess's law.",
+     "How do bond breaking and bond formation govern exothermic and endothermic reactions?",
+     "Learners measure temperature rise during acid-base neutralization in insulated calorimeters.",
+     "Competencies: Inquiry, Problem solving | Values: Safety, Precision | PCIs: Clean fuels & energy",
+     "Polystyrene calorimeters, thermometers, spirit burners", "KICD Grade 11 Chemistry Design", "KLB Senior School Chemistry Gd 11", "", "pp. 1-46", "Calorimetry lab report"),
+    ("CBC / CBE", "Grade 11", "Chemistry", 2, "2. Reaction Kinetics & Equilibrium", "Collision Theory, Factors Affecting Reaction Rates, Catalysts & Le Chatelier's Principle",
+     "By the end of the lesson, the learner should be able to:\na) investigate effects of concentration, temperature, surface area, and catalysts on reaction rates,\nb) predict shifts in dynamic equilibrium using Le Chatelier's principle.",
+     "How do industrial processes balance temperature, pressure, and catalysts for optimal yield?",
+     "Learners time the disappearance of cross in sodium thiosulfate-acid reactions at different temperatures.",
+     "Competencies: Critical thinking, Analytical reasoning | Values: Responsibility | PCIs: Green chemistry",
+     "Stopwatches, conical flasks, water baths, catalysts", "KICD Grade 11 Chemistry Design", "KLB Senior School Chemistry Gd 11", "", "pp. 47-94", "Rate-graph practical & test"),
 
-    # --- Grade 6 Kiswahili (4 lessons/wk) ---
-    ("CBC", "Grade 6", "Kiswahili", "Term 1", 1, "1. Viungo vya Mwili, Michezo na Mahusiano", "Ngeli ya U-YA, KU na PA-KU-MU, Ufahamu na Insha ya Masimulizi", 18, "uk. 1–36"),
-    ("CBC", "Grade 6", "Kiswahili", "Term 1", 2, "2. Misimu, Mshikamano wa Kitaifa na Usawa wa Kijinsia", "Mnyambuliko wa Vitenzi, Vinyume, Visawe na Insha ya Maelezo", 18, "uk. 37–72"),
-    ("CBC", "Grade 6", "Kiswahili", "Term 2", 1, "3. Majanga, Wanyama wa Majini na Afya ya Akili", "Usemi Halisi na Usemi wa Taarifa, Uakifishaji na Barua Rasmi", 18, "uk. 73–108"),
-    ("CBC", "Grade 6", "Kiswahili", "Term 2", 2, "4. Kukabiliana na Ugaidi, Ushuru na Teknolojia", "Ushairi, Maghani, Ufupisho na Insha ya Hotuba/Mdahalo", 18, "uk. 109–144"),
-    ("CBC", "Grade 6", "Kiswahili", "Term 3", 1, "5. Maandalizi ya Mtihani wa KPSEA (Kiswahili)", "Mazoezi ya Sarufi, Ufahamu, Msamiati na Insha za KPSEA", 28, "Marudio ya KPSEA"),
+    ("CBC / CBE", "Grade 11", "Physics", 1, "1. Electromagnetism", "Magnetic Fields, Force on Current-Carrying Conductors & Electromagnetic Induction",
+     "By the end of the lesson, the learner should be able to:\na) apply Fleming's left-hand rule to electric motors and loudspeakers,\nb) verify Faraday's and Lenz's laws of electromagnetic induction and transformer efficiency.",
+     "How do generators and transformers transmit electrical power across long distances?",
+     "Learners induce currents by moving magnets through coils and test step-up/step-down transformers.",
+     "Competencies: Critical thinking, Creativity | Values: Safety | PCIs: Energy infrastructure",
+     "Bar magnets, solenoids, galvanometers, transformers", "KICD Grade 11 Physics Design", "KLB Senior School Physics Gd 11", "", "pp. 1-50", "Lab practical, structured test"),
+    ("CBC / CBE", "Grade 11", "Physics", 2, "2. Waves & Geometrical Optics", "Wave Superposition, Interference, Diffraction, Thin Lenses & Optical Instruments",
+     "By the end of the lesson, the learner should be able to:\na) explain constructive/destructive interference and diffraction of waves,\nb) determine focal lengths of converging lenses and construct ray diagrams for microscopes/telescopes.",
+     "How do lenses and wave optics enable medical imaging and fiber-optic communication?",
+     "Learners measure object and image distances on optical benches to determine lens focal length.",
+     "Competencies: Inquiry, Digital literacy | Values: Precision | PCIs: Medical & optical tech",
+     "Optical benches, illuminated objects, converging lenses", "KICD Grade 11 Physics Design", "KLB Senior School Physics Gd 11", "", "pp. 51-100", "Optics lab & calculations"),
+    # ==========================================================================
+    # SENIOR SCHOOL — EXPANDED ELECTIVES (GRADES 10 – 12)
+    # ==========================================================================
 
-    # --- Grade 6 Social Studies & Agriculture (4 lessons/wk) ---
-    ("CBC", "Grade 6", "Social Studies", "Term 1", 1, "1. Natural & Built Environments in Eastern Africa", "Countries of Eastern Africa, Relief Features, Rift Valley, Lakes, Climate & Vegetation Zones", 18, "pp. 1–34"),
-    ("CBC", "Grade 6", "Social Studies", "Term 1", 2, "2. People, Population & Social Organisation in Eastern Africa", "Migration & Settlement of Communities in Eastern Africa, Population & Regional Co-operation (EAC)", 18, "pp. 35–68"),
-    ("CBC", "Grade 6", "Social Studies", "Term 2", 1, "3. Resources & Economic Activities in Eastern Africa", "Cash Crops, Pastoralism, Mining, Fishing, Transport Corridors & Tourism in Eastern Africa", 18, "pp. 69–102"),
-    ("CBC", "Grade 6", "Social Studies", "Term 2", 2, "4. Political Systems, Citizenship & Governance", "Traditional Kingdoms (Buganda, Wanga), Struggle for Independence in Kenya, Constitution & Human Rights", 18, "pp. 103–136"),
-    ("CBC", "Grade 6", "Social Studies", "Term 3", 1, "5. Agriculture & KPSEA Integrated Revision", "Water Conservation, Soil Recovery, Organic Farming, Poultry/Rabbit Rearing & KPSEA Practice", 28, "KPSEA Revision"),
+    # --- ICT (Grades 10 – 12) ---
+    ("CBC / CBE", "Grade 10", "ICT", 1, "1. Digital Systems & Productivity Tools", "Operating Systems, Cloud Collaboration, Advanced Word Processing & Spreadsheets",
+     "By the end of the lesson, the learner should be able to:\na) manage cloud documents and collaborate securely online,\nb) apply lookup formulas, conditional formatting, and charts in spreadsheets.",
+     "How do cloud productivity tools improve teamwork and data accuracy?",
+     "Learners build an automated school budget spreadsheet with IF/VLOOKUP formulas and charts.",
+     "Competencies: Digital literacy, Critical thinking | Values: Integrity | PCIs: Cyber security",
+     "Computers, spreadsheet software, internet access", "KICD Grade 10 ICT Design", "Longhorn Senior School ICT Gd 10", "", "pp. 1-42", "Practical spreadsheet task"),
+    ("CBC / CBE", "Grade 11", "ICT", 1, "1. Relational Databases & Web Design", "Database Normalization, SQL Queries, HTML5/CSS3 & Responsive Web Pages",
+     "By the end of the lesson, the learner should be able to:\na) design relational database tables with primary/foreign keys and run SQL queries,\nb) build and style a responsive multi-page website using HTML5 and CSS3.",
+     "How do relational databases prevent data redundancy in school and hospital systems?",
+     "Learners create a library database and build a static school portal webpage.",
+     "Competencies: Digital literacy, Creativity | Values: Responsibility | PCIs: Data protection",
+     "DBMS software, code editor, web browser", "KICD Grade 11 ICT Design", "Longhorn Senior School ICT Gd 11", "", "pp. 1-48", "Database & web project"),
+    ("CBC / CBE", "Grade 12", "ICT", 1, "1. Cybersecurity, Emerging Tech & Capstone Project", "Network Security, Encryption, AI/IoT Ethics & Digital Portfolio Capstone",
+     "By the end of the lesson, the learner should be able to:\na) configure basic firewall rules, encryption, and multi-factor authentication,\nb) evaluate societal impacts of Artificial Intelligence and IoT in Kenya.",
+     "How can organizations safeguard citizen data against cyber threats?",
+     "Learners audit password/encryption security and present an ICT capstone solution.",
+     "Competencies: Digital literacy, Citizenship | Values: Cyber ethics, Accountability | PCIs: Kenya Data Protection Act",
+     "Computers, security tools, case briefs", "KICD Grade 12 ICT Design", "Longhorn Senior School ICT Gd 12", "", "pp. 1-52", "Capstone project & defense"),
 
-    # --- Grade 6 CRE & Creative Arts (3 lessons/wk each) ---
-    ("CBC", "Grade 6", "CRE", "Term 1", 1, "1. Creation, The Bible & Call of Prophets", "Talents, Marriage/Family Values, Ten Commandments, Call of Elijah & Elisha", 27, "pp. 1–52"),
-    ("CBC", "Grade 6", "CRE", "Term 2", 1, "2. Life & Teachings of Jesus Christ", "Call of the Disciples, Temptations of Jesus, Roman Centurion's Servant & Lazarus", 27, "pp. 53–104"),
-    ("CBC", "Grade 6", "CRE", "Term 3", 1, "3. The Church, Social Media & KPSEA Revision", "Apostles' Creed, Unity of Believers, Responsible Use of Social Media & KPSEA Drills", 21, "KPSEA Revision"),
+    # --- Agriculture (Grades 10 – 12) ---
+    ("CBC / CBE", "Grade 10", "Agriculture", 1, "1. Soil Science & Crop Production", "Soil Fertility Testing, Organic/Inorganic Fertilizers, Greenhouse Farming & Nursery Management",
+     "By the end of the lesson, the learner should be able to:\na) test soil pH and recommend appropriate organic and inorganic soil amendments,\nb) establish and manage vegetable seedlings under open-field and greenhouse conditions.",
+     "How does soil pH affect nutrient availability to growing crops?",
+     "Learners test school garden soil pH and establish raised nursery beds.",
+     "Competencies: Self-efficacy, Critical thinking | Values: Stewardship | PCIs: Food security",
+     "Soil pH kit, seedlings, watering cans, organic manure", "KICD Grade 10 Agriculture Design", "KLB Senior School Agriculture Gd 10", "", "pp. 1-46", "Garden practical & logbook"),
+    ("CBC / CBE", "Grade 11", "Agriculture", 1, "1. Livestock Production & Animal Health", "Dairy/Poultry Housing, Feed Formulation (Pearson Square), Breeding & Disease Control",
+     "By the end of the lesson, the learner should be able to:\na) formulate balanced livestock rations using the Pearson square method,\nb) identify common livestock diseases/parasites and apply biosecurity protocols.",
+     "How does balanced ration formulation optimize milk and egg production costs?",
+     "Learners compute dairy/poultry feed rations and inspect livestock housing structures.",
+     "Competencies: Problem solving, Entrepreneurship | Values: Responsibility | PCIs: Animal welfare",
+     "Feed samples, calculators, livestock health charts", "KICD Grade 11 Agriculture Design", "KLB Senior School Agriculture Gd 11", "", "pp. 1-50", "Feed formulation & practical"),
+    ("CBC / CBE", "Grade 12", "Agriculture", 1, "1. Agribusiness, Value Addition & Climate-Smart Farming", "Value Chain Addition, Farm Financial Statements, Agroforestry & Precision Irrigation",
+     "By the end of the lesson, the learner should be able to:\na) prepare farm enterprise budgets, profit & loss accounts, and balance sheets,\nb) design climate-smart drip irrigation and agroforestry systems.",
+     "How does value addition increase farmer earnings along agricultural value chains?",
+     "Learners process/package a farm product (e.g., yoghurt, dried fruit) and prepare enterprise accounts.",
+     "Competencies: Entrepreneurship, Financial literacy | Values: Integrity, Innovation | PCIs: Climate resilience",
+     "Drip kits, processing equipment, accounting templates", "KICD Grade 12 Agriculture Design", "KLB Senior School Agriculture Gd 12", "", "pp. 1-54", "Agribusiness project & test"),
 
-    ("CBC", "Grade 6", "Creative Arts", "Term 1", 1, "1. Drawing, Painting, Graphic Design & Craft", "Stippling Technique, Colour Wheel/Tonal Value, Stencil Printing, Basketry & Wood Carving", 27, "pp. 1–50"),
-    ("CBC", "Grade 6", "Creative Arts", "Term 2", 1, "2. Music, String/Wind Instruments & Athletics", "Major Scale (C Major), Kenyan Folk Songs, High Jump, Shot Put & Hurdles", 27, "pp. 51–100"),
-    ("CBC", "Grade 6", "Creative Arts", "Term 3", 1, "3. Handball, Softball, Swimming & KPSEA Portfolio", "Handball Passing/Shooting, Softball Rules, Backstroke & KPSEA Integrated Creative Review", 21, "KPSEA Revision"),
-]
-import streamlit as st
-from seed_all_curricula import ALL_CURRICULA_SEED
+    # --- Home Science (Grades 10 – 12) ---
+    ("CBC / CBE", "Grade 10", "Home Science", 1, "1. Foods, Nutrition & Meal Management", "Macronutrients/Micronutrients, Food Hygiene, Moist/Dry Cooking & Balanced Menu Planning",
+     "By the end of the lesson, the learner should be able to:\na) plan and prepare balanced meals for adolescents and manual workers,\nb) apply HACCP food safety and hygiene standards in the kitchen.",
+     "How do cooking methods affect nutrient retention in vegetables and proteins?",
+     "Learners plan, cook, and serve a nutritious two-course meal within budget.",
+     "Competencies: Self-efficacy, Creativity | Values: Responsibility, Cleanliness | PCIs: Nutrition & health",
+     "Kitchen equipment, fresh ingredients, nutrition charts", "KICD Grade 10 Home Science Design", "Oxford Senior School Home Science Gd 10", "", "pp. 1-44", "Cookery practical rubric"),
+    ("CBC / CBE", "Grade 11", "Home Science", 1, "1. Textiles, Clothing Construction & Laundry", "Natural/Synthetic Fibers, Pattern Drafting, Seam Construction & Stain Removal",
+     "By the end of the lesson, the learner should be able to:\na) identify textile fibers using burning and microscopic tests,\nb) construct open, French, and overlaid seams and assemble a simple garment.",
+     "Why is fiber identification essential before laundering or ironing garments?",
+     "Learners sew sample seams on a sewing machine and launder delicate fabrics.",
+     "Competencies: Creativity, Problem solving | Values: Diligence | PCIs: Consumer awareness",
+     "Sewing machines, fabric swatches, patterns, laundry detergents", "KICD Grade 11 Home Science Design", "Oxford Senior School Home Science Gd 11", "", "pp. 1-48", "Garment & seam portfolio"),
+    ("CBC / CBE", "Grade 12", "Home Science", 1, "1. Maternal/Child Health, Therapeutic Diets & Consumer Economics", "Antenatal/Postnatal Care, Immunization, Diets for Special Needs & Household Budgeting",
+     "By the end of the lesson, the learner should be able to:\na) plan therapeutic diets for diabetic, hypertensive, and convalescing patients,\nb) evaluate consumer rights, family budgeting, and interior home design.",
+     "How do therapeutic diets support recovery and management of lifestyle diseases?",
+     "Learners prepare therapeutic meal plans and analyze household budget case studies.",
+     "Competencies: Critical thinking, Empathy | Values: Love, Accountability | PCIs: Maternal & child health",
+     "MCH clinic booklet, nutrition tables, budget templates", "KICD Grade 12 Home Science Design", "Oxford Senior School Home Science Gd 12", "", "pp. 1-50", "Practical & case study"),
 
-st.subheader("National Curriculum Bank Sync (PP1 – Form 4 / Grade 10)")
-st.caption(
-    "Loads or updates all granular sequential syllabus units across Early Years (PP1–PP2), "
-    "Lower Primary (Grades 1–3), Upper Primary (Grades 4–6), Junior School (Grades 7–9), "
-    "Senior School (Grade 10), and 8-4-4 Form 4."
-)
+    # --- CRE & IRE (Grades 10 – 12) ---
+    ("CBC / CBE", "Grade 10", "CRE", 1, "1. Biblical Foundations & African Religious Heritage", "Creation, Covenant Theology, Old Testament Prophets & African Moral Values",
+     "By the end of the lesson, the learner should be able to:\na) analyze covenant relationships in the Old Testament and their relevance today,\nb) compare traditional African moral values with Christian teachings.",
+     "How do Old Testament prophetic messages on justice speak to modern society?",
+     "Learners read selected Bible passages and compare African and Christian community ethics.",
+     "Competencies: Citizenship, Critical thinking | Values: Integrity, Respect | PCIs: Social cohesion",
+     "Good News Bible, KICD CRE Design", "KICD Grade 10 CRE Design", "KLB Senior School CRE Gd 10", "", "pp. 1-46", "Structured & essay test"),
+    ("CBC / CBE", "Grade 11", "CRE", 1, "1. Life & Teachings of Jesus Christ and Early Church", "Sermon on the Mount, Parables, Passion/Resurrection & Growth of the Early Church",
+     "By the end of the lesson, the learner should be able to:\na) apply Jesus' teachings on forgiveness, wealth, and servant leadership,\nb) trace the spread of the early church and role of the Holy Spirit.",
+     "How does servant leadership transform schools and public institutions?",
+     "Learners analyze Gospel parables and Acts of the Apostles in study groups.",
+     "Competencies: Communication, Leadership | Values: Love, Humility | PCIs: Peace & reconciliation",
+     "Good News Bible, Bible maps", "KICD Grade 11 CRE Design", "KLB Senior School CRE Gd 11", "", "pp. 1-48", "Essay & group seminar"),
+    ("CBC / CBE", "Grade 12", "CRE", 1, "1. Contemporary Christian Ethics & Bioethics", "Marriage/Family, Work/Leisure, Wealth/Corruption, Bioethics & Environmental Stewardship",
+     "By the end of the lesson, the learner should be able to:\na) evaluate Christian responses to bribery, poverty, and social injustice,\nb) apply Christian ethical principles to modern science, bioethics, and climate care.",
+     "How can young Christians uphold integrity and environmental stewardship in their careers?",
+     "Learners debate contemporary bioethical and social-justice case studies using biblical principles.",
+     "Competencies: Critical thinking, Citizenship | Values: Honesty, Stewardship | PCIs: Anti-corruption & environment",
+     "Good News Bible, ethical case briefs", "KICD Grade 12 CRE Design", "KLB Senior School CRE Gd 12", "", "pp. 1-50", "Summative essay exam"),
 
-col_sync_1, col_sync_2 = st.columns([2, 1])
-with col_sync_1:
-    clean_legacy = st.checkbox(
-        "Clean legacy repeated-topic rows before syncing",
-        value=True,
-        key="clean_legacy_rows_chk",
-    )
-with col_sync_2:
-    run_full_sync = st.button(
-        "Sync All PP1–Form 4 Syllabi",
-        type="primary",
-        use_container_width=True,
-        key="btn_sync_all_syllabi",
-    )
+    ("CBC / CBE", "Grade 10", "IRE", 1, "1. Ulum al-Quran, Hadith & Tawheed", "Revelation/Compilation of Quran, Selected Surahs, Sciences of Hadith & Articles of Faith",
+     "By the end of the lesson, the learner should be able to:\na) explain the preservation of the Holy Quran and lessons from selected Surahs,\nb) classify Sahih, Hasan, and Da'if Hadith and uphold pure Tawheed.",
+     "How do the Quran and Sunnah guide ethical conduct in daily Muslim life?",
+     "Learners recite selected Surahs with Tajweed and analyze Hadith chains of narration.",
+     "Competencies: Communication, Critical thinking | Values: Piety, Integrity | PCIs: Moral values",
+     "Holy Quran, Sahih Bukhari/Muslim extracts", "KICD Grade 10 IRE Design", "KLB Senior School IRE Gd 10", "", "pp. 1-45", "Recitation & structured test"),
+    ("CBC / CBE", "Grade 11", "IRE", 1, "1. Fiqh (Islamic Jurisprudence) & Seerah", "Zakat, Hajj, Islamic Family Law, Prophet's Migration (Hijrah) & Madinah Charter",
+     "By the end of the lesson, the learner should be able to:\na) calculate Zakat on wealth/produce and explain rituals of Hajj,\nb) draw governance and peaceful coexistence lessons from the Constitution of Madinah.",
+     "How does the Madinah Charter serve as a model for pluralistic societies?",
+     "Learners compute sample Zakat cases and analyze clauses of the Madinah Charter.",
+     "Competencies: Citizenship, Financial literacy | Values: Generosity, Peace | PCIs: Social justice",
+     "Holy Quran, Seerah texts, Zakat calculation charts", "KICD Grade 11 IRE Design", "KLB Senior School IRE Gd 11", "", "pp. 1-48", "Case study & written test"),
+    ("CBC / CBE", "Grade 12", "IRE", 1, "1. Akhlaq, Muamalat & Islamic Civilization", "Islamic Business Ethics (Halal/Haram, Riba), Human Rights & Contributions of Muslim Scholars",
+     "By the end of the lesson, the learner should be able to:\na) contrast Islamic banking principles with interest-based (Riba) transactions,\nb) evaluate contributions of classical Muslim scholars to science, medicine, and mathematics.",
+     "How do Islamic business ethics promote fairness and prevent exploitation?",
+     "Learners evaluate Islamic finance contracts and present research on Muslim scientists.",
+     "Competencies: Financial literacy, Critical thinking | Values: Honesty, Justice | PCIs: Ethical entrepreneurship",
+     "Holy Quran, Islamic finance case studies", "KICD Grade 12 IRE Design", "KLB Senior School IRE Gd 12", "", "pp. 1-50", "Research & summative exam"),
 
-if run_full_sync:
-    conn = get_db_connection()
-    inserted_count = 0
-    updated_count = 0
-    total_items = len(ALL_CURRICULA_SEED)
-
-    progress_bar = st.progress(0, text="Preparing curriculum bank...")
-    try:
-        with conn.cursor() as cur:
-            cur.execute("""
-                ALTER TABLE cbe_curriculum_bank
-                ADD COLUMN IF NOT EXISTS seq_order INTEGER DEFAULT 1,
-                ADD COLUMN IF NOT EXISTS lessons_needed INTEGER DEFAULT 3;
-            """)
-
-            if clean_legacy:
-                cur.execute("""
-                    DELETE FROM cbe_curriculum_bank
-                    WHERE curriculum = '8-4-4'
-                      AND grade_level = 'Form 4'
-                      AND subject = 'Mathematics'
-                      AND term = 'Term 1'
-                      AND page_ref IN (
-                          'pp. 1-28', 'pp. 1–28',
-                          'pp. 29-60', 'pp. 29–60',
-                          'pp. 61-84', 'pp. 61–84',
-                          'pp. 113-138', 'pp. 113–138'
-                      );
-                """)
-
-            for idx, row in enumerate(ALL_CURRICULA_SEED, start=1):
-                # Normalize any stray 'Grade PP1' label to 'PP1'
-                curriculum, grade_level, subject, term, seq_order, topic, sub_topic, lessons_needed, page_ref = row
-                if grade_level == "Grade PP1":
-                    grade_level = "PP1"
-
-                cur.execute("""
-                    SELECT id FROM cbe_curriculum_bank
-                    WHERE curriculum = %s AND grade_level = %s AND subject = %s
-                      AND term = %s AND topic = %s AND sub_topic = %s
-                """, (curriculum, grade_level, subject, term, topic, sub_topic))
-                existing = cur.fetchone()
-
-                if existing:
-                    cur.execute("""
-                        UPDATE cbe_curriculum_bank
-                        SET seq_order = %s, lessons_needed = %s, page_ref = %s
-                        WHERE id = %s
-                    """, (int(seq_order), int(lessons_needed), page_ref, existing[0]))
-                    updated_count += 1
-                else:
-                    cur.execute("""
-                        INSERT INTO cbe_curriculum_bank
-                        (curriculum, grade_level, subject, term, seq_order, topic, sub_topic, lessons_needed, page_ref)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    """, (
-                        curriculum,
-                        grade_level,
-                        subject,
-                        term,
-                        int(seq_order),
-                        topic,
-                        sub_topic,
-                        int(lessons_needed),
-                        page_ref,
-                    ))
-                    inserted_count += 1
-
-                if idx % 20 == 0 or idx == total_items:
-                    progress_bar.progress(
-                        idx / total_items,
-                        text=f"Syncing syllabus units ({idx}/{total_items})...",
-                    )
-
-        conn.commit()
-        progress_bar.empty()
-        st.success(
-            f"Sync complete! {inserted_count} new syllabus units added and "
-            f"{updated_count} existing units updated across PP1–Form 4 / Grade 10."
-        )
-    except Exception as exc:
-        conn.rollback()
-        progress_bar.empty()
-        st.error(f"Syllabus sync failed: {exc}")
-    finally:
-        conn.close()
+    # --- Arts & Sports Pathway (Grades 10 – 12) ---
+    ("CBC / CBE", "Grade 10", "Literature in English", 1, "1. Oral Literature, Poetry & Drama", "Oral Performance Genres, Poetic Form/Imagery & Dramatic Elements in Set Plays",
+     "By the end of the lesson, the learner should be able to:\na) analyze dramatic irony, conflict, and stagecraft in set plays,\nb) explicate imagery, meter, and tone in African and world poetry.",
+     "How do playwrights use stage directions and dialogue to build dramatic tension?",
+     "Learners stage scenes from set plays and write critical appreciations of selected poems.",
+     "Competencies: Creativity, Communication | Values: Empathy, Respect | PCIs: Cultural heritage",
+     "Set plays, poetry anthologies", "KICD Grade 10 Literature Design", "East African Educational Publishers Texts", "", "pp. 1-52", "Drama performance & essay"),
+    ("CBC / CBE", "Grade 11", "Fasihi ya Kiswahili", 1, "1. Riwaya, Tamthilia na Ushairi wa Kiswahili", "Uchambuzi wa Dhamira, Wahusika, Mtindo na Bahari za Ushairi",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kuhakiki fani na maudhui katika riwaya na tamthilia teule,\nb) kutunga na kuchambua mashairi ya arudhi na huru.",
+     "Fasihi ya Kiswahili huchangiaje katika kuleta mabadiliko chanya katika jamii?",
+     "Wanafunzi wanajadili maswali ya uhakiki na kutunga mashairi darasani.",
+     "Umahiri: Ubunifu, Mawasiliano | Maadili: Uzalendo, Uadilifu | Masuala Mtambuka: Haki za binadamu",
+     "Riwaya, Tamthilia na Diwani teule", "KICD Grade 11 Fasihi Design", "Vitabu Teule vya KICD", "", "uk. 1-54", "Uhakiki wa vitabu na ushairi"),
+    ("CBC / CBE", "Grade 10", "Fine Arts", 1, "1. Drawing, Painting, Sculpture & Graphic Design", "Perspective Drawing, Colour Theory, Relief Sculpture & Digital Brand Typography",
+     "By the end of the lesson, the learner should be able to:\na) apply two-point perspective and colour harmony in still-life and landscape compositions,\nb) design a cohesive visual identity logo and poster using digital graphic tools.",
+     "How do line, tonal value, and colour contrast create depth and emotion in visual art?",
+     "Learners produce perspective drawings and digital posters for a school event.",
+     "Competencies: Creativity and imagination, Digital literacy | Values: Excellence | PCIs: Creative economy",
+     "Sketchbooks, acrylic paints, clay, graphic design software", "KICD Grade 10 Fine Arts Design", "KICD Fine Arts Curriculum Guide", "", "pp. 1-46", "Art studio portfolio"),
+    ("CBC / CBE", "Grade 11", "Music and Dance", 1, "1. Music Theory, Kenyan Folk Dances & Ensemble Performance", "Sight-Singing, Harmony, Traditional Kenyan Dances & Instrumental Ensemble",
+     "By the end of the lesson, the learner should be able to:\na) transcribe melodies and harmonize four-part vocal arrangements,\nb) choreograph and perform authentic Kenyan cultural dances with traditional accompaniment.",
+     "How do rhythm, costume, and instrumentation reflect cultural identity in Kenyan dances?",
+     "Learners rehearse vocal harmonies and perform traditional folk dances in ensembles.",
+     "Competencies: Creativity, Collaboration | Values: Patriotism, Unity | PCIs: Cultural preservation",
+     "Keyboards, traditional drums/nyatiti, sheet music", "KICD Grade 11 Music & Dance Design", "KICD Music & Dance Guide", "", "pp. 1-48", "Practical recital & theory"),
+    ("CBC / CBE", "Grade 12", "Sports and Recreation", 1, "1. Exercise Physiology, Coaching, Officiating & Sports Management", "Cardiorespiratory Conditioning, Injury Prevention, Rules/Officiating & Tournament Organization",
+     "By the end of the lesson, the learner should be able to:\na) design periodized fitness training plans and administer basic sports first aid,\nb) officiate athletics and ball-game fixtures according to international federation rules.",
+     "How do exercise physiology and proper nutrition enhance athletic performance and prevent injury?",
+     "Learners conduct fitness assessments, officiate inter-class matches, and organize a mini-tournament.",
+     "Competencies: Leadership, Self-efficacy | Values: Fair play, Discipline | PCIs: Health & wellness",
+     "Stopwatches, whistles, first-aid kit, sports equipment", "KICD Grade 12 Sports Design", "KICD Sports & Recreation Guide", "", "pp. 1-50", "Officiating & fitness practical"),
