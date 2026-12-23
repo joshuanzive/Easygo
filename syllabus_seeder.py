@@ -213,7 +213,7 @@ EIGHT_FOUR_FOUR_SECONDARY_SUBJECTS = [
 ]
 
 # ==============================================================================
-# 2. GRANULAR SYLLABUS BANK — PART 1 (PP1 – GRADE 9)
+# 2. GRANULAR SYLLABUS BANK — PART 1 (PP1 – GRADE 7)
 # ==============================================================================
 SYLLABUS_BANK_ROWS = [
     # --- EARLY YEARS (PP1 – PP2) ---
@@ -301,10 +301,9 @@ SYLLABUS_BANK_ROWS = [
      "Competencies: Citizenship, Critical thinking | Values: Patriotism, Responsibility | PCIs: Climate change & waste",
      "Soil samples, funnels, recycling bins", "KICD Grade 3 Environmental Design", "Longhorn Environmental Activities Gd 3", "", "pp. 1-60", "Experiment, observation"),
 
-        # ==========================================================================
+    # ==========================================================================
     # UPPER PRIMARY — GRADE 4 (MULTI-STRAND KICD RATIONALIZED DESIGNS)
     # ==========================================================================
-    # --- Grade 4 Mathematics ---
     ("CBC / CBE", "Grade 4", "Mathematics", 1, "1. Numbers", "Whole Numbers up to 10,000, Place Value, Rounding Off & Roman Numerals (I-X)",
      "By the end of the lesson, the learner should be able to:\na) identify place value and total value of digits up to tens of thousands,\nb) round off numbers to the nearest 10 and 100 and read Roman numerals I-X.",
      "How do we use place value to compare and round off numbers in daily life?",
@@ -336,7 +335,6 @@ SYLLABUS_BANK_ROWS = [
      "Competencies: Digital literacy, Critical thinking | Values: Unity | PCIs: Environmental awareness",
      "Geometrical sets, graph paper, 3D shape models", "KICD Grade 4 Math Design", "KLB Visionary Mathematics Gd 4", "", "pp. 116-142", "Data project, quiz"),
 
-    # --- Grade 4 Science and Technology ---
     ("CBC / CBE", "Grade 4", "Science and Technology", 1, "1. Living Things & Their Environment", "Characteristics of Living Things, Plants & Animals",
      "By the end of the lesson, the learner should be able to:\na) identify characteristics of plants and animals as living things,\nb) classify plants into flowering and non-flowering and animals into vertebrates and invertebrates.",
      "How do we distinguish vertebrates from invertebrates in our local environment?",
@@ -362,7 +360,6 @@ SYLLABUS_BANK_ROWS = [
      "Competencies: Inquiry, Problem solving | Values: Responsibility | PCIs: Water safety",
      "Water basins, wood/metal/plastic objects, torches", "KICD Grade 4 Science & Tech Design", "Oxford Science & Tech Gd 4", "", "pp. 77-104", "Experiment report"),
 
-    # --- Grade 4 Agriculture and Nutrition ---
     ("CBC / CBE", "Grade 4", "Agriculture and Nutrition", 1, "1. Conservation of Resources", "Soil Conservation, Compost Manure & Water Conservation in Farming",
      "By the end of the lesson, the learner should be able to:\na) prepare compost manure using organic kitchen and farm waste,\nb) practice drip irrigation using recycled plastic bottles to conserve water.",
      "How can we improve soil fertility and save water in our school garden?",
@@ -382,7 +379,6 @@ SYLLABUS_BANK_ROWS = [
      "Competencies: Self-efficacy, Learning to learn | Values: Cleanliness, Diligence | PCIs: Preventive health",
      "Needles, thread, buttons, fabric, cleaning tools", "KICD Grade 4 Agric & Nutrition Design", "Mountain Top Agric & Nutrition Gd 4", "", "pp. 57-84", "Needlework portfolio"),
 
-    # --- Grade 4 Social Studies & CRE ---
     ("CBC / CBE", "Grade 4", "Social Studies", 1, "1. Natural & Built Environments", "8 Compass Points, Physical Features, Weather & Historic Sites in the County",
      "By the end of the lesson, the learner should be able to:\na) locate physical features in the county using the 8 cardinal and intercardinal points,\nb) identify historic built environments and ways of conserving them.",
      "How do physical features influence where people settle in our county?",
@@ -489,9 +485,7 @@ SYLLABUS_BANK_ROWS = [
      "Learners debate benefits of EAC integration and complete KPSEA integrated revision.",
      "Competencies: Citizenship, Communication | Values: Patriotism, Unity | PCIs: Regional integration",
      "EAC map, Constitution summary, KPSEA revision papers", "KICD Grade 6 Social Studies Design", "KLB Visionary Social Studies Gd 6", "", "pp. 47-95", "KPSEA practice exam"),
- Studies Gd 6", "", "pp. 1-95", "Map quiz, debate rubric"),
- 
-        # ==========================================================================
+    # ==========================================================================
     # JUNIOR SCHOOL — GRADE 7 (MULTI-STRAND KICD RATIONALIZED DESIGNS)
     # ==========================================================================
     # --- Grade 7 Mathematics ---
@@ -885,7 +879,7 @@ SYLLABUS_BANK_ROWS = [
      "",
      "Graph paper, economic reports, KLB Business Studies Bk 3", "Inventor KLB Business Studies Form 3", "Longman Explore Business Studies Form 3", "", "pp. 1-158", "Graph analysis, CAT"),
     ("8-4-4", "Form 3", "Agriculture", 1, "1. Livestock Production (Selection/Breeding, Reproduction, Health), Farm Structures, Land Tenure & Soil/Water Conservation", "Livestock Breeding Systems, Artificial Insemination, Livestock Diseases, Farm Buildings/Fences, Land Reform & Soil Conservation",
-     "By the end of the lesson, the learner should be able to:\na) compare natural mating and artificial insemination in livestock improvement,\nb) describe construction of farm structures (crushes, dips,zero-grazing units) and soil conservation measures.",
+     "By the end of the lesson, the learner should be able to:\na) compare natural mating and artificial insemination in livestock improvement,\nb) describe construction of farm structures (crushes, dips, zero-grazing units) and soil conservation measures.",
      "How do selective breeding and proper farm structures improve livestock productivity?",
      "Learners visit/inspect farm structures, identify livestock parasites, and construct contour bunds.",
      "",
