@@ -1,0 +1,5 @@
+cur.execute("""
+    DELETE FROM cbe_curriculum_bank
+    WHERE topic ILIKE '%Stoichiometry%'
+       OR sub_topic ILIKE '%Stoichiometry%';
+""")
