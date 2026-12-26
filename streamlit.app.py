@@ -4,7 +4,7 @@ import base64
 import random
 import hashlib
 import secrets
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 import requests
 import pandas as pd
 import streamlit as st
@@ -34,6 +34,8 @@ from syllabus_seeder import (
 # ==============================================================================
 # 0. CONSTANTS, PAYMENT SETTINGS & CURRICULUM CONFIGURATIONS (CBC/CBE & 8-4-4)
 # ==============================================================================
+EAT = timezone(timedelta(hours=3))
+
 SCHEME_DOWNLOAD_FEE_KES = 25.0
 DEFAULT_MPESA_TILL = "5218741"
 DEFAULT_ADMIN_PHONE = "254704470022"
@@ -66,6 +68,7 @@ CBC_ALL_LEARNING_AREAS = sorted({
 
 COMMON_LEARNING_AREAS = sorted(set(CBC_ALL_LEARNING_AREAS + EIGHT_FOUR_FOUR_ALL_SUBJECTS))
 
+
 def get_secret(key: str, default: str = "") -> str:
     val = os.getenv(key)
     if val:
@@ -75,12 +78,14 @@ def get_secret(key: str, default: str = "") -> str:
     except Exception:
         return default
 
+
 def get_subjects_for_level(curriculum: str, grade: str) -> list[str]:
     if curriculum == "8-4-4":
         if grade.startswith("Standard"):
             return EIGHT_FOUR_FOUR_PRIMARY_SUBJECTS
         return EIGHT_FOUR_FOUR_SECONDARY_SUBJECTS
     return CBC_LEVEL_SUBJECT_MAP.get(grade, CBC_ALL_LEARNING_AREAS)
+
 
 def get_level_badge(curriculum: str, grade: str) -> str:
     if curriculum == "8-4-4":
@@ -101,12 +106,14 @@ def get_level_badge(curriculum: str, grade: str) -> str:
         return "Senior School Pathways (Grades 10-12)"
     return "CBC / CBE Level"
 
+
 # ==============================================================================
 # 1. DATABASE CONNECTION & SCHEMA INITIALIZATION
 # ==============================================================================
 def get_db_conn():
     db_url = get_secret("DATABASE_URL")
     return psycopg2.connect(db_url, cursor_factory=RealDictCursor)
+
 
 @st.cache_resource
 def init_all_tables():
@@ -236,6 +243,7 @@ def init_all_tables():
         conn.close()
     return True
 
+
 # ==============================================================================
 # 2. AUTH, AFRICA'S TALKING SMS OTP, TEXT SANITIZATION & HELPERS
 # ==============================================================================
@@ -244,6 +252,7 @@ def hash_password(password: str) -> str:
     dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000)
     return f"{salt}${dk.hex()}"
 
+
 def verify_password(password: str, stored_hash: str) -> bool:
     try:
         salt, expected_hex = stored_hash.split("$", 1)
@@ -251,6 +260,7 @@ def verify_password(password: str, stored_hash: str) -> bool:
         return secrets.compare_digest(dk.hex(), expected_hex)
     except Exception:
         return False
+
 
 def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
     msg = f"Elimugo Portal: Your password reset code is {otp_code}. Valid for 10 minutes."
@@ -268,7 +278,6 @@ def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
         return False, "Africa's Talking AT_API_KEY not found in Railway Variables."
 
     try:
-        # FIXED: Proper Africa's Talking API endpoints for sandbox vs live
         host = "africastalking.com" if at_user == "sandbox" else "africastalking.com"
         url = f"https://{host}/version1/messaging"
 
@@ -297,6 +306,7 @@ def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
     except Exception as e:
         return False, f"SMS request failed: {e}"
 
+
 def normalize_ke_phone(phone: str) -> str:
     digits = "".join(ch for ch in phone if ch.isdigit())
     if digits.startswith("2540") and len(digits) == 13:
@@ -307,10 +317,12 @@ def normalize_ke_phone(phone: str) -> str:
         return digits
     return digits
 
+
 def parse_csv_list(raw: str) -> list[str]:
     if not raw:
         return []
     return [item.strip() for item in raw.split(",") if item.strip()]
+
 
 def clean_txt(val) -> str:
     if val is None:
@@ -324,6 +336,7 @@ def clean_txt(val) -> str:
         s = s.replace(k, v)
     return s.encode("latin-1", errors="replace").decode("latin-1")
 
+
 def get_teacher_balance(teacher_id: int) -> float:
     conn = get_db_conn()
     try:
@@ -333,6 +346,7 @@ def get_teacher_balance(teacher_id: int) -> float:
             return float(row["wallet_balance_kes"] or 0.0) if row else 0.0
     finally:
         conn.close()
+
 
 # ==============================================================================
 # 3. SCHEME OF WORK PDF & WORD BUILDERS (PAGE NUMBERS, REF PAGES, DEPUTY)
@@ -344,6 +358,7 @@ class SchemePDF(FPDF):
         self.set_text_color(100, 100, 100)
         self.cell(0, 5, f"Page {self.page_no()} of {{nb}}", align="R")
         self.set_text_color(0, 0, 0)
+
 
 def _add_docx_page_numbers(paragraph):
     paragraph.alignment = 2
@@ -375,6 +390,7 @@ def _add_docx_page_numbers(paragraph):
             r_suf = paragraph.add_run(suffix)
             r_suf.font.size = Pt(8.5)
 
+
 def format_references_cell(r: dict) -> str:
     books = [
         (r.get("coursebook_1") or "").strip(),
@@ -386,6 +402,7 @@ def format_references_cell(r: dict) -> str:
     if ref_pg:
         lines.append(f"Pages: {ref_pg}")
     return "\n".join(lines)
+
 
 def build_scheme_pdf(rows: list, meta: dict) -> bytes:
     if not HAS_FPDF:
@@ -510,6 +527,7 @@ def build_scheme_pdf(rows: list, meta: dict) -> bytes:
 
     return bytes(pdf.output())
 
+
 def build_scheme_docx(rows: list, meta: dict) -> bytes:
     doc = Document()
     section = doc.sections[0]
@@ -609,6 +627,7 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     doc.save(buf)
     return buf.getvalue()
 
+
 # ==============================================================================
 # 3B. M-PESA STK PUSH & QUERY VERIFICATION (BUY GOODS TILL 5218741)
 # ==============================================================================
@@ -624,9 +643,10 @@ def _get_mpesa_config() -> dict:
         "txn_type": get_secret("MPESA_TXN_TYPE", "CustomerBuyGoodsOnline"),
     }
 
+
 def _get_daraja_base(cfg: dict) -> str:
-    # FIXED: Correct Daraja API base URLs for live vs sandbox
     return "https://safaricom.co.ke" if cfg["env"] == "live" else "https://safaricom.co.ke"
+
 
 def _get_daraja_token(cfg: dict) -> str | None:
     base = _get_daraja_base(cfg)
@@ -636,6 +656,7 @@ def _get_daraja_token(cfg: dict) -> str | None:
         timeout=10,
     )
     return resp.json().get("access_token")
+
 
 def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str]:
     cfg = _get_mpesa_config()
@@ -648,7 +669,7 @@ def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str
         if not token:
             return False, "Could not authenticate with M-Pesa Daraja."
 
-        timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+        timestamp = datetime.now(EAT).strftime("%Y%m%d%H%M%S")
         password = base64.b64encode(f"{cfg['shortcode']}{cfg['passkey']}{timestamp}".encode()).decode()
 
         payload = {
@@ -678,11 +699,8 @@ def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str
     except Exception as e:
         return False, f"M-Pesa request error: {e}"
 
+
 def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool, str]:
-    """
-    Checks if webhook_server.py already confirmed this CheckoutRequestID via Daraja Callback;
-    otherwise queries Safaricom STK Push Query API directly and credits atomically.
-    """
     conn = get_db_conn()
     try:
         with conn.cursor() as cur:
@@ -694,7 +712,6 @@ def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool
             if not pay_row:
                 return False, "Transaction record not found."
 
-            # If webhook_server.py already handled the Daraja callback, confirm & return immediately
             if pay_row["status"] == "CONFIRMED":
                 amt = float(pay_row["amount_kes"])
                 return True, f"Payment verified (KES {amt:,.2f})!"
@@ -714,7 +731,7 @@ def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool
         if not token:
             return False, "Could not authenticate with M-Pesa Daraja."
 
-        timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+        timestamp = datetime.now(EAT).strftime("%Y%m%d%H%M%S")
         password = base64.b64encode(f"{cfg['shortcode']}{cfg['passkey']}{timestamp}".encode()).decode()
 
         q_resp = requests.post(
@@ -969,30 +986,64 @@ def render_sidebar_profile_and_wallet(user: dict):
                         conn = get_db_conn()
                         try:
                             with conn.cursor() as cur:
-                                cur.execute("SELECT teacher_id FROM cbe_wallet_ledger WHERE reference = %s;", (mpesa_code,))
+                                cur.execute(
+                                    "SELECT teacher_id FROM cbe_wallet_ledger WHERE reference = %s;",
+                                    (mpesa_code,),
+                                )
                                 existing_ledger = cur.fetchone()
                                 if existing_ledger:
                                     if existing_ledger["teacher_id"] == user["id"]:
                                         new_bal = get_teacher_balance(user["id"])
                                         st.session_state["teacher_user"]["wallet_balance_kes"] = new_bal
-                                        st.success(f"This M-Pesa payment was already auto-credited! Balance: KES {new_bal:,.2f}")
+                                        st.success(f"This M-Pesa payment is already credited! Balance: KES {new_bal:,.2f}")
                                         st.rerun()
                                     else:
                                         st.error("This M-Pesa code has already been credited to another account.")
                                 else:
                                     cur.execute(
                                         """
-                                        SELECT amount_kes FROM cbe_payments
-                                        WHERE mpesa_code = %s AND status = 'CONFIRMED';
+                                        SELECT amount_kes, status FROM cbe_payments
+                                        WHERE mpesa_code = %s FOR UPDATE;
                                         """,
                                         (mpesa_code,),
                                     )
-                                    confirmed_row = cur.fetchone()
-                                    if confirmed_row:
-                                        credit_amt = float(confirmed_row["amount_kes"])
-                                        status_msg = f"Verified & credited KES {credit_amt:,.2f}!"
+                                    pay_row = cur.fetchone()
+
+                                    if pay_row and pay_row["status"] == "CONFIRMED":
+                                        credit_amt = float(pay_row["amount_kes"])
+                                        cur.execute(
+                                            """
+                                            INSERT INTO cbe_wallet_ledger (
+                                                teacher_id, txn_type, amount_kes, reference, description
+                                            ) VALUES (%s, 'CREDIT', %s, %s, %s)
+                                            ON CONFLICT (reference) DO NOTHING;
+                                            """,
+                                            (
+                                                user["id"],
+                                                credit_amt,
+                                                mpesa_code,
+                                                f"M-Pesa Till {till_number} ({mpesa_code})",
+                                            ),
+                                        )
+                                        if cur.rowcount > 0:
+                                            cur.execute(
+                                                """
+                                                UPDATE cbe_teachers
+                                                SET wallet_balance_kes = COALESCE(wallet_balance_kes, 0) + %s
+                                                WHERE id = %s
+                                                RETURNING wallet_balance_kes;
+                                                """,
+                                                (credit_amt, user["id"]),
+                                            )
+                                            new_bal = float(cur.fetchone()["wallet_balance_kes"])
+                                        else:
+                                            new_bal = get_teacher_balance(user["id"])
+
+                                        conn.commit()
+                                        st.session_state["teacher_user"]["wallet_balance_kes"] = new_bal
+                                        st.success(f"Verified & credited KES {credit_amt:,.2f}! New balance: KES {new_bal:,.2f}")
+                                        st.rerun()
                                     else:
-                                        credit_amt = float(paid_kes)
                                         cur.execute(
                                             """
                                             INSERT INTO cbe_payments (
@@ -1004,48 +1055,19 @@ def render_sidebar_profile_and_wallet(user: dict):
                                             (
                                                 user.get("school_id", 1),
                                                 user["full_name"],
-                                                f"TILL-{till_number}",
-                                                sender_phone or user["phone_number"],
+                                                str(user["id"]),
+                                                normalize_ke_phone(sender_phone) or user["phone_number"],
                                                 f"Wallet Top-Up (Till {till_number})",
-                                                credit_amt,
+                                                float(paid_kes),
                                                 mpesa_code,
                                                 user["full_name"],
                                             ),
                                         )
-                                        status_msg = f"Credited KES {credit_amt:,.2f} (Till {till_number})."
-
-                                    cur.execute(
-                                        """
-                                        INSERT INTO cbe_wallet_ledger (
-                                            teacher_id, txn_type, amount_kes, reference, description
-                                        ) VALUES (%s, 'CREDIT', %s, %s, %s)
-                                        ON CONFLICT (reference) DO NOTHING;
-                                        """,
-                                        (
-                                            user["id"],
-                                            credit_amt,
-                                            mpesa_code,
-                                            f"M-Pesa Till {till_number} ({mpesa_code})",
-                                        ),
-                                    )
-                                    if cur.rowcount > 0:
-                                        cur.execute(
-                                            """
-                                            UPDATE cbe_teachers
-                                            SET wallet_balance_kes = COALESCE(wallet_balance_kes, 0) + %s
-                                            WHERE id = %s
-                                            RETURNING wallet_balance_kes;
-                                            """,
-                                            (credit_amt, user["id"]),
+                                        conn.commit()
+                                        st.info(
+                                            f"Receipt `{mpesa_code}` logged for verification. "
+                                            f"Wait ~10 seconds for the M-Pesa confirmation SMS to sync, then click **Verify & Credit My Wallet** again."
                                         )
-                                        new_bal = float(cur.fetchone()["wallet_balance_kes"])
-                                    else:
-                                        new_bal = get_teacher_balance(user["id"])
-
-                                    conn.commit()
-                                    st.session_state["teacher_user"]["wallet_balance_kes"] = new_bal
-                                    st.success(f"{status_msg} New balance: KES {new_bal:,.2f}")
-                                    st.rerun()
                         finally:
                             conn.close()
 
@@ -1082,7 +1104,6 @@ def render_sidebar_profile_and_wallet(user: dict):
             else:
                 st.caption("No wallet transactions yet.")
 
-        # FIXED: Added missing slash in https://wa.me{admin_254}
         st.caption(
             f"Support: **{SUPPORT_DISPLAY_PHONE}** | "
             f"[WhatsApp Help](https://wa.me{admin_254})"
@@ -1097,6 +1118,7 @@ def render_sidebar_profile_and_wallet(user: dict):
         st.session_state.pop("teacher_user", None)
         st.session_state.pop("unlocked_schemes", None)
         st.rerun()
+
 
 # ==============================================================================
 # 5. TEACHER LOGIN, REGISTRATION, SMS OTP PASSWORD RESET & SUPERADMIN LOGIN
@@ -1241,7 +1263,7 @@ def require_teacher_login() -> dict | None:
                         "teacher_id": found["id"],
                         "phone": norm,
                         "otp": otp,
-                        "expires_at": datetime.now().timestamp() + 600,
+                        "expires_at": datetime.now(EAT).timestamp() + 600,
                     }
                     ok, info = send_otp_sms(norm, otp)
                     if ok:
@@ -1256,7 +1278,7 @@ def require_teacher_login() -> dict | None:
                 new_p1 = st.text_input("New Password (min 6 chars)", type="password")
                 new_p2 = st.text_input("Confirm New Password", type="password")
                 if st.form_submit_button("Update Password", type="primary"):
-                    if datetime.now().timestamp() > reset_state["expires_at"]:
+                    if datetime.now(EAT).timestamp() > reset_state["expires_at"]:
                         st.session_state.pop("pw_reset_data", None)
                         st.error("Verification code expired. Please request a new code.")
                     elif entered_otp != reset_state["otp"]:
@@ -1301,7 +1323,6 @@ def require_teacher_login() -> dict | None:
 
     st.divider()
     admin_254 = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
-    # FIXED: Added missing slash in https://wa.me{admin_254}
     st.caption(
         f"Need help with login, wallet top-ups, or password reset? "
         f"Call / SMS **{SUPPORT_DISPLAY_PHONE}** or "
@@ -1309,6 +1330,7 @@ def require_teacher_login() -> dict | None:
     )
 
     return None
+
 
 # ==============================================================================
 # 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER
@@ -1442,7 +1464,6 @@ def spread_topics_across_term(
 
     distributed.sort(key=lambda r: (int(r["week"]), int(r["lesson"])))
     return distributed
-
 # ==============================================================================
 # 7A. INLINE SCHEME CUSTOMIZER
 # ==============================================================================
@@ -1574,6 +1595,8 @@ def render_scheme_customizer(
         "include_signoff": include_signoff,
         "include_cc_col": include_cc_col,
     }
+
+
 # ==============================================================================
 # 7B. UNIFIED SUPERADMIN / ADMIN CONTROL CENTER
 # ==============================================================================
@@ -1632,47 +1655,79 @@ def render_superadmin_dashboard():
         try:
             with conn.cursor() as cur:
                 cur.execute("""
-                    SELECT l.id, l.teacher_id, t.full_name, t.phone_number,
-                           l.amount_kes, l.reference AS mpesa_code, l.description, l.created_at,
-                           COALESCE(p.status, 'CONFIRMED') AS pay_status
-                    FROM cbe_wallet_ledger l
-                    JOIN cbe_teachers t ON t.id = l.teacher_id
-                    LEFT JOIN cbe_payments p ON p.mpesa_code = l.reference
-                    WHERE l.txn_type = 'CREDIT'
-                    ORDER BY l.created_at DESC
+                    SELECT p.id, p.payer_name, p.admission_or_ref, p.phone_number,
+                           p.amount_kes, p.mpesa_code, p.status AS pay_status, p.created_at,
+                           l.id AS ledger_id, l.teacher_id
+                    FROM cbe_payments p
+                    LEFT JOIN cbe_wallet_ledger l ON l.reference = p.mpesa_code
+                    ORDER BY p.created_at DESC
                     LIMIT 100;
                 """)
-                credits = [dict(r) for r in cur.fetchall()]
+                payments = [dict(r) for r in cur.fetchall()]
         finally:
             conn.close()
 
-        if not credits:
-            st.info("No wallet credits recorded yet.")
+        if not payments:
+            st.info("No M-Pesa transactions recorded yet.")
         else:
-            for c in credits:
+            for c in payments:
                 col1, col2, col3, col4, col5 = st.columns([2.8, 1.8, 1.5, 1.4, 1.5])
-                col1.write(f"**{c['full_name']}** (`{c['phone_number']}`)")
+                col1.write(f"**{c['payer_name']}** (`{c['phone_number']}`)")
                 col2.write(f"Ref: **`{c['mpesa_code']}`**")
                 col3.write(f"**KES {float(c['amount_kes']):,.2f}**")
                 col4.caption(f"Status: `{c['pay_status']}`")
 
-                if str(c["mpesa_code"]).startswith("WELCOME-"):
-                    col5.caption("Welcome Bonus")
-                else:
-                    if c["pay_status"] == "PENDING_VERIFY":
-                        if col5.button("Confirm", key=f"sa_ok_{c['id']}"):
-                            conn = get_db_conn()
-                            try:
-                                with conn.cursor() as cur:
+                if c["pay_status"] == "PENDING_VERIFY":
+                    if col5.button("Confirm & Credit", key=f"sa_ok_{c['id']}"):
+                        conn = get_db_conn()
+                        try:
+                            with conn.cursor() as cur:
+                                cur.execute(
+                                    "UPDATE cbe_payments SET status = 'CONFIRMED', recorded_by = 'Superadmin' WHERE id = %s;",
+                                    (c["id"],),
+                                )
+                                t_id = (
+                                    int(c["admission_or_ref"])
+                                    if str(c.get("admission_or_ref", "")).isdigit()
+                                    else None
+                                )
+                                if not t_id:
                                     cur.execute(
-                                        "UPDATE cbe_payments SET status = 'CONFIRMED', recorded_by = 'Superadmin' WHERE mpesa_code = %s;",
-                                        (c["mpesa_code"],),
+                                        "SELECT id FROM cbe_teachers WHERE phone_number = %s;",
+                                        (normalize_ke_phone(c["phone_number"]),),
                                     )
-                                conn.commit()
-                                st.success(f"Confirmed {c['mpesa_code']}.")
-                                st.rerun()
-                            finally:
-                                conn.close()
+                                    t_row = cur.fetchone()
+                                    t_id = t_row["id"] if t_row else None
+                                if t_id:
+                                    cur.execute(
+                                        """
+                                        INSERT INTO cbe_wallet_ledger (
+                                            teacher_id, txn_type, amount_kes, reference, description
+                                        ) VALUES (%s, 'CREDIT', %s, %s, %s)
+                                        ON CONFLICT (reference) DO NOTHING;
+                                        """,
+                                        (
+                                            t_id,
+                                            float(c["amount_kes"]),
+                                            c["mpesa_code"],
+                                            f"Superadmin Confirmed ({c['mpesa_code']})",
+                                        ),
+                                    )
+                                    if cur.rowcount > 0:
+                                        cur.execute(
+                                            """
+                                            UPDATE cbe_teachers
+                                            SET wallet_balance_kes = COALESCE(wallet_balance_kes, 0) + %s
+                                            WHERE id = %s;
+                                            """,
+                                            (float(c["amount_kes"]), t_id),
+                                        )
+                            conn.commit()
+                            st.success(f"Confirmed & credited {c['mpesa_code']}.")
+                            st.rerun()
+                        finally:
+                            conn.close()
+                elif c.get("ledger_id"):
                     if col5.button("Revoke", key=f"sa_rev_{c['id']}"):
                         conn = get_db_conn()
                         try:
@@ -1685,8 +1740,8 @@ def render_superadmin_dashboard():
                                     """,
                                     (float(c["amount_kes"]), c["teacher_id"]),
                                 )
-                                cur.execute("DELETE FROM cbe_wallet_ledger WHERE id = %s;", (c["id"],))
-                                cur.execute("DELETE FROM cbe_payments WHERE mpesa_code = %s;", (c["mpesa_code"],))
+                                cur.execute("DELETE FROM cbe_wallet_ledger WHERE id = %s;", (c["ledger_id"],))
+                                cur.execute("DELETE FROM cbe_payments WHERE id = %s;", (c["id"],))
                             conn.commit()
                             st.warning(f"Revoked {c['mpesa_code']} and deducted KES {float(c['amount_kes']):,.2f}.")
                             st.rerun()
@@ -1727,7 +1782,7 @@ def render_superadmin_dashboard():
                     conn = get_db_conn()
                     try:
                         with conn.cursor() as cur:
-                            ref_code = f"SA-{sel_t['id']}-{datetime.now().strftime('%Y%m%d%H%M%S')}"
+                            ref_code = f"SA-{sel_t['id']}-{datetime.now(EAT).strftime('%Y%m%d%H%M%S')}"
                             cur.execute(
                                 "UPDATE cbe_teachers SET wallet_balance_kes = COALESCE(wallet_balance_kes, 0) + %s WHERE id = %s;",
                                 (float(add_amt), sel_t["id"]),
@@ -1819,6 +1874,7 @@ def render_superadmin_dashboard():
         st.dataframe(pd.DataFrame(env_rows), use_container_width=True, hide_index=True)
         st.divider()
 
+
 # ==============================================================================
 # 8. MAIN SCHEMES OF WORK WORKSPACE (4-STEP DROPDOWN + TERM SPREADER)
 # ==============================================================================
@@ -1867,7 +1923,7 @@ def render_schemes_workspace(teacher: dict):
     c2.caption(f"Showing **{len(subject_pool)}** level subjects")
 
     s_term = c3.selectbox("Term", ["Term 1", "Term 2", "Term 3"], key="sw_term")
-    s_year = c4.number_input("Year", min_value=2024, max_value=2035, value=datetime.now().year, key="sw_year")
+    s_year = c4.number_input("Year", min_value=2024, max_value=2035, value=datetime.now(EAT).year, key="sw_year")
 
     subject_default_cc = get_subject_cc_values_pcis(s_area)
 
@@ -2320,7 +2376,7 @@ def render_schemes_workspace(teacher: dict):
                                 return
 
                             new_bal = float(upd["wallet_balance_kes"])
-                            debit_ref = f"SW-{teacher['id']}-{datetime.now().strftime('%Y%m%d%H%M%S')}"
+                            debit_ref = f"SW-{teacher['id']}-{datetime.now(EAT).strftime('%Y%m%d%H%M%S')}"
                             cur.execute(
                                 """
                                 INSERT INTO cbe_wallet_ledger (
@@ -2341,12 +2397,12 @@ def render_schemes_workspace(teacher: dict):
                     finally:
                         conn.close()
             else:
-                # FIXED: Added missing slash in https://wa.me{admin_254}
                 st.warning(
                     f"Insufficient balance (need **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**). "
                     f"Top up in the sidebar via **M-Pesa Prompt** or **M-Pesa Buy Goods Till `{till_number}`**. "
                     f"Need help? Call/SMS **{SUPPORT_DISPLAY_PHONE}** or [WhatsApp Support](https://wa.me{admin_254})."
                 )
+
 
 # ==============================================================================
 # 9. APP ENTRY POINT
@@ -2360,6 +2416,7 @@ def main():
     teacher = require_teacher_login()
     if teacher:
         render_schemes_workspace(teacher)
+
 
 if __name__ == "__main__":
     main()
