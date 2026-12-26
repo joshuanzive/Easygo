@@ -1,7 +1,7 @@
 from psycopg2.extras import execute_values
 
 # ==============================================================================
-# 1. KICD RATIONALIZED CBC / CBE LEVEL-TO-SUBJECT MAP (PP1 - GRADE 12)
+# 1. SUBJECT MAPPINGS (CBC/CBE PP1–Grade 12 & 8-4-4 Form 3–4)
 # ==============================================================================
 CBC_LEVEL_SUBJECT_MAP = {
     "PP1": [
@@ -9,1251 +9,1474 @@ CBC_LEVEL_SUBJECT_MAP = {
         "Mathematical Activities",
         "Environmental Activities",
         "Creative Activities",
-        "Religious Education (CRE/IRE/HRE)",
+        "Religious Education Activities (CRE/IRE/HRE)",
     ],
     "PP2": [
         "Language Activities",
         "Mathematical Activities",
         "Environmental Activities",
         "Creative Activities",
-        "Religious Education (CRE/IRE/HRE)",
+        "Religious Education Activities (CRE/IRE/HRE)",
     ],
     "Grade 1": [
         "English",
-        "Kiswahili / KSL",
-        "Indigenous Languages",
+        "Kiswahili",
+        "Indigenous Language Activities",
         "Mathematics",
         "Environmental Activities",
         "Creative Activities",
-        "Religious Education (CRE/IRE/HRE)",
+        "CRE",
+        "IRE",
     ],
     "Grade 2": [
         "English",
-        "Kiswahili / KSL",
-        "Indigenous Languages",
+        "Kiswahili",
+        "Indigenous Language Activities",
         "Mathematics",
         "Environmental Activities",
         "Creative Activities",
-        "Religious Education (CRE/IRE/HRE)",
+        "CRE",
+        "IRE",
     ],
     "Grade 3": [
         "English",
-        "Kiswahili / KSL",
-        "Indigenous Languages",
+        "Kiswahili",
+        "Indigenous Language Activities",
         "Mathematics",
         "Environmental Activities",
         "Creative Activities",
-        "Religious Education (CRE/IRE/HRE)",
+        "CRE",
+        "IRE",
     ],
     "Grade 4": [
         "English",
-        "Kiswahili / KSL",
+        "Kiswahili",
         "Mathematics",
         "Science and Technology",
-        "Social Studies",
         "Agriculture and Nutrition",
+        "Social Studies",
         "Creative Arts",
-        "Religious Education (CRE/IRE/HRE)",
+        "CRE",
+        "IRE",
     ],
     "Grade 5": [
         "English",
-        "Kiswahili / KSL",
+        "Kiswahili",
         "Mathematics",
         "Science and Technology",
-        "Social Studies",
         "Agriculture and Nutrition",
+        "Social Studies",
         "Creative Arts",
-        "Religious Education (CRE/IRE/HRE)",
+        "CRE",
+        "IRE",
     ],
     "Grade 6": [
         "English",
-        "Kiswahili / KSL",
+        "Kiswahili",
         "Mathematics",
         "Science and Technology",
-        "Social Studies",
         "Agriculture and Nutrition",
+        "Social Studies",
         "Creative Arts",
-        "Religious Education (CRE/IRE/HRE)",
+        "CRE",
+        "IRE",
     ],
     "Grade 7": [
         "English",
-        "Kiswahili / KSL",
+        "Kiswahili",
         "Mathematics",
         "Integrated Science",
-        "Social Studies",
         "Agriculture and Nutrition",
+        "Social Studies",
         "Pre-Technical Studies",
         "Creative Arts and Sports",
-        "Religious Education (CRE/IRE/HRE)",
+        "CRE",
+        "IRE",
     ],
     "Grade 8": [
         "English",
-        "Kiswahili / KSL",
+        "Kiswahili",
         "Mathematics",
         "Integrated Science",
-        "Social Studies",
         "Agriculture and Nutrition",
+        "Social Studies",
         "Pre-Technical Studies",
         "Creative Arts and Sports",
-        "Religious Education (CRE/IRE/HRE)",
+        "CRE",
+        "IRE",
     ],
     "Grade 9": [
         "English",
-        "Kiswahili / KSL",
+        "Kiswahili",
         "Mathematics",
         "Integrated Science",
-        "Social Studies",
         "Agriculture and Nutrition",
+        "Social Studies",
         "Pre-Technical Studies",
         "Creative Arts and Sports",
-        "Religious Education (CRE/IRE/HRE)",
+        "CRE",
+        "IRE",
     ],
     "Grade 10": [
         "English",
-        "Kiswahili / KSL",
+        "Kiswahili",
         "Core Mathematics",
         "Essential Mathematics",
         "Community Service Learning (CSL)",
+        "ICT",
         "Biology",
         "Chemistry",
         "Physics",
-        "General Science",
         "Agriculture",
-        "Computer Studies",
         "Home Science",
-        "Building Construction",
+        "Computer Studies",
         "Electricity",
-        "Electronics",
-        "Metalwork",
-        "Woodwork",
-        "Aviation Technology",
-        "Power Mechanics",
+        "Building Construction",
         "History and Citizenship",
         "Geography",
         "Business Studies",
-        "Christian Religious Education (CRE)",
-        "Islamic Religious Education (IRE)",
-        "Hindu Religious Education (HRE)",
+        "CRE",
+        "IRE",
         "Literature in English",
         "Fasihi ya Kiswahili",
-        "Indigenous Languages",
-        "French",
-        "German",
-        "Arabic",
-        "Mandarin Chinese",
         "Fine Arts",
         "Music and Dance",
-        "Theatre and Film",
         "Sports and Recreation",
     ],
     "Grade 11": [
         "English",
-        "Kiswahili / KSL",
+        "Kiswahili",
         "Core Mathematics",
         "Essential Mathematics",
         "Community Service Learning (CSL)",
+        "ICT",
         "Biology",
         "Chemistry",
         "Physics",
-        "General Science",
         "Agriculture",
-        "Computer Studies",
         "Home Science",
-        "Building Construction",
-        "Electricity",
-        "Electronics",
-        "Metalwork",
-        "Woodwork",
-        "Aviation Technology",
-        "Power Mechanics",
+        "Computer Studies",
         "History and Citizenship",
         "Geography",
         "Business Studies",
-        "Christian Religious Education (CRE)",
-        "Islamic Religious Education (IRE)",
-        "Hindu Religious Education (HRE)",
+        "CRE",
+        "IRE",
         "Literature in English",
         "Fasihi ya Kiswahili",
-        "Indigenous Languages",
-        "French",
-        "German",
-        "Arabic",
-        "Mandarin Chinese",
         "Fine Arts",
         "Music and Dance",
-        "Theatre and Film",
         "Sports and Recreation",
     ],
     "Grade 12": [
         "English",
-        "Kiswahili / KSL",
+        "Kiswahili",
         "Core Mathematics",
         "Essential Mathematics",
         "Community Service Learning (CSL)",
+        "ICT",
         "Biology",
         "Chemistry",
         "Physics",
-        "General Science",
         "Agriculture",
-        "Computer Studies",
         "Home Science",
-        "Building Construction",
-        "Electricity",
-        "Electronics",
-        "Metalwork",
-        "Woodwork",
-        "Aviation Technology",
-        "Power Mechanics",
+        "Computer Studies",
         "History and Citizenship",
         "Geography",
         "Business Studies",
-        "Christian Religious Education (CRE)",
-        "Islamic Religious Education (IRE)",
-        "Hindu Religious Education (HRE)",
+        "CRE",
+        "IRE",
         "Literature in English",
         "Fasihi ya Kiswahili",
-        "Indigenous Languages",
-        "French",
-        "German",
-        "Arabic",
-        "Mandarin Chinese",
         "Fine Arts",
         "Music and Dance",
-        "Theatre and Film",
         "Sports and Recreation",
     ],
 }
 
-# ==============================================================================
-# 2. 8-4-4 SUBJECT LISTS
-# ==============================================================================
-EIGHT_FOUR_FOUR_PRIMARY_SUBJECTS = [
-    "English",
-    "Kiswahili",
-    "Mathematics",
-    "Science",
-    "Social Studies",
-    "Christian Religious Education (CRE)",
-    "Islamic Religious Education (IRE)",
-    "Hindu Religious Education (HRE)",
-]
+EIGHT_FOUR_FOUR_PRIMARY_SUBJECTS = []
 
 EIGHT_FOUR_FOUR_SECONDARY_SUBJECTS = [
+    "Mathematics",
     "English",
     "Kiswahili",
-    "Mathematics",
     "Biology",
     "Chemistry",
     "Physics",
     "History and Government",
     "Geography",
-    "Christian Religious Education (CRE)",
-    "Islamic Religious Education (IRE)",
-    "Hindu Religious Education (HRE)",
+    "CRE",
+    "IRE",
     "Agriculture",
     "Business Studies",
-    "Computer Studies",
     "Home Science",
-    "French",
-    "German",
-    "Arabic",
-    "Music",
-    "Art and Design",
-    "Building Construction",
-    "Electricity",
-    "Woodwork",
-    "Metalwork",
-    "Power Mechanics",
-]
-
-# ==============================================================================
-# 3. CORE COMPETENCIES, VALUES & PCIs + KICD WEEKLY LESSON COUNTS
-# ==============================================================================
-SUBJECT_CC_VALUES_PCIS = {
-    "mathematics": "Competencies: Critical thinking and problem solving, Learning to learn | Values: Integrity, Responsibility, Unity | PCIs: Financial literacy, Life skills",
-    "english": "Competencies: Communication and collaboration, Self-efficacy, Digital literacy | Values: Respect, Responsibility, Patriotism | PCIs: Social cohesion, Citizenship",
-    "kiswahili": "Competencies: Communication and collaboration, Citizenship, Self-efficacy | Values: Patriotism, Unity, Respect | PCIs: Cultural awareness, Social cohesion",
-    "indigenous": "Competencies: Communication and collaboration, Citizenship | Values: Respect, Peace, Unity | PCIs: Cultural heritage, Social cohesion",
-    "literature": "Competencies: Communication and collaboration, Critical thinking, Creativity and imagination | Values: Empathy, Respect, Integrity | PCIs: Social cohesion, Human rights",
-    "fasihi": "Competencies: Communication and collaboration, Critical thinking, Creativity and imagination | Values: Patriotism, Respect, Unity | PCIs: Cultural heritage, Social cohesion",
-    "french": "Competencies: Communication and collaboration, Citizenship, Digital literacy | Values: Respect, Unity, Peace | PCIs: Global citizenship, Cultural diversity",
-    "german": "Competencies: Communication and collaboration, Citizenship, Digital literacy | Values: Respect, Unity, Peace | PCIs: Global citizenship, Cultural diversity",
-    "arabic": "Competencies: Communication and collaboration, Citizenship, Digital literacy | Values: Respect, Unity, Peace | PCIs: Global citizenship, Cultural diversity",
-    "mandarin": "Competencies: Communication and collaboration, Citizenship, Digital literacy | Values: Respect, Unity, Peace | PCIs: Global citizenship, Cultural diversity",
-    "science": "Competencies: Critical thinking and problem solving, Creativity and imagination, Digital literacy | Values: Responsibility, Integrity, Love | PCIs: Environmental conservation, Health education",
-    "biology": "Competencies: Critical thinking and problem solving, Self-efficacy, Digital literacy | Values: Responsibility, Respect, Integrity | PCIs: Health education, Environmental conservation",
-    "chemistry": "Competencies: Critical thinking and problem solving, Learning to learn, Digital literacy | Values: Responsibility, Integrity, Unity | PCIs: Environmental conservation, Safety and security",
-    "physics": "Competencies: Critical thinking and problem solving, Creativity and imagination, Digital literacy | Values: Responsibility, Integrity, Patriotism | PCIs: Disaster risk reduction, Safety",
-    "agriculture": "Competencies: Creativity and imagination, Critical thinking, Self-efficacy | Values: Responsibility, Unity, Patriotism | PCIs: Food security, Environmental conservation, Health and nutrition",
-    "home science": "Competencies: Creativity and imagination, Self-efficacy, Critical thinking | Values: Responsibility, Love, Integrity | PCIs: Health and nutrition, Consumer education, Hygiene",
-    "pre-technical": "Competencies: Creativity and imagination, Critical thinking, Digital literacy | Values: Responsibility, Integrity, Unity | PCIs: Safety and security, Financial literacy, Career guidance",
-    "computer": "Competencies: Digital literacy, Critical thinking and problem solving, Creativity | Values: Integrity, Responsibility | PCIs: Cyber safety, Technological innovation",
-    "building": "Competencies: Creativity and imagination, Critical thinking, Self-efficacy | Values: Responsibility, Integrity, Unity | PCIs: Occupational safety, Environmental conservation",
-    "electricity": "Competencies: Critical thinking and problem solving, Digital literacy, Self-efficacy | Values: Responsibility, Integrity | PCIs: Electrical safety, Energy conservation",
-    "electronics": "Competencies: Digital literacy, Critical thinking and problem solving, Creativity | Values: Responsibility, Integrity | PCIs: E-waste management, Safety",
-    "metalwork": "Competencies: Creativity and imagination, Critical thinking, Self-efficacy | Values: Responsibility, Integrity, Unity | PCIs: Workshop safety, Entrepreneurship",
-    "woodwork": "Competencies: Creativity and imagination, Critical thinking, Self-efficacy | Values: Responsibility, Integrity, Unity | PCIs: Forest conservation, Workshop safety",
-    "aviation": "Competencies: Critical thinking and problem solving, Digital literacy, Self-efficacy | Values: Responsibility, Integrity, Patriotism | PCIs: Aviation safety, Technological innovation",
-    "power mechanics": "Competencies: Critical thinking and problem solving, Creativity, Self-efficacy | Values: Responsibility, Integrity | PCIs: Road safety, Environmental pollution control",
-    "social studies": "Competencies: Citizenship, Critical thinking, Communication and collaboration | Values: Patriotism, Peace, Social justice, Unity | PCIs: Human rights, Governance, Environmental conservation",
-    "history": "Competencies: Citizenship, Critical thinking, Communication and collaboration | Values: Patriotism, Peace, Unity, Social justice | PCIs: Governance, National cohesion",
-    "geography": "Competencies: Critical thinking, Digital literacy, Citizenship | Values: Responsibility, Patriotism, Unity | PCIs: Climate change, Environmental conservation, Disaster risk reduction",
-    "business": "Competencies: Critical thinking, Self-efficacy, Digital literacy | Values: Integrity, Responsibility, Patriotism | PCIs: Financial literacy, Consumer protection, Entrepreneurship",
-    "religious": "Competencies: Self-efficacy, Citizenship, Communication and collaboration | Values: Love, Peace, Unity, Integrity, Respect | PCIs: Moral values, Social cohesion, Life skills",
-    "creative": "Competencies: Creativity and imagination, Self-efficacy, Communication and collaboration | Values: Respect, Unity, Patriotism, Love | PCIs: Talent development, Cultural heritage, Health and wellness",
-    "fine arts": "Competencies: Creativity and imagination, Self-efficacy, Digital literacy | Values: Respect, Patriotism, Integrity | PCIs: Cultural heritage, Entrepreneurship",
-    "music": "Competencies: Creativity and imagination, Communication and collaboration, Self-efficacy | Values: Unity, Patriotism, Respect | PCIs: Cultural heritage, Social cohesion",
-    "theatre": "Competencies: Communication and collaboration, Creativity and imagination, Self-efficacy | Values: Respect, Unity, Empathy | PCIs: Social cohesion, Life skills",
-    "sports": "Competencies: Self-efficacy, Communication and collaboration, Creativity | Values: Unity, Respect, Fair play, Responsibility | PCIs: Health and wellness, Safety, Life skills",
-    "environmental": "Competencies: Critical thinking, Citizenship, Communication and collaboration | Values: Responsibility, Love, Respect | PCIs: Environmental conservation, Hygiene and safety",
-    "csl": "Competencies: Citizenship, Self-efficacy, Communication and collaboration | Values: Patriotism, Love, Responsibility, Unity | PCIs: Community service, Life skills, Environmental care",
-}
-
-DEFAULT_CC_VALUES_PCIS = (
-    "Competencies: Communication and collaboration, Critical thinking and problem solving, Self-efficacy | "
-    "Values: Responsibility, Respect, Integrity, Unity | "
-    "PCIs: Life skills, Citizenship, Environmental awareness"
-)
-
-def get_subject_cc_values_pcis(learning_area: str) -> str:
-    if not learning_area:
-        return DEFAULT_CC_VALUES_PCIS
-    low = learning_area.strip().lower()
-    for key, val in SUBJECT_CC_VALUES_PCIS.items():
-        if key in low:
-            return val
-    return DEFAULT_CC_VALUES_PCIS
-
-def get_kicd_default_lessons(grade: str, subject: str) -> int:
-    subj = (subject or "").strip().lower()
-    if grade in {"PP1", "PP2"}:
-        if any(k in subj for k in ("language", "math", "environmental")):
-            return 5
-        if "creative" in subj:
-            return 6
-        return 3
-    if grade in {"Grade 1", "Grade 2", "Grade 3"}:
-        if "english" in subj or "math" in subj:
-            return 5
-        if "kiswahili" in subj or "environmental" in subj:
-            return 4
-        if "creative" in subj:
-            return 7
-        if "indigenous" in subj:
-            return 2
-        return 3
-    if grade in {"Grade 4", "Grade 5", "Grade 6"}:
-        if "english" in subj or "math" in subj:
-            return 5
-        if "creative" in subj:
-            return 6
-        if any(k in subj for k in ("kiswahili", "science", "agriculture")):
-            return 4
-        return 3
-    if grade in {"Grade 7", "Grade 8", "Grade 9"}:
-        if any(k in subj for k in ("english", "math", "integrated science", "creative")):
-            return 5
-        return 4
-    if "csl" in subj or "community service" in subj:
-        return 3
-    return 5
-
-# ==============================================================================
-# 4. IDEMPOTENT DATABASE MIGRATIONS (CURRICULUM BANK & TEACHER PROFILES)
-# ==============================================================================
-def migrate_legacy_cbc_rationalization(conn) -> None:
-    merges = [
-        (("PP1", "PP2"), ("Psychomotor and Creative Activities", "Art and Craft", "Music"), "Creative Activities"),
-        (("PP1", "PP2"), ("CRE", "IRE", "HRE", "Religious Education"), "Religious Education (CRE/IRE/HRE)"),
-        (("Grade 1", "Grade 2", "Grade 3"), ("Hygiene and Nutrition", "Hygiene and Nutrition Activities"), "Environmental Activities"),
-        (("Grade 1", "Grade 2", "Grade 3"), ("Movement and Creative Activities", "Art and Craft", "Music", "Physical and Health Education"), "Creative Activities"),
-        (("Grade 1", "Grade 2", "Grade 3"), ("English Activities",), "English"),
-        (("Grade 1", "Grade 2", "Grade 3"), ("Kiswahili Activities", "Kiswahili", "Kenya Sign Language"), "Kiswahili / KSL"),
-        (("Grade 1", "Grade 2", "Grade 3"), ("Mathematical Activities",), "Mathematics"),
-        (("Grade 1", "Grade 2", "Grade 3"), ("CRE", "IRE", "HRE", "Religious Education"), "Religious Education (CRE/IRE/HRE)"),
-        (("Grade 4", "Grade 5", "Grade 6"), ("Agriculture", "Home Science"), "Agriculture and Nutrition"),
-        (("Grade 4", "Grade 5", "Grade 6"), ("Art and Craft", "Music", "Physical and Health Education", "Physical Education"), "Creative Arts"),
-        (("Grade 4", "Grade 5", "Grade 6"), ("Kiswahili", "Kenya Sign Language"), "Kiswahili / KSL"),
-        (("Grade 4", "Grade 5", "Grade 6"), ("CRE", "IRE", "HRE", "Religious Education"), "Religious Education (CRE/IRE/HRE)"),
-        (("Grade 7", "Grade 8", "Grade 9"), ("Agriculture", "Home Science"), "Agriculture and Nutrition"),
-        (("Grade 7", "Grade 8", "Grade 9"), ("Computer Studies", "Business Studies", "Pre-Technical and Pre-Career Education"), "Pre-Technical Studies"),
-        (("Grade 7", "Grade 8", "Grade 9"), ("Health Education",), "Integrated Science"),
-        (("Grade 7", "Grade 8", "Grade 9"), ("Life Skills Education", "Life Skills"), "Social Studies"),
-        (("Grade 7", "Grade 8", "Grade 9"), ("Visual Arts", "Performing Arts", "Physical Education and Sports", "Sports and Physical Education"), "Creative Arts and Sports"),
-        (("Grade 7", "Grade 8", "Grade 9"), ("Kiswahili", "Kenya Sign Language"), "Kiswahili / KSL"),
-        (("Grade 7", "Grade 8", "Grade 9"), ("CRE", "IRE", "HRE", "Religious Education"), "Religious Education (CRE/IRE/HRE)"),
-    ]
-
-    with conn.cursor() as cur:
-        for grades, legacy_areas, new_area in merges:
-            cur.execute(
-                """
-                DELETE FROM cbe_curriculum_bank old_r
-                USING cbe_curriculum_bank new_r
-                WHERE COALESCE(old_r.curriculum, 'CBC / CBE') = 'CBC / CBE'
-                  AND COALESCE(new_r.curriculum, 'CBC / CBE') = 'CBC / CBE'
-                  AND old_r.grade = ANY(%s)
-                  AND new_r.grade = old_r.grade
-                  AND old_r.learning_area = ANY(%s)
-                  AND new_r.learning_area = %s
-                  AND old_r.strand = new_r.strand
-                  AND old_r.sub_strand = new_r.sub_strand;
-                """,
-                (list(grades), list(legacy_areas), new_area),
-            )
-            cur.execute(
-                """
-                DELETE FROM cbe_curriculum_bank a
-                USING cbe_curriculum_bank b
-                WHERE a.id > b.id
-                  AND COALESCE(a.curriculum, 'CBC / CBE') = 'CBC / CBE'
-                  AND COALESCE(b.curriculum, 'CBC / CBE') = 'CBC / CBE'
-                  AND a.grade = ANY(%s)
-                  AND b.grade = a.grade
-                  AND a.learning_area = ANY(%s)
-                  AND b.learning_area = ANY(%s)
-                  AND a.strand = b.strand
-                  AND a.sub_strand = b.sub_strand;
-                """,
-                (list(grades), list(legacy_areas), list(legacy_areas)),
-            )
-            cur.execute(
-                """
-                UPDATE cbe_curriculum_bank
-                SET learning_area = %s
-                WHERE COALESCE(curriculum, 'CBC / CBE') = 'CBC / CBE'
-                  AND grade = ANY(%s)
-                  AND learning_area = ANY(%s);
-                """,
-                (new_area, list(grades), list(legacy_areas)),
-            )
-
-        cur.execute(
-            """
-            DELETE FROM cbe_curriculum_bank
-            WHERE COALESCE(curriculum, 'CBC / CBE') = 'CBC / CBE'
-              AND grade IN ('Grade 7', 'Grade 8', 'Grade 9')
-              AND learning_area IN ('French', 'German', 'Arabic', 'Mandarin', 'Mandarin Chinese', 'Indigenous Languages');
-            """
-        )
-
-def migrate_teacher_assigned_areas(conn) -> None:
-    pp_grades = {"PP1", "PP2"}
-    lower_primary = {"Grade 1", "Grade 2", "Grade 3"}
-    upper_primary = {"Grade 4", "Grade 5", "Grade 6"}
-    junior_school = {"Grade 7", "Grade 8", "Grade 9"}
-    senior_or_844 = {"Grade 10", "Grade 11", "Grade 12", "Form 3", "Form 4"}
-
-    pp_map = {
-        "Psychomotor and Creative Activities": "Creative Activities",
-        "Art and Craft": "Creative Activities",
-        "Music": "Creative Activities",
-        "CRE": "Religious Education (CRE/IRE/HRE)",
-        "IRE": "Religious Education (CRE/IRE/HRE)",
-        "HRE": "Religious Education (CRE/IRE/HRE)",
-        "Religious Education": "Religious Education (CRE/IRE/HRE)",
-    }
-    lp_map = {
-        "Hygiene and Nutrition": "Environmental Activities",
-        "Hygiene and Nutrition Activities": "Environmental Activities",
-        "Movement and Creative Activities": "Creative Activities",
-        "Art and Craft": "Creative Activities",
-        "Music": "Creative Activities",
-        "Physical and Health Education": "Creative Activities",
-        "English Activities": "English",
-        "Kiswahili Activities": "Kiswahili / KSL",
-        "Kiswahili": "Kiswahili / KSL",
-        "Kenya Sign Language": "Kiswahili / KSL",
-        "Mathematical Activities": "Mathematics",
-        "CRE": "Religious Education (CRE/IRE/HRE)",
-        "IRE": "Religious Education (CRE/IRE/HRE)",
-        "HRE": "Religious Education (CRE/IRE/HRE)",
-        "Religious Education": "Religious Education (CRE/IRE/HRE)",
-    }
-    up_map = {
-        "Agriculture": "Agriculture and Nutrition",
-        "Home Science": "Agriculture and Nutrition",
-        "Art and Craft": "Creative Arts",
-        "Music": "Creative Arts",
-        "Physical and Health Education": "Creative Arts",
-        "Physical Education": "Creative Arts",
-        "Kiswahili": "Kiswahili / KSL",
-        "Kenya Sign Language": "Kiswahili / KSL",
-        "CRE": "Religious Education (CRE/IRE/HRE)",
-        "IRE": "Religious Education (CRE/IRE/HRE)",
-        "HRE": "Religious Education (CRE/IRE/HRE)",
-        "Religious Education": "Religious Education (CRE/IRE/HRE)",
-    }
-    js_map = {
-        "Agriculture": "Agriculture and Nutrition",
-        "Home Science": "Agriculture and Nutrition",
-        "Computer Studies": "Pre-Technical Studies",
-        "Business Studies": "Pre-Technical Studies",
-        "Pre-Technical and Pre-Career Education": "Pre-Technical Studies",
-        "Health Education": "Integrated Science",
-        "Life Skills Education": "Social Studies",
-        "Life Skills": "Social Studies",
-        "Visual Arts": "Creative Arts and Sports",
-        "Performing Arts": "Creative Arts and Sports",
-        "Physical Education and Sports": "Creative Arts and Sports",
-        "Sports and Physical Education": "Creative Arts and Sports",
-        "Kiswahili": "Kiswahili / KSL",
-        "Kenya Sign Language": "Kiswahili / KSL",
-        "CRE": "Religious Education (CRE/IRE/HRE)",
-        "IRE": "Religious Education (CRE/IRE/HRE)",
-        "HRE": "Religious Education (CRE/IRE/HRE)",
-        "Religious Education": "Religious Education (CRE/IRE/HRE)",
-    }
-    senior_standalone = {"Agriculture", "Home Science", "Computer Studies", "Business Studies", "Kiswahili", "Kenya Sign Language"}
-
-    with conn.cursor() as cur:
-        cur.execute("SELECT id, assigned_grades, assigned_learning_areas FROM cbe_teachers WHERE COALESCE(assigned_learning_areas, '') <> '';")
-        for t in cur.fetchall():
-            raw_grades = [g.strip() for g in (t["assigned_grades"] or "").split(",") if g.strip()]
-            raw_areas = [a.strip() for a in (t["assigned_learning_areas"] or "").split(",") if a.strip()]
-            if not raw_areas:
-                continue
-
-            grade_set = set(raw_grades)
-            teaches_senior = bool(grade_set & senior_or_844)
-            active_map = {}
-            if not grade_set or (grade_set & pp_grades):
-                active_map.update(pp_map)
-            if not grade_set or (grade_set & lower_primary):
-                active_map.update(lp_map)
-            if not grade_set or (grade_set & upper_primary):
-                active_map.update(up_map)
-            if not grade_set or (grade_set & junior_school):
-                active_map.update(js_map)
-
-            updated_areas = []
-            for area in raw_areas:
-                mapped = active_map.get(area)
-                if mapped:
-                    if teaches_senior and area in senior_standalone and area not in updated_areas:
-                        updated_areas.append(area)
-                    if mapped not in updated_areas:
-                        updated_areas.append(mapped)
-                elif area not in updated_areas:
-                    updated_areas.append(area)
-
-            new_csv = ", ".join(updated_areas)
-            if new_csv != (t["assigned_learning_areas"] or "").strip():
-                cur.execute("UPDATE cbe_teachers SET assigned_learning_areas = %s WHERE id = %s;", (new_csv, t["id"]))
-from psycopg2.extras import execute_values
-
-# ==============================================================================
-# 1. SUBJECT MAPPINGS (CBC PP1 - GRADE 12 & 8-4-4)
-# ==============================================================================
-CBC_LEVEL_SUBJECT_MAP = {
-    # Early Years: Pre-Primary (PP1 - PP2)
-    "PP1": [
-        "Language Activities",
-        "Mathematical Activities",
-        "Environmental Activities",
-        "Psychomotor and Creative Activities",
-        "Religious Education Activities (CRE/IRE/HRE)",
-    ],
-    "PP2": [
-        "Language Activities",
-        "Mathematical Activities",
-        "Environmental Activities",
-        "Psychomotor and Creative Activities",
-        "Religious Education Activities (CRE/IRE/HRE)",
-    ],
-    # Lower Primary (Grades 1 - 3)
-    "Grade 1": [
-        "Indigenous Language Activities",
-        "Kiswahili Language Activities",
-        "English Language Activities",
-        "Mathematical Activities",
-        "Environmental Activities",
-        "Religious Education Activities (CRE/IRE/HRE)",
-        "Creative Activities",
-    ],
-    "Grade 2": [
-        "Indigenous Language Activities",
-        "Kiswahili Language Activities",
-        "English Language Activities",
-        "Mathematical Activities",
-        "Environmental Activities",
-        "Religious Education Activities (CRE/IRE/HRE)",
-        "Creative Activities",
-    ],
-    "Grade 3": [
-        "Indigenous Language Activities",
-        "Kiswahili Language Activities",
-        "English Language Activities",
-        "Mathematical Activities",
-        "Environmental Activities",
-        "Religious Education Activities (CRE/IRE/HRE)",
-        "Creative Activities",
-    ],
-    # Upper Primary (Grades 4 - 6)
-    "Grade 4": [
-        "English",
-        "Kiswahili",
-        "Mathematics",
-        "Science and Technology",
-        "Social Studies",
-        "Agriculture and Nutrition",
-        "Creative Arts",
-        "Christian Religious Education (CRE)",
-        "Islamic Religious Education (IRE)",
-        "Hindu Religious Education (HRE)",
-    ],
-    "Grade 5": [
-        "English",
-        "Kiswahili",
-        "Mathematics",
-        "Science and Technology",
-        "Social Studies",
-        "Agriculture and Nutrition",
-        "Creative Arts",
-        "Christian Religious Education (CRE)",
-        "Islamic Religious Education (IRE)",
-        "Hindu Religious Education (HRE)",
-    ],
-    "Grade 6": [
-        "English",
-        "Kiswahili",
-        "Mathematics",
-        "Science and Technology",
-        "Social Studies",
-        "Agriculture and Nutrition",
-        "Creative Arts",
-        "Christian Religious Education (CRE)",
-        "Islamic Religious Education (IRE)",
-        "Hindu Religious Education (HRE)",
-    ],
-    # Junior School (Grades 7 - 9)
-    "Grade 7": [
-        "English",
-        "Kiswahili",
-        "Mathematics",
-        "Integrated Science",
-        "Social Studies",
-        "Pre-Technical Studies",
-        "Agriculture and Nutrition",
-        "Creative Arts and Sports",
-        "Christian Religious Education (CRE)",
-        "Islamic Religious Education (IRE)",
-        "Hindu Religious Education (HRE)",
-    ],
-    "Grade 8": [
-        "English",
-        "Kiswahili",
-        "Mathematics",
-        "Integrated Science",
-        "Social Studies",
-        "Pre-Technical Studies",
-        "Agriculture and Nutrition",
-        "Creative Arts and Sports",
-        "Christian Religious Education (CRE)",
-        "Islamic Religious Education (IRE)",
-        "Hindu Religious Education (HRE)",
-    ],
-    "Grade 9": [
-        "English",
-        "Kiswahili",
-        "Mathematics",
-        "Integrated Science",
-        "Social Studies",
-        "Pre-Technical Studies",
-        "Agriculture and Nutrition",
-        "Creative Arts and Sports",
-        "Christian Religious Education (CRE)",
-        "Islamic Religious Education (IRE)",
-        "Hindu Religious Education (HRE)",
-    ],
-    # Senior School (Grades 10 - 12) - Expanded in Part 2B
-    "Grade 10": ["English", "Kiswahili", "Mathematics", "Biology", "Chemistry", "Physics", "History and Citizenship", "Geography", "Business Studies", "Computer Studies"],
-    "Grade 11": ["English", "Kiswahili", "Mathematics", "Biology", "Chemistry", "Physics", "History and Citizenship", "Geography", "Business Studies", "Computer Studies"],
-    "Grade 12": ["English", "Kiswahili", "Mathematics", "Biology", "Chemistry", "Physics", "History and Citizenship", "Geography", "Business Studies", "Computer Studies"],
-}
-
-EIGHT_FOUR_FOUR_PRIMARY_SUBJECTS = [
-    "Mathematics", "English", "Kiswahili", "Science", "Social Studies", "CRE", "IRE"
-]
-
-EIGHT_FOUR_FOUR_SECONDARY_SUBJECTS = [
-    "Mathematics", "English", "Kiswahili", "Biology", "Chemistry", "Physics",
-    "History and Government", "Geography", "CRE", "IRE", "Business Studies",
-    "Agriculture", "Computer Studies", "Home Science", "French", "German"
-]
-
-# ==============================================================================
-# 2. CORE COMPETENCIES, VALUES & PCIs MAPPER
-# ==============================================================================
-def get_subject_cc_values_pcis(learning_area: str) -> str:
-    area = (learning_area or "").lower()
-    if "math" in area:
-        return "Competencies: Critical thinking & problem solving, Digital literacy | Values: Integrity, Responsibility | PCIs: Financial literacy"
-    if "english" in area or "kiswahili" in area or "language" in area:
-        return "Competencies: Communication & collaboration, Self-efficacy | Values: Respect, Patriotism | PCIs: Social cohesion, Life skills"
-    if "science" in area or "biology" in area or "chemistry" in area or "physics" in area:
-        return "Competencies: Critical thinking, Learning to learn, Digital literacy | Values: Responsibility, Unity | PCIs: Environmental conservation, Health education"
-    if "social" in area or "history" in area or "geography" in area:
-        return "Competencies: Citizenship, Critical thinking | Values: Patriotism, Peace, Social justice | PCIs: Human rights, Governance"
-    if "agriculture" in area or "nutrition" in area:
-        return "Competencies: Creativity & imagination, Self-efficacy | Values: Responsibility, Love | PCIs: Food security, Environmental conservation"
-    if "religious" in area or "cre" in area or "ire" in area or "hre" in area:
-        return "Competencies: Self-efficacy, Citizenship | Values: Love, Integrity, Peace, Respect | PCIs: Moral values, Peer pressure resistance"
-    if "creative" in area or "sports" in area or "psychomotor" in area:
-        return "Competencies: Creativity & imagination, Communication & collaboration | Values: Unity, Responsibility | PCIs: Health & fitness, Talent development"
-    if "pre-technical" in area or "computer" in area or "business" in area:
-        return "Competencies: Digital literacy, Critical thinking, Creativity | Values: Integrity, Responsibility | PCIs: Safety, Entrepreneurship"
-    return "Competencies: Communication & collaboration, Critical thinking | Values: Responsibility, Respect | PCIs: Life skills, Citizenship"
-
-
-# ==============================================================================
-# 3. PART 2A SYLLABUS ENTRIES (PP1-PP2, GRADES 1-3, GRADES 4-6, GRADES 7-9)
-# Format: (curriculum, grade, learning_area, seq_order, strand, sub_strand,
-#          learning_outcomes, key_inquiry_q, learning_experiences,
-#          core_comp_values_pcis, learning_resources, cb1, cb2, cb3, ref_pages, assessment)
-# ==============================================================================
-SYLLABUS_PART_2A = [
-    # --------------------------------------------------------------------------
-    # PRE-PRIMARY (PP1 - PP2)
-    # --------------------------------------------------------------------------
-    (
-        "CBC / CBE", "PP1", "Language Activities", 1,
-        "Listening and Speaking", "Greetings and Farewell",
-        "By the end of the sub-strand, the learner should be able to:\na) respond appropriately to greetings at home and school,\nb) use polite farewell words when leaving.",
-        "How do we greet people at different times of the day?",
-        "Learners sing greeting songs, role-play greeting teachers and peers, and practice waving goodbye.",
-        "Competencies: Communication & collaboration, Self-efficacy | Values: Respect, Love | PCIs: Social cohesion",
-        "Charts, flashcards, puppets, audio recordings",
-        "KLB Skillgrow Language Activities PP1", "Longhorn Early Years Language PP1", "", "pp. 1-6",
-        "Observation, oral questions, checklist"
-    ),
-    (
-        "CBC / CBE", "PP1", "Mathematical Activities", 1,
-        "Pre-Number Activities", "Sorting and Grouping",
-        "By the end of the sub-strand, the learner should be able to:\na) identify similarities and differences among play objects,\nb) group objects according to colour, size, and shape.",
-        "How can we group these play items together?",
-        "Learners collect safe objects from the environment and sort them by colour and size in small groups.",
-        "Competencies: Critical thinking & problem solving, Learning to learn | Values: Responsibility, Unity | PCIs: Environmental awareness",
-        "Bottle tops, blocks, leaves, seeds, sorting trays",
-        "KLB Skillgrow Mathematical Activities PP1", "Oxford Let's Do Mathematics PP1", "", "pp. 1-8",
-        "Observation schedule, practical sorting tasks"
-    ),
-    (
-        "CBC / CBE", "PP2", "Environmental Activities", 1,
-        "Social Environment", "Myself and My Family",
-        "By the end of the sub-strand, the learner should be able to:\na) state their full name, age, and gender,\nb) name immediate family members and their roles at home.",
-        "Who are the members of your family?",
-        "Learners recite rhymes about themselves, view family pictures, and role-play family chores.",
-        "Competencies: Self-efficacy, Citizenship | Values: Love, Respect, Responsibility | PCIs: Family life education",
-        "Family photos, charts, drawing books, crayons",
-        "KLB Skillgrow Environmental Activities PP2", "Moran Early Years Environmental PP2", "", "pp. 1-7",
-        "Oral questions, portfolio drawings, observation"
-    ),
-    (
-        "CBC / CBE", "PP2", "Psychomotor and Creative Activities", 1,
-        "Picture Making Techniques", "Scribbling, Doodling and Colouring",
-        "By the end of the sub-strand, the learner should be able to:\na) hold crayons and pencils using proper tripod grip,\nb) colour simple outlined shapes neatly within boundaries.",
-        "Which colours do you see around our classroom?",
-        "Learners practice finger exercises, scribble freely on paper, and colour outlined fruits and animals.",
-        "Competencies: Creativity & imagination, Self-efficacy | Values: Responsibility, Patience | PCIs: Safety with materials",
-        "Crayons, coloured pencils, manila paper, colouring templates",
-        "KLB Psychomotor & Creative Activities PP2", "", "", "pp. 2-9",
-        "Portfolio assessment, observation checklist"
-    ),
-
-    # --------------------------------------------------------------------------
-    # LOWER PRIMARY (GRADES 1 - 3)
-    # --------------------------------------------------------------------------
-    (
-        "CBC / CBE", "Grade 1", "English Language Activities", 1,
-        "Listening and Speaking", "Attentive Listening & Greetings",
-        "By the end of the sub-strand, the learner should be able to:\na) listen attentively to simple instructions and stories,\nb) use appropriate greetings for morning, afternoon, and evening.",
-        "Why is it important to look at someone when they are speaking?",
-        "Learners sit upright in a circle, listen to a short story, and practice greeting peers in pairs.",
-        "Competencies: Communication & collaboration, Self-efficacy | Values: Respect, Unity | PCIs: Life skills",
-        "Storybooks, picture cards, digital audio player",
-        "KLB Early Grade English Grade 1", "Oxford New Progressive Primary English Gr 1", "", "pp. 1-5",
-        "Oral questions, observation, peer assessment"
-    ),
-    (
-        "CBC / CBE", "Grade 2", "Mathematical Activities", 1,
-        "Numbers", "Number Concept and Place Value (Up to 100)",
-        "By the end of the sub-strand, the learner should be able to:\na) count numbers forward and backward up to 100,\nb) represent numbers up to 100 using bundles of tens and ones.",
-        "How many tens and ones make 47?",
-        "Learners tie sticks into bundles of ten, use place value tins, and play number matching games.",
-        "Competencies: Critical thinking & problem solving, Digital literacy | Values: Integrity, Responsibility | PCIs: Financial literacy",
-        "Counting sticks, place value tins, abacus, number cards",
-        "KLB Tusome Early Grade Mathematics Gr 2", "Spotlight Mathematics Grade 2", "", "pp. 1-10",
-        "Written exercises, practical abacus tasks"
-    ),
-    (
-        "CBC / CBE", "Grade 3", "Environmental Activities", 1,
-        "Social Environment", "Our Living Environment (Weather & Safety)",
-        "By the end of the sub-strand, the learner should be able to:\na) identify favourable and unfavourable weather conditions,\nb) explain ways of keeping safe during extreme weather.",
-        "How do we protect ourselves during heavy rains or hot sun?",
-        "Learners observe daily weather, draw weather symbols, and discuss safety measures during floods or strong winds.",
-        "Competencies: Critical thinking, Citizenship | Values: Responsibility, Care | PCIs: Disaster risk reduction",
-        "Weather charts, flashcards, local environment",
-        "KLB Visionary Environmental Activities Gr 3", "Longhorn Environmental Activities Gr 3", "", "pp. 1-9",
-        "Oral questions, written quizzes, weather log"
-    ),
-    (
-        "CBC / CBE", "Grade 3", "Kiswahili Language Activities", 1,
-        "Kusikiliza na Kuzungumza", "Maamkizi na Maagano",
-        "Kufikia mwisho wa mada ndogo, mwanafunzi aweze:\na) kutambua maamkizi ya nyakati mbalimbali za siku,\nb) kutumia maamkizi na maagano kwa adabu darasani na nyumbani.",
-        "Je, tunawaamkua wakubwa wetu vipi asubuhi?",
-        "Wanafunzi wanaigiza maamkizi kama vile 'Shikamoo', 'Habari za asubuhi' na kuagana kwa heshima.",
-        "Umilisi: Mawasiliano na ushirikiano, Kujiamini | Maadili: Heshima, Upendo | Masuala Mtambuka: Stadi za maisha",
-        "Chati za maamkizi, kadi za maneno, picha",
-        "KLB Tusome Kiswahili Gredi ya 3", "Oxford Kiswahili Dadisi Gredi ya 3", "", "uk. 1-6",
-        "Maswali ya mdomo, uchunguzi, igizo"
-    ),
-
-    # --------------------------------------------------------------------------
-    # UPPER PRIMARY (GRADES 4 - 6)
-    # --------------------------------------------------------------------------
-    (
-        "CBC / CBE", "Grade 4", "Science and Technology", 1,
-        "Living Things and Their Environment", "Plants: Characteristics & Classification",
-        "By the end of the sub-strand, the learner should be able to:\na) identify characteristics of plants as living things,\nb) classify plants into flowering and non-flowering plants.",
-        "How do we tell that a plant is a living thing?",
-        "Learners take a nature walk around the school compound wearing protective gear to observe and group flowering and non-flowering plants.",
-        "Competencies: Learning to learn, Critical thinking, Digital literacy | Values: Responsibility, Respect | PCIs: Environmental conservation, Safety",
-        "School compound plants, hand lenses, gloves, digital camera/tablet",
-        "KLB Visionary Science & Technology Gr 4", "Spotlight Science & Technology Gr 4", "", "pp. 1-11",
-        "Observation checklist, project portfolio, written test"
-    ),
-    (
-        "CBC / CBE", "Grade 5", "Agriculture and Nutrition", 1,
-        "Conservation of Resources", "Soil Conservation & Organic Gardening",
-        "By the end of the sub-strand, the learner should be able to:\na) identify sites for soil improvement in the school or community,\nb) construct an organic waste pit for soil fertility.",
-        "How can kitchen and farm waste improve poor soil?",
-        "Learners dig a shallow organic waste pit, layer green and dry plant materials, and monitor decomposition.",
-        "Competencies: Creativity & imagination, Critical thinking | Values: Responsibility, Unity | PCIs: Environmental conservation, Food security",
-        "Jembe, spade, organic kitchen waste, dry leaves, watering can",
-        "KLB Visionary Agriculture & Nutrition Gr 5", "Moran Agriculture & Nutrition Gr 5", "", "pp. 1-10",
-        "Practical project rubric, oral questions"
-    ),
-    (
-        "CBC / CBE", "Grade 6", "Social Studies", 1,
-        "Natural and the Built Environments", "Position and Size of Countries in Eastern Africa",
-        "By the end of the sub-strand, the learner should be able to:\na) name the countries that make up Eastern Africa,\nb) locate Eastern African countries using latitudes and longitudes.",
-        "How do latitudes and longitudes help us locate places on a map?",
-        "Learners use atlases and wall maps to trace borders of Eastern African countries and read their coordinate positions.",
-        "Competencies: Citizenship, Digital literacy, Critical thinking | Values: Patriotism, Peace, Unity | PCIs: Regional cooperation",
-        "Wall map of Eastern Africa, Kenya Primary School Atlas, globe",
-        "KLB Visionary Social Studies Grade 6", "Oxford Our Lives Today Social Studies Gr 6", "", "pp. 1-12",
-        "Map work exercise, written test, oral questions"
-    ),
-    (
-        "CBC / CBE", "Grade 6", "Mathematics", 1,
-        "Numbers", "Whole Numbers: Place Value & Total Value up to Millions",
-        "By the end of the sub-strand, the learner should be able to:\na) identify place value and total value of digits up to millions,\nb) read and write numbers up to millions in symbols and words.",
-        "Where do we use large numbers in daily life?",
-        "Learners use place value charts and number cards to form 7-digit numbers and read population or budget figures.",
-        "Competencies: Critical thinking & problem solving, Communication | Values: Integrity, Accuracy | PCIs: Financial literacy",
-        "Place value charts, abacus, number cards, newspaper cuttings",
-        "KLB Visionary Mathematics Grade 6", "Spotlight Mathematics Grade 6", "", "pp. 1-9",
-        "Written exercises, peer marking, oral drill"
-    ),
-
-    # --------------------------------------------------------------------------
-    # JUNIOR SCHOOL (GRADES 7 - 9)
-    # --------------------------------------------------------------------------
-    (
-        "CBC / CBE", "Grade 7", "Integrated Science", 1,
-        "Scientific Investigation", "Introduction to Integrated Science & Lab Safety",
-        "By the end of the sub-strand, the learner should be able to:\na) explain the components of Integrated Science,\nb) identify common laboratory hazards and safety rules.",
-        "Why is it necessary to observe safety rules in a science laboratory?",
-        "Learners tour the Junior School laboratory, examine hazard symbols on chemical containers, and role-play first aid responses.",
-        "Competencies: Critical thinking, Communication & collaboration, Learning to learn | Values: Responsibility, Integrity | PCIs: Laboratory safety, Health education",
-        "Hazard symbol charts, lab apparatus, first aid kit, safety goggles",
-        "KLB Top Scholar Integrated Science Gr 7", "Spotlight Integrated Science Gr 7", "Oxford Active Integrated Science Gr 7", "pp. 1-14",
-        "Practical safety quiz, observation checklist, written assignment"
-    ),
-    (
-        "CBC / CBE", "Grade 7", "Pre-Technical Studies", 1,
-        "Foundations of Pre-Technical Studies", "Safety in the Immediate Environment & Personal Safety",
-        "By the end of the sub-strand, the learner should be able to:\na) identify potential safety threats in a work environment,\nb) select and use appropriate Personal Protective Equipment (PPE).",
-        "How does wearing PPE prevent workplace injuries?",
-        "Learners inspect workshop tools, match tasks to required PPE (gloves, goggles, apron), and practice safe tool handling.",
-        "Competencies: Critical thinking, Self-efficacy, Digital literacy | Values: Responsibility, Care | PCIs: Occupational safety, Disaster preparedness",
-        "Safety goggles, gloves, dust coat, safety posters, workshop tools",
-        "KLB Top Scholar Pre-Technical Studies Gr 7", "Moran Pre-Technical Studies Gr 7", "", "pp. 1-12",
-        "Practical demonstration, oral questions, written test"
-    ),
-    (
-        "CBC / CBE", "Grade 8", "Mathematics", 1,
-        "Numbers", "Integers: Operations on Number Lines",
-        "By the end of the sub-strand, the learner should be able to:\na) represent integers on a number line,\nb) carry out addition, subtraction, multiplication, and division of integers.",
-        "How are negative numbers applied in temperature and banking?",
-        "Learners draw floor number lines, step forward and backward to model integer operations, and solve real-life temperature problems.",
-        "Competencies: Critical thinking & problem solving, Learning to learn | Values: Integrity, Responsibility | PCIs: Financial literacy",
-        "Number line charts, thermometer models, Manila cards",
-        "KLB Top Scholar Mathematics Grade 8", "Spotlight Mathematics Grade 8", "Longhorn Mathematics Grade 8", "pp. 1-11",
-        "Written exercises, structured CAT, peer review"
-    ),
-    (
-        "CBC / CBE", "Grade 8", "Integrated Science", 1,
-        "Mixtures, Elements and Compounds", "Elements, Compounds and the Periodic Table (First 20 Elements)",
-        "By the end of the sub-strand, the learner should be able to:\na) distinguish between an element and a compound,\nb) write chemical symbols for the first 20 elements of the periodic table.",
-        "How are chemical symbols derived from element names?",
-        "Learners use element flashcards to match names with symbols and construct models of simple molecules using clay or beads.",
-        "Competencies: Learning to learn, Digital literacy, Critical thinking | Values: Responsibility, Unity | PCIs: Environmental awareness",
-        "Periodic table wall chart, element flashcards, modelling clay",
-        "KLB Top Scholar Integrated Science Gr 8", "Spotlight Integrated Science Gr 8", "", "pp. 1-15",
-        "Symbol matching quiz, written test, model assessment"
-    ),
-    (
-        "CBC / CBE", "Grade 9", "Social Studies", 1,
-        "People and Relationships", "Socio-Economic Practices of Early Humans in Africa",
-        "By the end of the sub-strand, the learner should be able to:\na) describe the tools used by early humans during the Stone Age,\nb) explain how the discovery of fire transformed early human life.",
-        "How did Stone Age tools improve early human survival?",
-        "Learners examine images of Oldowan and Acheulean tools, watch a documentary clip on early humans, and discuss the uses of fire.",
-        "Competencies: Critical thinking, Digital literacy, Citizenship | Values: Respect, Patriotism | PCIs: Cultural heritage",
-        "Pictures of Stone Age tools, digital projector, atlas, charts",
-        "KLB Top Scholar Social Studies Grade 9", "Oxford Active Social Studies Grade 9", "", "pp. 1-13",
-        "Group presentation, structured essay, written quiz"
-    ),
-    (
-        "CBC / CBE", "Grade 9", "Creative Arts and Sports", 1,
-        "Foundations of Creative Arts and Sports", "Elements of Music, Visual Arts & Athletics",
-        "By the end of the sub-strand, the learner should be able to:\na) analyze the relationship between rhythm, movement, and visual composition,\nb) perform basic warm-up and coordination drills.",
-        "How do rhythm and coordination enhance athletic and artistic performance?",
-        "Learners clap rhythmic patterns, sketch dynamic human figures in motion, and execute track warm-up routines.",
-        "Competencies: Creativity & imagination, Communication & collaboration, Self-efficacy | Values: Unity, Discipline | PCIs: Physical fitness & health",
-        "Percussion instruments, sketchbooks, whistle, cones, field track",
-        "KLB Top Scholar Creative Arts & Sports Gr 9", "Moran Creative Arts & Sports Gr 9", "", "pp. 1-14",
-        "Practical performance rubric, portfolio, observation"
-    ),
-]
-
-
-def seed_part_2a_entries(conn):
-    """Upserts all Part 2A (PP1 - Grade 9) entries into cbe_curriculum_bank."""
-    with conn.cursor() as cur:
-        execute_values(
-            cur,
-            """
-            INSERT INTO cbe_curriculum_bank (
-                curriculum, grade, learning_area, seq_order, strand, sub_strand,
-                learning_outcomes, key_inquiry_q, learning_experiences,
-                core_comp_values_pcis, learning_resources,
-                coursebook_1, coursebook_2, coursebook_3, reference_pages,
-                assessment_methods
-            ) VALUES %s
-            ON CONFLICT (curriculum, grade, learning_area, strand, sub_strand)
-            DO UPDATE SET
-                seq_order = EXCLUDED.seq_order,
-                learning_outcomes = EXCLUDED.learning_outcomes,
-                key_inquiry_q = EXCLUDED.key_inquiry_q,
-                learning_experiences = EXCLUDED.learning_experiences,
-                core_comp_values_pcis = EXCLUDED.core_comp_values_pcis,
-                learning_resources = EXCLUDED.learning_resources,
-                coursebook_1 = EXCLUDED.coursebook_1,
-                coursebook_2 = EXCLUDED.coursebook_2,
-                coursebook_3 = EXCLUDED.coursebook_3,
-                reference_pages = EXCLUDED.reference_pages,
-                assessment_methods = EXCLUDED.assessment_methods;
-            """,
-            SYLLABUS_PART_2A,
-        )
-from psycopg2.extras import execute_values
-
-# ==============================================================================
-# 4. SENIOR SCHOOL (GRADES 10 - 12) SUBJECT MAPPINGS (KICD PATHWAYS)
-# ==============================================================================
-SENIOR_SCHOOL_SUBJECTS = [
-    # Core Subjects (All Pathways)
-    "English",
-    "Kiswahili",
-    "Kenya Sign Language (KSL)",
-    "Core Mathematics",
-    "Essential Mathematics",
-    "Community Service Learning (CSL)",
-    "Physical Education (PE)",
-    # STEM Pathway
-    "Biology",
-    "Chemistry",
-    "Physics",
-    "General Science",
-    "Agriculture",
     "Computer Studies",
-    "Home Science",
-    "Aviation Technology",
-    "Building Construction",
-    "Electricity",
-    "Electronics",
-    "Metalwork",
-    "Power Mechanics",
-    "Woodwork",
-    # Social Sciences Pathway
-    "History and Citizenship",
-    "Geography",
-    "Business Studies",
-    "Christian Religious Education (CRE)",
-    "Islamic Religious Education (IRE)",
-    "Hindu Religious Education (HRE)",
-    "Literature in English",
-    "Fasihi ya Kiswahili",
-    "French",
-    "German",
-    "Arabic",
-    # Arts & Sports Science Pathway
-    "Fine Arts",
-    "Music and Dance",
-    "Theatre and Film",
-    "Sports and Recreation",
 ]
 
-# Update Grades 10-12 in CBC_LEVEL_SUBJECT_MAP (merge with Part 2A)
-SENIOR_LEVEL_MAP_UPDATE = {
-    "Grade 10": SENIOR_SCHOOL_SUBJECTS,
-    "Grade 11": SENIOR_SCHOOL_SUBJECTS,
-    "Grade 12": SENIOR_SCHOOL_SUBJECTS,
-}
-
-
 # ==============================================================================
-# 5. PART 2B SYLLABUS ENTRIES (SENIOR SCHOOL GRADES 10-12 & 8-4-4 FORM 3-4)
-# Format: (curriculum, grade, learning_area, seq_order, strand, sub_strand,
-#          learning_outcomes, key_inquiry_q, learning_experiences,
-#          core_comp_values_pcis, learning_resources, cb1, cb2, cb3, ref_pages, assessment)
+# 2. GRANULAR SYLLABUS BANK (PP1 – GRADE 12 & 8-4-4 FORM 3 – FORM 4)
 # ==============================================================================
-SYLLABUS_PART_2B = [
-    # --------------------------------------------------------------------------
-    # SENIOR SCHOOL PATHWAYS (GRADES 10 - 12)
-    # --------------------------------------------------------------------------
-    (
-        "CBC / CBE", "Grade 10", "Core Mathematics", 1,
-        "Numbers and Algebra", "Real Numbers, Indices and Logarithms",
-        "By the end of the sub-strand, the learner should be able to:\na) classify real numbers into rational and irrational numbers,\nb) apply laws of indices and logarithms to solve algebraic equations.",
-        "How do logarithms simplify complex calculations in science and finance?",
-        "Learners derive laws of indices through pattern recognition, use scientific calculators and log tables, and solve exponential growth problems.",
-        "Competencies: Critical thinking & problem solving, Digital literacy | Values: Integrity, Responsibility | PCIs: Financial literacy",
-        "Scientific calculators, KNEC mathematical tables, graphing software",
-        "KLB Senior School Core Mathematics Gr 10", "Oxford Advancing in Mathematics Gr 10", "", "pp. 1-18",
-        "Written exercises, structured CAT, digital quiz"
-    ),
-    (
-        "CBC / CBE", "Grade 10", "Biology", 1,
-        "Cell Biology and Biodiversity", "Ultrastructure of the Cell & Microscopy",
-        "By the end of the sub-strand, the learner should be able to:\na) relate the ultrastructure of cell organelles to their functions,\nb) prepare temporary wet mounts and calculate magnification.",
-        "How do specialized cell organelles coordinate life processes?",
-        "Learners prepare onion epidermis and cheek cell slides, observe them under light microscopes, and compare light vs electron micrographs.",
-        "Competencies: Critical thinking, Learning to learn, Digital literacy | Values: Responsibility, Care | PCIs: Health education, Lab safety",
-        "Light microscopes, glass slides, cover slips, iodine stain, micrographs",
-        "KLB Senior School Biology Grade 10", "Longhorn Senior Biology Grade 10", "", "pp. 1-20",
-        "Practical microscopy rubric, labelled biological drawings, written test"
-    ),
-    (
-        "CBC / CBE", "Grade 10", "Chemistry", 1,
-        "Inorganic Chemistry", "Atomic Structure, Electron Configuration & Periodicity",
-        "By the end of the sub-strand, the learner should be able to:\na) write s, p, d electron configurations for elements up to atomic number 36,\nb) explain periodic trends in atomic radius, ionization energy, and electronegativity.",
-        "How does electron arrangement determine an element's chemical reactivity?",
-        "Learners construct orbital diagrams, analyze ionization energy graphs, and predict chemical properties across periods and down groups.",
-        "Competencies: Critical thinking & problem solving, Learning to learn | Values: Responsibility, Integrity | PCIs: Chemical safety",
-        "Modern periodic table, atomic models, data booklets, graphing charts",
-        "KLB Senior School Chemistry Grade 10", "Spotlight Senior Chemistry Grade 10", "", "pp. 1-22",
-        "Structured questions, data interpretation exercise, written CAT"
-    ),
-    (
-        "CBC / CBE", "Grade 10", "Physics", 1,
-        "Mechanics and Thermal Physics", "Scalars, Vectors and Linear Motion",
-        "By the end of the sub-strand, the learner should be able to:\na) resolve vectors into perpendicular components,\nb) derive and apply equations of uniformly accelerated linear motion.",
-        "How do engineers predict the trajectory and stopping distance of moving vehicles?",
-        "Learners use ticker-timers and motion sensors to plot displacement-time and velocity-time graphs and calculate acceleration.",
-        "Competencies: Critical thinking & problem solving, Digital literacy | Values: Responsibility, Accuracy | PCIs: Road safety",
-        "Ticker-timer, runway, trolleys, stopwatch, metre rule, graph paper",
-        "KLB Senior School Physics Grade 10", "Moran Senior Physics Grade 10", "", "pp. 1-19",
-        "Practical lab report, graph plotting assessment, written test"
-    ),
-    (
-        "CBC / CBE", "Grade 11", "History and Citizenship", 1,
-        "Governance and Citizenship", "Constitutionalism and Devolution in Kenya",
-        "By the end of the sub-strand, the learner should be able to:\na) trace the evolution of constitutionalism in Kenya since independence,\nb) evaluate the achievements and challenges of devolved governance under the 2010 Constitution.",
-        "How has devolution transformed service delivery and citizen participation in Kenya?",
-        "Learners analyze excerpts of the Constitution of Kenya (2010), debate county budget allocation, and simulate a County Assembly session.",
-        "Competencies: Citizenship, Communication & collaboration, Critical thinking | Values: Patriotism, Social justice, Integrity | PCIs: Good governance, Human rights",
-        "Constitution of Kenya (2010), Hansard extracts, county budget charts",
-        "KLB Senior History & Citizenship Gr 11", "Oxford Senior History & Citizenship Gr 11", "", "pp. 1-21",
-        "Debate rubric, structured essay, document analysis test"
-    ),
-    (
-        "CBC / CBE", "Grade 11", "Business Studies", 1,
-        "Entrepreneurship and Finance", "Business Plan Development & Financial Statements",
-        "By the end of the sub-strand, the learner should be able to:\na) prepare a bankable business plan for a micro-enterprise,\nb) interpret income statements and statements of financial position.",
-        "Why do viable business ideas fail without proper financial planning?",
-        "Learners draft executive summaries, market analyses, and cash flow projections for a school-based enterprise project.",
-        "Competencies: Creativity & imagination, Critical thinking, Self-efficacy | Values: Integrity, Responsibility | PCIs: Financial literacy, Entrepreneurship",
-        "Sample business plans, accounting ledgers, spreadsheet templates",
-        "KLB Senior Business Studies Grade 11", "Longhorn Senior Business Studies Gr 11", "", "pp. 1-24",
-        "Business plan portfolio, accounting calculation test, oral pitch"
-    ),
-    (
-        "CBC / CBE", "Grade 12", "Geography", 1,
-        "Physical and Human Geography", "Climate Change, Sustainable Development & GIS Applications",
-        "By the end of the sub-strand, the learner should be able to:\na) analyze evidence and impacts of climate change in Kenya and globally,\nb) apply basic Geographic Information Systems (GIS) and remote sensing to map land-use changes.",
-        "How can spatial data help mitigate climate-related disasters in Kenya?",
-        "Learners interpret satellite imagery, map deforestation or urban sprawl trends, and propose climate adaptation strategies.",
-        "Competencies: Digital literacy, Critical thinking, Citizenship | Values: Responsibility, Patriotism | PCIs: Environmental conservation, Climate action",
-        "Topographical maps, satellite printouts, GIS viewer/computers, climate data tables",
-        "KLB Senior Geography Grade 12", "Oxford Senior Geography Grade 12", "", "pp. 1-25",
-        "Map & GIS practical task, research project, written examination"
-    ),
-    (
-        "CBC / CBE", "Grade 12", "English", 1,
-        "Listening, Speaking, Reading and Writing", "Critical Reading, Academic Essay Writing & Oral Presentation",
-        "By the end of the sub-strand, the learner should be able to:\na) evaluate tone, bias, and persuasive devices in non-fiction texts,\nb) write cohesive argumentative essays with proper citation and formal register.",
-        "How do writers use language to shape public opinion?",
-        "Learners deconstruct newspaper editorials, synthesize multiple viewpoints, and deliver structured persuasive speeches.",
-        "Competencies: Communication & collaboration, Critical thinking, Self-efficacy | Values: Respect, Integrity | PCIs: Media literacy, Ethics",
-        "Editorial articles, academic style guides, audio-visual speeches",
-        "KLB Senior English Grade 12", "Oxford Head Start Senior English Gr 12", "", "pp. 1-19",
-        "Argumentative essay rubric, oral presentation assessment, comprehension test"
-    ),
+SYLLABUS_BANK_ROWS = [
+    # --- EARLY YEARS (PP1 – PP2) ---
+    ("CBC / CBE", "PP1", "Language Activities", 1, "1. Listening and Speaking", "Greetings, Polite Expressions & Self-Introduction",
+     "By the end of the lesson, the learner should be able to:\na) respond appropriately to greetings and farewells,\nb) introduce themselves by name using polite expressions.",
+     "How do we greet people at home and in school?",
+     "Learners sing greeting songs, role-play polite expressions, and introduce themselves in pairs.",
+     "Competencies: Communication, Self-efficacy | Values: Respect, Love | PCIs: Social cohesion",
+     "Flashcards, puppets, picture charts", "KICD PP1 Language Design", "Longhorn Pre-Primary Language", "", "pp. 1-14", "Observation, oral questions"),
+    ("CBC / CBE", "PP1", "Mathematical Activities", 1, "1. Pre-Number Activities", "Sorting, Grouping & Matching Objects",
+     "By the end of the lesson, the learner should be able to:\na) sort and group objects according to colour, size, and shape,\nb) match equal sets of concrete objects.",
+     "How can we group objects around our classroom?",
+     "Learners collect bottle tops, leaves, and blocks and sort them by colour and size.",
+     "Competencies: Critical thinking, Learning to learn | Values: Responsibility, Unity | PCIs: Environmental awareness",
+     "Bottle tops, blocks, sorting trays", "KICD PP1 Math Design", "KLB Skillgrow Math PP1", "", "pp. 1-18", "Practical tasks, checklist"),
+    ("CBC / CBE", "PP1", "Environmental Activities", 1, "1. Myself & Personal Hygiene", "Body Parts, Handwashing & Oral Hygiene",
+     "By the end of the lesson, the learner should be able to:\na) name external body parts,\nb) demonstrate proper handwashing steps with soap and clean water.",
+     "Why is it important to wash our hands regularly?",
+     "Learners sing body-part songs and practice step-by-step handwashing at the school water station.",
+     "Competencies: Self-efficacy | Values: Responsibility | PCIs: Health promotion & hygiene",
+     "Soap, clean water, towel, body charts", "KICD PP1 Environmental Design", "", "", "pp. 1-16", "Demonstration, observation"),
+    ("CBC / CBE", "PP1", "Creative Activities", 1, "1. Picture Making & Motor Skills", "Free Drawing, Finger Painting & Gross Motor Play",
+     "By the end of the lesson, the learner should be able to:\na) make simple pictures using crayons and finger paint,\nb) perform basic balancing and ball-catching movements.",
+     "What shapes and colours can we use to draw our family?",
+     "Learners draw on manila paper using crayons and participate in outdoor ball-tossing games.",
+     "Competencies: Creativity and imagination | Values: Unity, Joy | PCIs: Child safety",
+     "Crayons, manila paper, soft balls", "KICD PP1 Creative Design", "", "", "pp. 1-20", "Portfolio, observation"),
 
-    # --------------------------------------------------------------------------
-    # 8-4-4 SECONDARY SYSTEM (FORM 3 & FORM 4)
-    # --------------------------------------------------------------------------
-    (
-        "8-4-4", "Form 3", "Mathematics", 1,
-        "Quadratic Expressions and Equations (II)", "Completing the Square, Quadratic Formula & Graphs",
-        "By the end of the sub-strand, the learner should be able to:\na) solve quadratic equations by completing the square and using the quadratic formula,\nb) draw quadratic graphs and use them to solve related equations.",
-        "How are quadratic equations applied to determine maximum profit or projectile height?",
-        "Learners derive the quadratic formula, plot smooth parabolic curves on graph paper, and determine roots and turning points.",
-        "Competencies: Critical thinking & problem solving, Learning to learn | Values: Integrity, Accuracy | PCIs: Financial literacy",
-        "Graph paper, scientific calculators, KNEC mathematical tables",
-        "KLB Secondary Mathematics Book 3", "Advancing in Mathematics Form 3", "Discovering Secondary Mathematics Bk 3", "pp. 1-22",
-        "Written exercises, graph work assessment, topical CAT"
-    ),
-    (
-        "8-4-4", "Form 3", "Chemistry", 1,
-        "Gas Laws", "Boyle's Law, Charles' Law, Combined Gas Law & Graham's Law of Diffusion",
-        "By the end of the sub-strand, the learner should be able to:\na) state Boyle's, Charles', and Graham's laws and express them mathematically,\nb) solve numerical problems involving pressure, volume, temperature, and rates of gas diffusion.",
-        "How do changes in temperature and pressure affect the volume and diffusion rate of gases?",
-        "Learners perform ammonia-hydrochloric acid cotton wool diffusion experiments, plot P-V and V-T graphs, and solve gas law problems.",
-        "Competencies: Critical thinking & problem solving, Learning to learn | Values: Responsibility, Unity | PCIs: Laboratory safety",
-        "Glass combustion tube, concentrated ammonia, concentrated HCl, cotton wool, stopwatch",
-        "KLB Secondary Chemistry Form 3", "Principles of Chemistry Form 3", "Longhorn Secondary Chemistry Bk 3", "pp. 1-24",
-        "Practical observation, numerical problem test, written CAT"
-    ),
-    (
-        "8-4-4", "Form 3", "Chemistry", 2,
-        "The Mole: Formulae and Chemical Equations", "Relative Atomic Mass, Avogadro's Constant & Empirical/Molecular Formulae",
-        "By the end of the sub-strand, the learner should be able to:\na) define the mole and relate it to relative atomic/molecular mass and Avogadro's constant,\nb) determine empirical and molecular formulae from percentage composition data.",
-        "How do chemists count atoms and molecules by weighing substances?",
-        "Learners weigh molar quantities of common elements and compounds, burn magnesium ribbon to determine empirical formula of MgO, and solve mole calculations.",
-        "Competencies: Critical thinking & problem solving, Accuracy | Values: Integrity, Responsibility | PCIs: Laboratory safety",
-        "Electronic balance, magnesium ribbon, crucible with lid, Bunsen burner, periodic table",
-        "KLB Secondary Chemistry Form 3", "Principles of Chemistry Form 3", "", "pp. 25-56",
-        "Practical lab report, structured mole calculations test"
-    ),
-    (
-        "8-4-4", "Form 3", "Biology", 1,
-        "Classification II", "General Principles of Classification & Kingdoms Monera, Protoctista and Fungi",
-        "By the end of the sub-strand, the learner should be able to:\na) explain the binomial nomenclature system of naming organisms,\nb) describe the main characteristics and economic importance of Kingdoms Monera, Protoctista, and Fungi.",
-        "Why do scientists use Latin binomial names instead of common local names?",
-        "Learners examine bread mould (Rhizopus), mushrooms, and pond water slides under microscopes and construct dichotomous keys.",
-        "Competencies: Critical thinking, Learning to learn | Values: Responsibility, Respect | PCIs: Health & hygiene, Environmental conservation",
-        "Microscopes, prepared slides, bread mould, mushrooms, hand lenses",
-        "KLB Secondary Biology Form 3", "Principles of Biology Form 3", "", "pp. 1-28",
-        "Dichotomous key construction, practical microscopy, written test"
-    ),
-    (
-        "8-4-4", "Form 3", "Physics", 1,
-        "Linear Motion", "Displacement, Velocity, Acceleration & Equations of Linear Motion",
-        "By the end of the sub-strand, the learner should be able to:\na) distinguish between distance and displacement, speed and velocity,\nb) determine acceleration due to gravity (g) using a ticker-timer or free-fall apparatus.",
-        "How can we determine acceleration due to gravity using simple laboratory apparatus?",
-        "Learners analyze ticker-tape dot patterns, calculate uniform acceleration, and solve free-fall motion numerical problems.",
-        "Competencies: Critical thinking & problem solving, Digital literacy | Values: Responsibility, Accuracy | PCIs: Road safety",
-        "Ticker-timer, power supply, carbon disc, paper tape, inclined plane, trolley",
-        "KLB Secondary Physics Form 3", "Comprehensive Secondary Physics Bk 3", "", "pp. 1-26",
-        "Practical report, graph interpretation, written CAT"
-    ),
-    (
-        "8-4-4", "Form 4", "Mathematics", 1,
-        "Matrices and Transformations", "Transformation Matrices, Combined Transformations & Area Scale Factor",
-        "By the end of the sub-strand, the learner should be able to:\na) find the matrix of a given geometric transformation,\nb) relate the determinant of a transformation matrix to the area scale factor.",
-        "How do computer graphics engines rotate, reflect, and enlarge shapes on a screen?",
-        "Learners plot unit squares on Cartesian grids, apply 2x2 transformation matrices, and verify that |det(M)| equals Area Scale Factor.",
-        "Competencies: Critical thinking & problem solving, Digital literacy | Values: Integrity, Accuracy | PCIs: ICT & Design",
-        "Graph paper, geometric sets, scientific calculators",
-        "KLB Secondary Mathematics Book 4", "Advancing in Mathematics Form 4", "Discovering Secondary Mathematics Bk 4", "pp. 1-24",
-        "Grid plotting exercise, structured KCSE-style questions"
-    ),
-    (
-        "8-4-4", "Form 4", "Chemistry", 1,
-        "Acids, Bases and Salts", "Strength of Acids/Bases, Amphoteric Oxides, Complex Ions & Water Hardness",
-        "By the end of the sub-strand, the learner should be able to:\na) distinguish between strong and weak acids/bases in terms of degree of dissociation,\nb) explain the causes and methods of removing temporary and permanent water hardness.",
-        "How does water hardness affect domestic soap usage and industrial boilers?",
-        "Learners test electrical conductivity of HCl vs ethanoic acid, investigate amphoteric hydroxides (Zn, Al, Pb), and titrate hard water with soap solution.",
-        "Competencies: Critical thinking & problem solving, Learning to learn | Values: Responsibility, Care | PCIs: Environmental conservation, Water quality",
-        "Conductivity apparatus, 0.1M HCl, 0.1M CH3COOH, Zn/Al/Pb salt solutions, soap solution, burettes",
-        "KLB Secondary Chemistry Form 4", "Principles of Chemistry Form 4", "Longhorn Secondary Chemistry Bk 4", "pp. 1-30",
-        "Qualitative analysis practical, structured essay & calculation test"
-    ),
-    (
-        "8-4-4", "Form 4", "Biology", 1,
-        "Genetics", "Concepts of Inheritance, Mendel's First Law & Sex-Linked Traits",
-        "By the end of the sub-strand, the learner should be able to:\na) distinguish between continuous and discontinuous variation,\nb) solve monohybrid inheritance problems including complete dominance, co-dominance, and ABO blood groups.",
-        "How are traits such as blood groups and haemophilia inherited from parents to offspring?",
-        "Learners measure class height/tongue-rolling variations, draw Punnett squares for monohybrid crosses, and analyze pedigree charts.",
-        "Competencies: Critical thinking & problem solving, Communication | Values: Respect, Empathy | PCIs: Health education, Genetic counseling",
-        "Genetic cross charts, beads/beans for probability simulation, pedigree diagrams",
-        "KLB Secondary Biology Form 4", "Principles of Biology Form 4", "", "pp. 1-34",
-        "Genetic cross problem set, pedigree analysis, KCSE topical test"
-    ),
-    (
-        "8-4-4", "Form 4", "History and Government", 1,
-        "World Wars", "Causes, Course and Results of the First and Second World Wars",
-        "By the end of the sub-strand, the learner should be able to:\na) analyze the long-term and immediate causes of World War I and World War II,\nb) evaluate the political, economic, and social impacts of the World Wars on Africa and the world.",
-        "How did the World Wars accelerate the rise of African nationalism?",
-        "Learners examine historical maps of European alliances, discuss the role of the League of Nations and UNO, and write analytical essays.",
-        "Competencies: Citizenship, Critical thinking, Communication | Values: Peace, Patriotism, Social justice | PCIs: Conflict resolution, International relations",
-        "World history wall maps, primary source excerpts, timeline charts",
-        "KLB History and Government Form 4", "Evolving World History Form 4", "", "pp. 1-28",
-        "KCSE essay questions, map identification, oral discussion"
-    ),
-    (
-        "8-4-4", "Form 4", "Business Studies", 1,
-        "Source Documents and Books of Original Entry", "Cash Books, Journals, Ledgers and Trial Balance",
-        "By the end of the sub-strand, the learner should be able to:\na) record business transactions from source documents into appropriate journals and three-column cash books,\nb) post entries to ledger accounts and extract a Trial Balance.",
-        "How do books of original entry prevent fraud and errors in business accounting?",
-        "Learners examine sample invoices, credit notes, and receipts, record transactions in a three-column cash book, and balance ledger accounts.",
-        "Competencies: Critical thinking & problem solving, Integrity | Values: Honesty, Accountability, Responsibility | PCIs: Financial literacy, Anti-corruption",
-        "Sample invoices, receipts, ledger ruling sheets, calculators",
-        "KLB Secondary Business Studies Form 4", "Inventor Secondary Business Studies Bk 4", "", "pp. 1-36",
-        "Practical bookkeeping exercise, Trial Balance extraction test"
-    ),
+    ("CBC / CBE", "PP2", "Language Activities", 1, "1. Phonics & Reading Readiness", "Letter Sounds (a-z), CVC Words & Sight Words",
+     "By the end of the lesson, the learner should be able to:\na) articulate letter sounds a-z accurately,\nb) blend three-letter CVC words and read short picture sentences.",
+     "How do letter sounds help us read new words?",
+     "Learners blend letter cards on pocket charts and read illustrated story cards in small groups.",
+     "Competencies: Communication, Learning to learn | Values: Responsibility | PCIs: Literacy",
+     "Alphabet cards, pocket chart, storybooks", "KICD PP2 Language Design", "Oxford Pre-Primary English", "", "pp. 15-38", "Oral reading, flashcards"),
+    ("CBC / CBE", "PP2", "Mathematical Activities", 1, "1. Numbers & Operations", "Numbers 1-50, Addition up to 10 & Subtraction Within 10",
+     "By the end of the lesson, the learner should be able to:\na) count and write numbers 1-50,\nb) add and subtract concrete objects within 10.",
+     "How do we put objects together or take them away?",
+     "Learners use counters and number lines to solve practical addition and subtraction stories.",
+     "Competencies: Critical thinking | Values: Honesty, Sharing | PCIs: Financial literacy basics",
+     "Counters, abacus, number cards", "KICD PP2 Math Design", "KLB Skillgrow Math PP2", "", "pp. 20-55", "Written & practical work"),
+
+    # --- LOWER PRIMARY (GRADES 1 – 3) ---
+    ("CBC / CBE", "Grade 1", "Mathematics", 1, "1. Numbers", "Whole Numbers (1-100), Place Value & Addition/Subtraction",
+     "By the end of the lesson, the learner should be able to:\na) identify place value of digits in ones and tens,\nb) add and subtract two-digit numbers without regrouping.",
+     "How do we group tens and ones when counting?",
+     "Learners bundle sticks in groups of ten and use place-value tins to add and subtract numbers.",
+     "Competencies: Critical thinking, Communication | Values: Integrity, Unity | PCIs: Peer learning",
+     "Counting sticks, place-value tins, number charts", "KICD Grade 1 Math Design", "KLB Tusome Mathematics Gd 1", "", "pp. 1-48", "Written exercises, oral Q&A"),
+    ("CBC / CBE", "Grade 1", "English", 1, "1. Listening, Speaking & Reading", "Welcome, Greetings, Family & Simple Present Tense",
+     "By the end of the lesson, the learner should be able to:\na) use polite greetings and pronouns in short dialogues,\nb) read short leveled passages fluently and answer comprehension questions.",
+     "Why should we use polite words when speaking to others?",
+     "Learners role-play family dialogues and read leveled Tusome stories in pairs.",
+     "Competencies: Communication and collaboration | Values: Respect, Love | PCIs: Family life",
+     "Tusome readers, word wall, picture cards", "KICD Grade 1 English Design", "KLB Tusome English Gd 1", "", "pp. 1-42", "Oral reading, comprehension"),
+    ("CBC / CBE", "Grade 1", "Environmental Activities", 1, "1. Social & Natural Environment", "Weather, Water Sources, Soil & Personal Safety",
+     "By the end of the lesson, the learner should be able to:\na) record daily weather conditions using symbols,\nb) identify safe water sources and practice personal hygiene.",
+     "How does the weather affect what we wear each day?",
+     "Learners observe daily weather outside class and update a classroom weather chart.",
+     "Competencies: Citizenship, Digital literacy | Values: Responsibility | PCIs: Environmental conservation",
+     "Weather chart, water samples, soil samples", "KICD Grade 1 Environmental Design", "Oxford Everyday Hygiene & Env Gd 1", "", "pp. 1-50", "Project, observation"),
+
+    ("CBC / CBE", "Grade 2", "Mathematics", 1, "1. Numbers & Measurement", "Numbers up to 500, Fractions (1/2, 1/4) & Standard Units (m, kg, L)",
+     "By the end of the lesson, the learner should be able to:\na) represent halves and quarters of whole objects,\nb) measure length in metres, mass in kilograms, and capacity in litres.",
+     "How do we measure length, mass, and liquids accurately?",
+     "Learners fold paper strips into halves/quarters and measure classroom items using 1-metre sticks.",
+     "Competencies: Critical thinking, Creativity | Values: Honesty, Fairness | PCIs: Consumer awareness",
+     "Metre rule, 1kg mass, 1-litre containers", "KICD Grade 2 Math Design", "KLB Tusome Mathematics Gd 2", "", "pp. 1-64", "Practical measurement, quiz"),
+    ("CBC / CBE", "Grade 2", "English", 1, "1. Grammar, Reading & Guided Writing", "School, Transport, Past Tense & Punctuation",
+     "By the end of the lesson, the learner should be able to:\na) construct simple sentences using past tense verbs,\nb) write short guided paragraphs with capital letters and full stops.",
+     "How do we talk about events that happened yesterday?",
+     "Learners read short stories on transport and write 4-sentence paragraphs about their journey to school.",
+     "Competencies: Communication, Self-efficacy | Values: Responsibility | PCIs: Road safety",
+     "Storybooks, sentence strips, flashcards", "KICD Grade 2 English Design", "KLB Tusome English Gd 2", "", "pp. 1-58", "Writing rubric, oral Q&A"),
+
+    ("CBC / CBE", "Grade 3", "Mathematics", 1, "1. Numbers, Multiplication & Division", "Whole Numbers up to 1,000, Multiplication Tables (up to 10x10) & Division",
+     "By the end of the lesson, the learner should be able to:\na) multiply single-digit numbers up to 10x10,\nb) divide two-digit numbers by single-digit divisors without remainder.",
+     "How is multiplication related to repeated addition and division?",
+     "Learners arrange counters in equal rows and columns to build multiplication and division fact families.",
+     "Competencies: Critical thinking, Learning to learn | Values: Unity, Integrity | PCIs: Problem solving",
+     "Multiplication chart, counters, worksheets", "KICD Grade 3 Math Design", "KLB Tusome Mathematics Gd 3", "", "pp. 1-72", "Written test, drills"),
+    ("CBC / CBE", "Grade 3", "Environmental Activities", 1, "1. Resources & Conservation", "Soil Types, Water Harvesting, Balanced Diet & Waste Management",
+     "By the end of the lesson, the learner should be able to:\na) compare properties of sand, clay, and loam soils,\nb) practice reducing, reusing, and recycling waste at school.",
+     "How can we keep our school compound clean and conserve water?",
+     "Learners test water retention in sand, clay, and loam soils and sort recyclable materials.",
+     "Competencies: Citizenship, Critical thinking | Values: Patriotism, Responsibility | PCIs: Climate change & waste",
+     "Soil samples, funnels, recycling bins", "KICD Grade 3 Environmental Design", "Longhorn Environmental Activities Gd 3", "", "pp. 1-60", "Experiment, observation"),
+
+    # --- UPPER PRIMARY: GRADE 4 ---
+    ("CBC / CBE", "Grade 4", "Mathematics", 1, "1. Numbers", "Whole Numbers up to 10,000, Place Value, Rounding Off & Roman Numerals (I-X)",
+     "By the end of the lesson, the learner should be able to:\na) identify place value and total value of digits up to tens of thousands,\nb) round off numbers to the nearest 10 and 100 and read Roman numerals I-X.",
+     "How do we use place value to compare and round off numbers in daily life?",
+     "Learners use place-value charts and number cards to order and round off numbers.",
+     "Competencies: Critical thinking, Communication | Values: Integrity, Accuracy | PCIs: Financial literacy",
+     "Place-value charts, number cards, abacus", "KICD Grade 4 Math Design", "KLB Visionary Mathematics Gd 4", "", "pp. 1-24", "Written exercises, oral Q&A"),
+    ("CBC / CBE", "Grade 4", "Mathematics", 2, "1. Numbers", "Addition, Subtraction, Multiplication & Division of Whole Numbers",
+     "By the end of the lesson, the learner should be able to:\na) add and subtract up to 4-digit numbers with and without regrouping,\nb) multiply 2-digit numbers and divide 2-digit numbers by single-digit divisors.",
+     "How do multiplication and division help us share items equally?",
+     "Learners solve real-life shopping and sharing word problems in pairs.",
+     "Competencies: Problem solving, Collaboration | Values: Fairness, Honesty | PCIs: Consumer education",
+     "Counters, multiplication charts, worksheets", "KICD Grade 4 Math Design", "KLB Visionary Mathematics Gd 4", "", "pp. 25-52", "Topical quiz, written test"),
+    ("CBC / CBE", "Grade 4", "Mathematics", 3, "1. Numbers", "Proper, Improper & Mixed Fractions and Decimals (Tenths & Hundredths)",
+     "By the end of the lesson, the learner should be able to:\na) convert between improper fractions and mixed numbers,\nb) identify and write decimals up to hundredths using place-value grids.",
+     "How are fractions and decimals related when measuring parts of a whole?",
+     "Learners shade 100-square grids to represent tenths and hundredths.",
+     "Competencies: Critical thinking, Creativity | Values: Responsibility | PCIs: Peer learning",
+     "100-square grids, fraction strips", "KICD Grade 4 Math Design", "KLB Visionary Mathematics Gd 4", "", "pp. 53-78", "Practical grid work, test"),
+    ("CBC / CBE", "Grade 4", "Mathematics", 4, "2. Measurement", "Length (cm/m/km), Perimeter, Area, Mass, Capacity, Time & Money",
+     "By the end of the lesson, the learner should be able to:\na) calculate perimeter and area of rectangles and squares using unit squares,\nb) convert units of time and work out Kenyan currency shopping bills.",
+     "How do we calculate the distance around and space inside a rectangular garden?",
+     "Learners measure classroom objects and prepare mock Kenyan shilling budgets.",
+     "Competencies: Financial literacy, Critical thinking | Values: Honesty | PCIs: Entrepreneurial skills",
+     "Metre rules, square grids, replica Kenyan currency", "KICD Grade 4 Math Design", "KLB Visionary Mathematics Gd 4", "", "pp. 79-115", "Practical measurement"),
+    ("CBC / CBE", "Grade 4", "Mathematics", 5, "3. Geometry, Algebra & Data Handling", "Angles, 2D/3D Shapes, Simple Equations & Tally/Bar Graphs",
+     "By the end of the lesson, the learner should be able to:\na) identify right, acute, and obtuse angles in the environment,\nb) represent collected data using tally marks and bar graphs.",
+     "How do bar graphs help us compare information quickly?",
+     "Learners collect class data (e.g., favorite fruits) and draw bar graphs.",
+     "Competencies: Digital literacy, Critical thinking | Values: Unity | PCIs: Environmental awareness",
+     "Geometrical sets, graph paper, 3D shape models", "KICD Grade 4 Math Design", "KLB Visionary Mathematics Gd 4", "", "pp. 116-142", "Data project, quiz"),
+
+    ("CBC / CBE", "Grade 4", "Science and Technology", 1, "1. Living Things & Their Environment", "Characteristics of Living Things, Plants & Animals",
+     "By the end of the lesson, the learner should be able to:\na) identify characteristics of plants and animals as living things,\nb) classify plants into flowering and non-flowering and animals into vertebrates and invertebrates.",
+     "How do we distinguish vertebrates from invertebrates in our local environment?",
+     "Learners observe plants and small animals around the school compound and group them.",
+     "Competencies: Critical thinking, Citizenship | Values: Stewardship, Respect | PCIs: Biodiversity",
+     "Hand lenses, plant specimens, animal charts", "KICD Grade 4 Science & Tech Design", "Oxford Science & Tech Gd 4", "", "pp. 1-26", "Observation checklist, quiz"),
+    ("CBC / CBE", "Grade 4", "Science and Technology", 2, "2. Human Body Systems", "Human Digestive System Parts, Functions & Dental Care",
+     "By the end of the lesson, the learner should be able to:\na) identify parts of the human digestive system and state their functions,\nb) describe types of teeth and practice proper oral hygiene.",
+     "What happens to food from the time we chew it in the mouth until digestion is complete?",
+     "Learners model the digestive system using locally available materials and examine teeth models.",
+     "Competencies: Self-efficacy, Creativity | Values: Responsibility | PCIs: Health & hygiene",
+     "Digestive system chart, teeth model, clay/cartons", "KICD Grade 4 Science & Tech Design", "Oxford Science & Tech Gd 4", "", "pp. 27-50", "Model assessment, test"),
+    ("CBC / CBE", "Grade 4", "Science and Technology", 3, "3. Digital Devices & Coding", "Computer Hardware Functions, Word Processing & Scratch Visual Coding",
+     "By the end of the lesson, the learner should be able to:\na) create, format, and save a document in a word processor,\nb) arrange visual coding blocks in Scratch to move a sprite.",
+     "How do digital devices process and store the work we create?",
+     "Learners type a short paragraph on digital safety and build a simple Scratch sequence.",
+     "Competencies: Digital literacy, Creativity | Values: Integrity | PCIs: Online safety",
+     "Computers/tablets, word processor, ScratchJr/Scratch", "KICD Grade 4 Science & Tech Design", "Oxford Science & Tech Gd 4", "", "pp. 51-76", "Practical ICT task"),
+    ("CBC / CBE", "Grade 4", "Science and Technology", 4, "4. Matter, Force & Energy", "States of Matter, Floating & Sinking, Light, Heat, Sound & Moon Phases",
+     "By the end of the lesson, the learner should be able to:\na) compare properties of solids, liquids, and gases and investigate floating/sinking,\nb) demonstrate shadow formation and identify phases of the moon.",
+     "Why do some objects float on water while others sink?",
+     "Learners test different materials in water basins and record shadow lengths during the day.",
+     "Competencies: Inquiry, Problem solving | Values: Responsibility | PCIs: Water safety",
+     "Water basins, wood/metal/plastic objects, torches", "KICD Grade 4 Science & Tech Design", "Oxford Science & Tech Gd 4", "", "pp. 77-104", "Experiment report"),
+
+    ("CBC / CBE", "Grade 4", "Agriculture and Nutrition", 1, "1. Conservation of Resources", "Soil Conservation, Compost Manure & Water Conservation in Farming",
+     "By the end of the lesson, the learner should be able to:\na) prepare compost manure using organic kitchen and farm waste,\nb) practice drip irrigation using recycled plastic bottles to conserve water.",
+     "How can we improve soil fertility and save water in our school garden?",
+     "Learners construct a compost heap and install bottle drip irrigators on vegetable beds.",
+     "Competencies: Citizenship, Self-efficacy | Values: Stewardship | PCIs: Environmental conservation",
+     "Garden tools, organic waste, plastic bottles", "KICD Grade 4 Agric & Nutrition Design", "Mountain Top Agric & Nutrition Gd 4", "", "pp. 1-28", "Garden project rubric"),
+    ("CBC / CBE", "Grade 4", "Agriculture and Nutrition", 2, "2. Food Production & Nutrition", "Growing Vegetables, Caring for Domestic Animals & Balanced Meals",
+     "By the end of the lesson, the learner should be able to:\na) establish and care for indigenous vegetables in a container or seedbed,\nb) plan a balanced meal using carbohydrates, proteins, and vitamins.",
+     "Why should we include indigenous vegetables in our daily diet?",
+     "Learners sow vegetable seeds, water seedlings, and classify local foods into nutrient groups.",
+     "Competencies: Critical thinking, Creativity | Values: Responsibility | PCIs: Food security & nutrition",
+     "Vegetable seeds, watering cans, food group charts", "KICD Grade 4 Agric & Nutrition Design", "Mountain Top Agric & Nutrition Gd 4", "", "pp. 29-56", "Practical logbook"),
+    ("CBC / CBE", "Grade 4", "Agriculture and Nutrition", 3, "3. Hygiene & Production Techniques", "Personal Grooming, Cleaning Home Surfaces, Basic Stitches & Laundry",
+     "By the end of the lesson, the learner should be able to:\na) demonstrate sweeping, dusting, mopping, and safe kitchen hygiene,\nb) make tacking and running stitches and fix a loose button.",
+     "How do cleanliness and basic garment repair promote healthy living?",
+     "Learners practice basic hand stitches on fabric swatches and clean classroom surfaces.",
+     "Competencies: Self-efficacy, Learning to learn | Values: Cleanliness, Diligence | PCIs: Preventive health",
+     "Needles, thread, buttons, fabric, cleaning tools", "KICD Grade 4 Agric & Nutrition Design", "Mountain Top Agric & Nutrition Gd 4", "", "pp. 57-84", "Needlework portfolio"),
+
+    ("CBC / CBE", "Grade 4", "Social Studies", 1, "1. Natural & Built Environments", "8 Compass Points, Physical Features, Weather & Historic Sites in the County",
+     "By the end of the lesson, the learner should be able to:\na) locate physical features in the county using the 8 cardinal and intercardinal points,\nb) identify historic built environments and ways of conserving them.",
+     "How do physical features influence where people settle in our county?",
+     "Learners draw a county sketch map showing rivers, hills, and historic landmarks.",
+     "Competencies: Citizenship, Critical thinking | Values: Patriotism | PCIs: Cultural heritage",
+     "County map, compass, atlas", "KICD Grade 4 Social Studies Design", "KLB Visionary Social Studies Gd 4", "", "pp. 1-34", "Map work test"),
+    ("CBC / CBE", "Grade 4", "Social Studies", 2, "2. People, Resources & Governance", "Population Distribution, County Economic Activities & County Government Structure",
+     "By the end of the lesson, the learner should be able to:\na) describe major economic activities and sustainable resource use in the county,\nb) outline the roles of the County Governor, County Assembly, and MCA.",
+     "How does the County Government deliver services to citizens?",
+     "Learners role-play a County Assembly session and list local economic activities.",
+     "Competencies: Citizenship, Communication | Values: Patriotism, Peace | PCIs: Civic education",
+     "County governance chart, resource map", "KICD Grade 4 Social Studies Design", "KLB Visionary Social Studies Gd 4", "", "pp. 35-68", "Oral presentation, quiz"),
+
+    ("CBC / CBE", "Grade 4", "CRE", 1, "1. Creation & The Holy Bible", "Self-Awareness, God as Creator, Books of the Bible & Bible Stories",
+     "By the end of the lesson, the learner should be able to:\na) appreciate themselves as uniquely created in God's image,\nb) classify Old and New Testament books and draw moral lessons from Zacchaeus and Balaam.",
+     "How can we show respect for the Holy Bible and care for God's creation?",
+     "Learners recite Bible memory verses and dramatize the story of Zacchaeus.",
+     "Competencies: Self-efficacy, Communication | Values: Respect, Honesty | PCIs: Spiritual & moral values",
+     "Good News Bible, flashcards", "KICD Grade 4 CRE Design", "KLB Visionary CRE Gd 4", "", "pp. 1-42", "Oral Q&A, dramatization"),
+    ("CBC / CBE", "Grade 4", "CRE", 2, "2. Life of Jesus Christ & Christian Values", "Birth of Jesus, Miracles, Parables, Trust, Obedience & The Lord's Prayer",
+     "By the end of the lesson, the learner should be able to:\na) narrate miracles of Jesus (healing Blind Bartimaeus and the ten lepers),\nb) practice Christian values of gratitude, truthfulness, and obedience.",
+     "What lessons on gratitude do we learn from the healing of the ten lepers?",
+     "Learners read Luke 17:11-19 and compose prayers of thanksgiving.",
+     "Competencies: Citizenship, Communication | Values: Love, Integrity | PCIs: Social cohesion",
+     "Good News Bible, picture charts", "KICD Grade 4 CRE Design", "KLB Visionary CRE Gd 4", "", "pp. 43-86", "Written & oral assessment"),
+
+    # --- UPPER PRIMARY: GRADE 5 & GRADE 6 ---
+    ("CBC / CBE", "Grade 5", "Mathematics", 1, "1. Numbers", "Place Value up to Hundreds of Thousands, Divisibility Tests, HCF, LCM, Fractions & Decimals",
+     "By the end of the lesson, the learner should be able to:\na) apply divisibility tests (2, 5, 10) and determine HCF and LCM,\nb) add, subtract, and order fractions and decimals up to thousandths.",
+     "How do HCF and LCM help solve practical grouping and scheduling problems?",
+     "Learners factorize numbers using factor trees and add/subtract unlike fractions.",
+     "Competencies: Critical thinking, Problem solving | Values: Integrity | PCIs: Financial literacy",
+     "Number cards, fraction strips, place-value charts", "KICD Grade 5 Math Design", "KLB Visionary Mathematics Gd 5", "", "pp. 1-48", "Written exercises, CAT"),
+    ("CBC / CBE", "Grade 5", "Mathematics", 2, "2. Measurement, Geometry & Algebra", "Area of Triangles, Volume of Cuboids, Budgets/Taxes, Angles & Linear Equations",
+     "By the end of the lesson, the learner should be able to:\na) calculate area of triangles and volume of cubes and cuboids,\nb) measure angles using a protractor and solve simple algebraic equations.",
+     "How do we calculate the volume of rectangular water tanks and storage boxes?",
+     "Learners pack unit cubes into cuboids and measure angles with protractors.",
+     "Competencies: Critical thinking, Creativity | Values: Honesty, Accuracy | PCIs: Consumer education",
+     "Unit cubes, protractors, cuboid boxes", "KICD Grade 5 Math Design", "KLB Visionary Mathematics Gd 5", "", "pp. 49-102", "Practical & written test"),
+
+    ("CBC / CBE", "Grade 5", "Science and Technology", 1, "1. Living Things & Human Body", "Classification of Plants/Animals, Sense Organs & Human Breathing System",
+     "By the end of the lesson, the learner should be able to:\na) describe parts and functions of the human breathing system,\nb) explain prevention of common respiratory illnesses.",
+     "How does air move into and out of the human lungs during breathing?",
+     "Learners construct a bell-jar lung model using balloons and plastic bottles.",
+     "Competencies: Creativity, Critical thinking | Values: Responsibility | PCIs: Respiratory health",
+     "Plastic bottles, balloons, straws, breathing chart", "KICD Grade 5 Science & Tech Design", "Oxford Science & Tech Gd 5", "", "pp. 1-42", "Model construction, quiz"),
+    ("CBC / CBE", "Grade 5", "Science and Technology", 2, "2. Matter, Mixtures, Energy & Coding", "Separating Mixtures, Heat Transfer, Sound Energy & Scratch Interactive Games",
+     "By the end of the lesson, the learner should be able to:\na) separate heterogeneous mixtures using filtration, decanting, sieving, and magnetism,\nb) create interactive animations and games using loops in Scratch.",
+     "Which separation technique works best for iron filings mixed with sand?",
+     "Learners perform filtration and magnetic separation experiments and build a Scratch game.",
+     "Competencies: Digital literacy, Inquiry | Values: Responsibility | PCIs: Cyber ethics",
+     "Filter paper, funnels, magnets, computers, Scratch", "KICD Grade 5 Science & Tech Design", "Oxford Science & Tech Gd 5", "", "pp. 43-88", "Lab & coding assessment"),
+
+    ("CBC / CBE", "Grade 5", "Agriculture and Nutrition", 1, "1. Soil Erosion Control & Crop/Animal Care", "Controlling Soil Erosion, Nursery Beds, Organic Gardening & Small Domestic Animals",
+     "By the end of the lesson, the learner should be able to:\na) construct mulching beds and gabions to prevent soil erosion,\nb) manage nursery bed seedlings and care for poultry/rabbits.",
+     "How do cover crops and mulching protect topsoil from raindrop erosion?",
+     "Learners establish nursery beds and apply organic mulch on school farm plots.",
+     "Competencies: Self-efficacy, Citizenship | Values: Stewardship | PCIs: Climate change",
+     "Garden tools, mulch, seeds, watering cans", "KICD Grade 5 Agric & Nutrition Design", "KLB Visionary Agric & Nutrition Gd 5", "", "pp. 1-38", "Farm practical rubric"),
+    ("CBC / CBE", "Grade 5", "Agriculture and Nutrition", 2, "2. Food Preservation, Cookery & Needlework", "Food Preservation Methods, Dry/Moist Cooking, Decorative Stitches & Stain Removal",
+     "By the end of the lesson, the learner should be able to:\na) preserve perishable foods using sun-drying, smoking, and refrigeration,\nb) mend garment tears and launder white and coloured clothes properly.",
+     "Why must white and coloured garments be sorted before laundering?",
+     "Learners practice decorative stitches and demonstrate stain removal techniques.",
+     "Competencies: Creativity, Self-efficacy | Values: Responsibility, Cleanliness | PCIs: Food hygiene",
+     "Needles, thread, fabric swatches, laundry basin", "KICD Grade 5 Agric & Nutrition Design", "KLB Visionary Agric & Nutrition Gd 5", "", "pp. 39-76", "Practical assessment"),
+
+    ("CBC / CBE", "Grade 6", "Mathematics", 1, "1. Numbers & Percentages", "Whole Numbers up to Millions, Squares/Square Roots, Fractions, Decimals & Percentages",
+     "By the end of the lesson, the learner should be able to:\na) calculate squares and square roots of whole numbers and fractions,\nb) convert fractions and decimals into percentages and solve discount problems.",
+     "How are percentages used to calculate profit, loss, and bank interest?",
+     "Learners solve real-life percentage discount and profit/loss shopping scenarios.",
+     "Competencies: Financial literacy, Critical thinking | Values: Integrity | PCIs: Consumer protection",
+     "Number grids, calculators, price tags", "KICD Grade 6 Math Design", "KLB Visionary Mathematics Gd 6", "", "pp. 1-52", "Written exercises, CAT"),
+    ("CBC / CBE", "Grade 6", "Mathematics", 2, "2. Measurement, Geometry, Algebra & KPSEA Revision", "Circumference, Area, Volume, Speed, Angles, Pie Charts & KPSEA Drills",
+     "By the end of the lesson, the learner should be able to:\na) calculate circumference of circles, volume of cuboids, and average speed,\nb) construct and interpret pie charts and solve KPSEA revision questions.",
+     "How do we determine average speed during a journey?",
+     "Learners measure circular objects to approximate pi and draw pie charts using protractors.",
+     "Competencies: Problem solving, Analytical reasoning | Values: Diligence | PCIs: Road safety",
+     "Circular tins, string, protractors, KPSEA past papers", "KICD Grade 6 Math Design", "KLB Visionary Mathematics Gd 6", "", "pp. 53-110", "KPSEA mock test"),
+
+    ("CBC / CBE", "Grade 6", "Science and Technology", 1, "1. Living Things & Human Circulatory System", "Pollination/Fertilisation in Plants, Human Circulatory System & Communicable Diseases",
+     "By the end of the lesson, the learner should be able to:\na) describe parts of a flower, pollination, and fertilisation,\nb) explain functions of the heart, blood vessels, and blood components.",
+     "How does the heart pump oxygenated and deoxygenated blood around the body?",
+     "Learners dissect a hibiscus flower and trace blood circulation on anatomical charts.",
+     "Competencies: Inquiry, Critical thinking | Values: Responsibility | PCIs: Preventive health",
+     "Hibiscus flowers, hand lenses, circulatory chart", "KICD Grade 6 Science & Tech Design", "Oxford Science & Tech Gd 6", "", "pp. 1-48", "Flower dissection & test"),
+    ("CBC / CBE", "Grade 6", "Science and Technology", 2, "2. Spreadsheets, Coding, Light & Electric Circuits", "Spreadsheets Formulas, Scratch Conditionals, Light Reflection/Refraction & Electric Circuits",
+     "By the end of the lesson, the learner should be able to:\na) enter formulas (SUM, AVERAGE) and generate charts in a spreadsheet,\nb) assemble simple electric circuits and investigate reflection and refraction of light.",
+     "What happens to light rays when they pass from air into water or glass?",
+     "Learners build dry-cell bulb circuits and observe pencil bending in a glass of water.",
+     "Competencies: Digital literacy, Creativity | Values: Safety | PCIs: Electrical & cyber safety",
+     "Dry cells, bulbs, wires, mirrors, glass tumblers, PCs", "KICD Grade 6 Science & Tech Design", "Oxford Science & Tech Gd 6", "", "pp. 49-98", "Practical lab & ICT test"),
+
+    ("CBC / CBE", "Grade 6", "Social Studies", 1, "1. Natural & Built Environments in Eastern Africa", "Countries of Eastern Africa, Relief, Rift Valley, Lakes & Climate Zones",
+     "By the end of the lesson, the learner should be able to:\na) locate countries, major mountains, lakes, and the Rift Valley in Eastern Africa,\nb) describe climate and vegetation zones of Eastern Africa.",
+     "How does relief influence rainfall distribution across Eastern Africa?",
+     "Learners draw a map of Eastern Africa marking Rift Valley lakes and highlands.",
+     "Competencies: Citizenship, Critical thinking | Values: Stewardship | PCIs: Climate change",
+     "Atlas, wall map of Eastern Africa", "KICD Grade 6 Social Studies Design", "KLB Visionary Social Studies Gd 6", "", "pp. 1-46", "Map work test"),
+    ("CBC / CBE", "Grade 6", "Social Studies", 2, "2. People, EAC Cooperation, Governance & KPSEA Revision", "Migration/Settlement, East African Community (EAC), Struggle for Independence & Constitution",
+     "By the end of the lesson, the learner should be able to:\na) explain objectives and benefits of the East African Community (EAC),\nb) trace Kenya's struggle for independence and uphold national values in the Constitution.",
+     "How does regional trade within the EAC create jobs and economic growth?",
+     "Learners debate benefits of EAC integration and complete KPSEA integrated revision.",
+     "Competencies: Citizenship, Communication | Values: Patriotism, Unity | PCIs: Regional integration",
+     "EAC map, Constitution summary, KPSEA revision papers", "KICD Grade 6 Social Studies Design", "KLB Visionary Social Studies Gd 6", "", "pp. 47-95", "KPSEA practice exam"),
+    # --- JUNIOR SCHOOL: GRADE 7 ---
+    ("CBC / CBE", "Grade 7", "Mathematics", 1, "1. Numbers", "Whole Numbers, Factors, Prime Numbers, Integers, Fractions & Decimals",
+     "By the end of the lesson, the learner should be able to:\na) perform combined operations on integers, fractions, and decimals,\nb) express composite numbers as products of prime factors.",
+     "How do positive and negative integers represent temperatures, altitudes, and bank balances?",
+     "Learners use number lines to add/subtract integers and factorize numbers in pairs.",
+     "Competencies: Critical thinking, Problem solving | Values: Honesty, Diligence | PCIs: Financial literacy",
+     "Number line charts, fraction strips, worksheets", "KICD Grade 7 Math Design", "KLB Top Scholar Mathematics Gd 7", "", "pp. 1-34", "Written exercises, CAT"),
+    ("CBC / CBE", "Grade 7", "Mathematics", 2, "2. Algebra", "Algebraic Expressions, Linear Equations in One Unknown & Linear Inequalities",
+     "By the end of the lesson, the learner should be able to:\na) form and simplify algebraic expressions from real-life situations,\nb) solve linear equations and represent simple inequalities on a number line.",
+     "How do algebraic equations help us find unknown quantities in shopping and measurement?",
+     "Learners use beam-balance models to solve linear equations step by step.",
+     "Competencies: Critical thinking, Analytical reasoning | Values: Integrity | PCIs: Consumer awareness",
+     "Algebra tiles, number line charts", "KICD Grade 7 Math Design", "KLB Top Scholar Mathematics Gd 7", "", "pp. 35-62", "Algebra quiz, assignment"),
+    ("CBC / CBE", "Grade 7", "Mathematics", 3, "3. Measurement, Geometry & Data Handling", "Pythagorean Relationship, Area/Volume, Angles, Geometrical Constructions & Data Graphs",
+     "By the end of the lesson, the learner should be able to:\na) apply the Pythagorean relationship to right-angled triangles and compute area/volume,\nb) bisect lines and angles using a ruler and pair of compasses.",
+     "How do builders use the Pythagorean relationship to verify right-angled corners?",
+     "Learners construct perpendicular bisectors and 60°/90° angles using geometrical instruments.",
+     "Competencies: Creativity, Spatial reasoning | Values: Precision | PCIs: Environmental design",
+     "Geometrical sets, graph paper, 3D models", "KICD Grade 7 Math Design", "KLB Top Scholar Mathematics Gd 7", "", "pp. 63-98", "Construction practical & test"),
+
+    ("CBC / CBE", "Grade 7", "Integrated Science", 1, "1. Scientific Investigation", "Laboratory Safety, Hazard Symbols, Basic Apparatus & SI Units",
+     "By the end of the lesson, the learner should be able to:\na) interpret laboratory hazard symbols and observe safety rules,\nb) measure length, mass, time, temperature, and volume using SI units accurately.",
+     "Why is standardized measurement in SI units essential in science and trade?",
+     "Learners measure liquid volumes using measuring cylinders and read laboratory thermometers.",
+     "Competencies: Self-efficacy, Critical thinking | Values: Responsibility | PCIs: Occupational & lab safety",
+     "Beakers, measuring cylinders, thermometers, hazard charts", "KICD Grade 7 Integrated Science Design", "KLB Top Scholar Integrated Science Gd 7", "", "pp. 1-30", "Lab safety & measurement practical"),
+    ("CBC / CBE", "Grade 7", "Integrated Science", 2, "2. Mixtures, Elements & Compounds", "Separating Mixtures (Chromatography, Crystallization, Distillation) & Acids, Bases and Indicators",
+     "By the end of the lesson, the learner should be able to:\na) separate mixtures using simple distillation, chromatography, and solvent extraction,\nb) classify household substances as acidic or basic using plant-extract and commercial indicators.",
+     "How can plant flower extracts act as natural acid-base indicators?",
+     "Learners extract hibiscus/red-cabbage pigment and test lemon juice, wood ash, soap, and vinegar.",
+     "Competencies: Inquiry, Creativity | Values: Stewardship | PCIs: Consumer & environmental safety",
+     "Filter paper, hibiscus flowers, litmus, test tubes", "KICD Grade 7 Integrated Science Design", "KLB Top Scholar Integrated Science Gd 7", "", "pp. 31-62", "Indicator lab report"),
+    ("CBC / CBE", "Grade 7", "Integrated Science", 3, "3. Living Things & Force/Energy", "Human Excretory System (Skin & Kidneys), Static Electricity & Magnetism",
+     "By the end of the lesson, the learner should be able to:\na) describe parts and functions of the human skin and urinary system,\nb) demonstrate magnetic attraction/repulsion and charging by friction.",
+     "How do the kidneys and skin remove metabolic waste products from the body?",
+     "Learners examine kidney models and investigate magnetic poles using bar magnets and iron filings.",
+     "Competencies: Critical thinking, Self-efficacy | Values: Responsibility | PCIs: Personal health",
+     "Kidney/skin models, bar magnets, iron filings, polythene rods", "KICD Grade 7 Integrated Science Design", "KLB Top Scholar Integrated Science Gd 7", "", "pp. 63-94", "Practical & topical test"),
+
+    ("CBC / CBE", "Grade 7", "Pre-Technical Studies", 1, "1. Foundations & Technical Drawing", "Workshop Safety, First Aid, Freehand Sketching & Geometrical Constructions",
+     "By the end of the lesson, the learner should be able to:\na) apply workshop fire and electrical safety rules and administer basic first aid,\nb) draw freehand sketches and construct polygons and tangents using drawing instruments.",
+     "How do technical drawings communicate exact dimensions to engineers and builders?",
+     "Learners practice freehand isometric sketching and bisect lines/angles on drawing paper.",
+     "Competencies: Creativity, Problem solving | Values: Responsibility | PCIs: Workplace safety",
+     "Drawing boards, T-squares, set squares, first-aid kit", "KICD Grade 7 Pre-Technical Design", "Longhorn Pre-Technical Studies Gd 7", "", "pp. 1-42", "Drawing portfolio"),
+    ("CBC / CBE", "Grade 7", "Pre-Technical Studies", 2, "2. Materials, Entrepreneurship & Computer Basics", "Metallic/Non-Metallic Materials, Entrepreneurship Mindset & Computer Hardware/Software",
+     "By the end of the lesson, the learner should be able to:\na) compare physical properties and uses of metals, wood, plastics, and ceramics,\nb) classify computer input, processing, output, and storage devices.",
+     "How do engineers select the right material for a bridge, cooking pot, or electrical cable?",
+     "Learners test hardness/conductivity of material samples and assemble peripheral computer parts.",
+     "Competencies: Digital literacy, Entrepreneurship | Values: Integrity | PCIs: Financial literacy",
+     "Metal/wood/plastic samples, desktop PCs", "KICD Grade 7 Pre-Technical Design", "Longhorn Pre-Technical Studies Gd 7", "", "pp. 43-84", "Practical & theory test"),
+
+    ("CBC / CBE", "Grade 7", "Agriculture and Nutrition", 1, "1. Conservation & Food Production", "Soil Pollution Control, Water Retention Structures, Crop Establishment & Poultry Rearing",
+     "By the end of the lesson, the learner should be able to:\na) construct water-retention ditches and sunken beds to conserve soil moisture,\nb) establish crops from seeds/vegetative materials and manage poultry hygiene.",
+     "How can farmers prevent soil pollution from plastic waste and agrochemicals?",
+     "Learners construct water-retention structures in the school farm and plant selected crops.",
+     "Competencies: Citizenship, Self-efficacy | Values: Stewardship | PCIs: Environmental conservation",
+     "Farm tools, seedlings, organic mulch", "KICD Grade 7 Agric & Nutrition Design", "Oxford Agric & Nutrition Gd 7", "", "pp. 1-42", "Farm project rubric"),
+    ("CBC / CBE", "Grade 7", "Agriculture and Nutrition", 2, "2. Hygiene & Production Techniques", "Conserving Food Nutrients, Steaming/Stewing Cookery, Sewing Machine Basics & Laundry",
+     "By the end of the lesson, the learner should be able to:\na) prepare nutritious dishes using steaming and stewing to preserve vitamins,\nb) thread and operate a sewing machine safely to sew straight seams.",
+     "How do washing, peeling, and cooking methods affect vitamin retention in vegetables?",
+     "Learners prepare steamed vegetables and practice stitching straight seams on fabric.",
+     "Competencies: Creativity, Self-efficacy | Values: Cleanliness, Diligence | PCIs: Nutrition & health",
+     "Kitchen utensils, fresh vegetables, sewing machines", "KICD Grade 7 Agric & Nutrition Design", "Oxford Agric & Nutrition Gd 7", "", "pp. 43-82", "Cookery & sewing practical"),
+
+    ("CBC / CBE", "Grade 7", "Social Studies", 1, "1. Personal Development & People/Population", "Self-Exploration, Early Human Origin, African Civilizations & Cultural Diversity",
+     "By the end of the lesson, the learner should be able to:\na) trace archaeological sites of early humans in Eastern Africa,\nb) analyze social and economic organization of ancient Egyptian and Kongo kingdoms.",
+     "Why is Eastern Africa regarded as the cradle of humankind?",
+     "Learners map prehistoric sites in Kenya and Tanzania and present on African heritage.",
+     "Competencies: Citizenship, Communication | Values: Patriotism, Respect | PCIs: Cultural cohesion",
+     "Historical maps, atlas, timeline charts", "KICD Grade 7 Social Studies Design", "KLB Top Scholar Social Studies Gd 7", "", "pp. 1-44", "Map & research task"),
+    ("CBC / CBE", "Grade 7", "Social Studies", 2, "2. Map Reading, Weather & Governance", "Topographical Maps, Scale/Grid References, Weather Instruments & Kenyan Constitution",
+     "By the end of the lesson, the learner should be able to:\na) calculate ground distances and areas using map scales and 4/6-figure grid references,\nb) explain national values and principles of governance in the Constitution of Kenya.",
+     "How do grid references help locate exact features on a topographical map?",
+     "Learners read 4- and 6-figure grid references on Survey of Kenya maps.",
+     "Competencies: Critical thinking, Citizenship | Values: Integrity, Patriotism | PCIs: Civic education",
+     "Topographical maps, rulers, Constitution summary", "KICD Grade 7 Social Studies Design", "KLB Top Scholar Social Studies Gd 7", "", "pp. 45-86", "Map reading test"),
+
+    ("CBC / CBE", "Grade 7", "CRE", 1, "1. Creation, The Bible & Early Life of Jesus", "Stewardship Over Creation, Bible Translations, Call of Moses & Birth/Boyhood of Jesus",
+     "By the end of the lesson, the learner should be able to:\na) explain Christian responsibility in caring for animals, plants, and water resources,\nb) discuss leadership qualities of Moses and early life of Jesus Christ.",
+     "How can young people demonstrate good stewardship of God's creation at school?",
+     "Learners plant trees/clean the compound and read Exodus 3 and Luke 2 in groups.",
+     "Competencies: Citizenship, Leadership | Values: Responsibility, Respect | PCIs: Environmental care",
+     "Good News Bible, KLB Top Scholar CRE Gd 7", "KICD Grade 7 CRE Design", "KLB Top Scholar CRE Gd 7", "", "pp. 1-78", "Written & oral assessment"),
+
+    # --- JUNIOR SCHOOL: GRADE 8 ---
+    ("CBC / CBE", "Grade 8", "Mathematics", 1, "1. Numbers & Algebra", "Indices, Standard Form, Cubes/Cube Roots, Rates, Ratios, Proportions & Simultaneous Equations",
+     "By the end of the lesson, the learner should be able to:\na) express numbers in standard form and apply laws of indices,\nb) solve simultaneous linear equations by substitution and elimination.",
+     "How do ratios and simultaneous equations solve real-life sharing and pricing problems?",
+     "Learners solve simultaneous equations in pairs and compute compound ratios.",
+     "Competencies: Critical thinking, Problem solving | Values: Honesty, Accuracy | PCIs: Financial math",
+     "Calculators, mathematical tables, worksheets", "KICD Grade 8 Math Design", "KLB Top Scholar Mathematics Gd 8", "", "pp. 1-48", "Written exercises, CAT"),
+    ("CBC / CBE", "Grade 8", "Mathematics", 2, "2. Measurement, Geometry & Graphs", "Cartesian Plane, Linear Graphs, Circles/Sectors, Surface Area & Volume of Prisms/Cylinders",
+     "By the end of the lesson, the learner should be able to:\na) plot linear graphs on the Cartesian plane and determine gradient and y-intercept,\nb) calculate surface area and volume of cylinders and triangular prisms.",
+     "How does the gradient of a line graph represent rate of change?",
+     "Learners unroll cylindrical nets to derive surface area and plot linear graphs.",
+     "Competencies: Creativity, Digital literacy | Values: Precision | PCIs: Engineering design",
+     "Graph paper, cylindrical models, geometrical sets", "KICD Grade 8 Math Design", "KLB Top Scholar Mathematics Gd 8", "", "pp. 49-104", "Graphing & mensuration test"),
+
+    ("CBC / CBE", "Grade 8", "Integrated Science", 1, "1. Living Things & Their Environment", "Plant & Animal Cell Structure (Microscopy), Diffusion, Osmosis & Human Reproduction",
+     "By the end of the lesson, the learner should be able to:\na) prepare temporary onion epidermal slides and identify cell organelles under a light microscope,\nb) investigate osmosis in potato strips and explain menstrual hygiene and fertilization.",
+     "How do plant and animal cells differ in structure and function?",
+     "Learners mount stained onion epidermis under a light microscope and draw observed cells.",
+     "Competencies: Inquiry, Critical thinking | Values: Responsibility | PCIs: Reproductive health",
+     "Light microscopes, glass slides, onion bulbs, iodine stain", "KICD Grade 8 Integrated Science Design", "KLB Top Scholar Integrated Science Gd 8", "", "pp. 1-46", "Microscopy practical"),
+    ("CBC / CBE", "Grade 8", "Integrated Science", 2, "2. Matter, Force & Energy", "Elements, Compounds, Chemical Symbols, Kinetic Theory of Matter, Pressure & Curved Mirrors",
+     "By the end of the lesson, the learner should be able to:\na) write chemical symbols of common elements and distinguish elements, compounds, and mixtures,\nb) calculate pressure in solids and liquids and explain applications of concave/convex mirrors.",
+     "Why do heavy tractors use wide tyres while sharp knives have narrow edges?",
+     "Learners classify elements/compounds and test water pressure at different depths.",
+     "Competencies: Critical thinking, Problem solving | Values: Safety | PCIs: Science & technology",
+     "Periodic table chart, concave/convex mirrors, Eureka cans", "KICD Grade 8 Integrated Science Design", "KLB Top Scholar Integrated Science Gd 8", "", "pp. 47-98", "Lab practical & topical test"),
+
+    ("CBC / CBE", "Grade 8", "Pre-Technical Studies", 1, "1. Orthographic Drawing, Entrepreneurship & Visual Programming", "First-Angle Orthographic Projection, Business Plan Development & Scratch/Python Intro",
+     "By the end of the lesson, the learner should be able to:\na) draw front, plan, and end elevations of simple shaped blocks,\nb) draft a simple business plan and write event-driven programs in Scratch.",
+     "How do orthographic views show the exact shape of a 3D object on flat paper?",
+     "Learners draft 2D orthographic projections and build an interactive math quiz in Scratch.",
+     "Competencies: Digital literacy, Entrepreneurship | Values: Innovation, Integrity | PCIs: Financial literacy",
+     "Drawing instruments, wooden blocks, PCs, Scratch", "KICD Grade 8 Pre-Technical Design", "Longhorn Pre-Technical Studies Gd 8", "", "pp. 1-90", "Drawing & coding project"),
+
+    ("CBC / CBE", "Grade 8", "Agriculture and Nutrition", 1, "1. Soil Conservation, Water Harvesting & Kitchen Skills", "Soil Conservation Measures, Water Harvesting/Storage, Pest Control & Meal Presentation",
+     "By the end of the lesson, the learner should be able to:\na) design rooftop/surface water harvesting systems and control crop pests safely,\nb) plan, cook, and present a balanced family meal.",
+     "How can schools harvest and store rainwater for dry-season kitchen gardening?",
+     "Learners inspect school water gutters/tanks and prepare a balanced two-course meal.",
+     "Competencies: Self-efficacy, Citizenship | Values: Stewardship | PCIs: Water & food security",
+     "Farm tools, pest specimens, kitchen equipment", "KICD Grade 8 Agric & Nutrition Design", "Oxford Agric & Nutrition Gd 8", "", "pp. 1-84", "Farm & cookery practical"),
+
+    # --- JUNIOR SCHOOL: GRADE 9 (KJSEA) ---
+    ("CBC / CBE", "Grade 9", "Mathematics", 1, "1. Numbers, Matrices & Indices", "Cubes/Cube Roots, Indices & Logarithms, Compound Proportions & Matrices Operations",
+     "By the end of the lesson, the learner should be able to:\na) add, subtract, and multiply 2x2 matrices,\nb) solve compound proportion and rate-of-work problems.",
+     "How do matrices organize tabular data in business and computer graphics?",
+     "Learners arrange inventory tables into matrices and perform matrix addition and multiplication.",
+     "Competencies: Critical thinking, Analytical reasoning | Values: Accuracy | PCIs: Data literacy",
+     "Calculators, mathematical tables, worksheets", "KICD Grade 9 Math Design", "KLB Top Scholar Mathematics Gd 9", "", "pp. 1-42", "Written exercises, CAT"),
+    ("CBC / CBE", "Grade 9", "Mathematics", 2, "2. Trigonometry, Geometry & Similarity", "Trigonometric Ratios (sin, cos, tan), Similarity & Enlargement, Scale Drawing & Bearings",
+     "By the end of the lesson, the learner should be able to:\na) use sine, cosine, and tangent ratios to calculate lengths and angles in right-angled triangles,\nb) construct enlarged figures given a centre and scale factor.",
+     "How can we find the height of a tall tree or flagpole without climbing it?",
+     "Learners use improvised clinometers outdoors to measure angles of elevation and compute heights.",
+     "Competencies: Problem solving, Creativity | Values: Diligence | PCIs: Surveying & navigation",
+     "Clinometers, mathematical tables, geometrical sets", "KICD Grade 9 Math Design", "KLB Top Scholar Mathematics Gd 9", "", "pp. 43-82", "Outdoor clinometer practical"),
+    ("CBC / CBE", "Grade 9", "Mathematics", 3, "3. Data Handling, Probability & KJSEA Readiness", "Grouped Data Mean/Median/Mode, Probability of Combined Events & KJSEA Comprehensive Revision",
+     "By the end of the lesson, the learner should be able to:\na) use tree diagrams and possibility spaces to find probabilities of combined events,\nb) solve integrated KJSEA mathematics assessment tasks accurately.",
+     "How does probability help predict outcomes in weather forecasting and games?",
+     "Learners conduct coin/dice probability experiments and complete timed KJSEA mock papers.",
+     "Competencies: Critical thinking, Decision making | Values: Honesty | PCIs: Career readiness",
+     "Coins, dice, graph paper, KJSEA sample papers", "KICD Grade 9 Math Design", "KLB Top Scholar Mathematics Gd 9", "", "pp. 83-116", "KJSEA mock exam"),
+
+    ("CBC / CBE", "Grade 9", "Integrated Science", 1, "1. Matter & Chemical Bonding", "Atomic Structure (Protons, Neutrons, Electrons), Electron Arrangement (First 20 Elements) & Periodic Table",
+     "By the end of the lesson, the learner should be able to:\na) draw electron energy-level diagrams for the first 20 elements,\nb) classify elements into metals, non-metals, and metalloids using the Periodic Table.",
+     "How does the number of valence electrons determine an element's group and chemical reactivity?",
+     "Learners build Bohr atomic models using beads/bottle tops and locate elements on the Periodic Table.",
+     "Competencies: Critical thinking, Creativity | Values: Rigor | PCIs: STEM literacy",
+     "Periodic table charts, atomic model kits", "KICD Grade 9 Integrated Science Design", "KLB Top Scholar Integrated Science Gd 9", "", "pp. 1-38", "Atomic model task, quiz"),
+    ("CBC / CBE", "Grade 9", "Integrated Science", 2, "2. Living Things & Environment", "Nutrition in Plants (Photosynthesis), Human Digestive/Circulatory Review & Ecosystem Conservation",
+     "By the end of the lesson, the learner should be able to:\na) test a green leaf for starch to prove photosynthesis requires light and chlorophyll,\nb) evaluate human impacts on local ecosystems and climate resilience.",
+     "Why must a leaf be boiled in alcohol using a water bath when testing for starch?",
+     "Learners perform the starch test on variegated and light-screened leaves in the laboratory.",
+     "Competencies: Inquiry, Citizenship | Values: Stewardship, Safety | PCIs: Climate change",
+     "Variegated leaves, ethanol, iodine solution, beakers", "KICD Grade 9 Integrated Science Design", "KLB Top Scholar Integrated Science Gd 9", "", "pp. 39-74", "Photosynthesis lab report"),
+    ("CBC / CBE", "Grade 9", "Integrated Science", 3, "3. Force, Energy & KJSEA Readiness", "Waves & Sound, Curved Lenses, Domestic Electricity Safety & KJSEA Integrated Practicals",
+     "By the end of the lesson, the learner should be able to:\na) explain wave frequency, wavelength, amplitude, and echo applications,\nb) complete KJSEA integrated science practical and structured assessments.",
+     "How do bats, ships, and medical ultrasound machines use sound wave echoes?",
+     "Learners generate transverse/longitudinal waves on slinky springs and practice KJSEA lab stations.",
+     "Competencies: Problem solving, Self-efficacy | Values: Responsibility | PCIs: Electrical & noise safety",
+     "Slinky springs, tuning forks, lenses, KJSEA lab kits", "KICD Grade 9 Integrated Science Design", "KLB Top Scholar Integrated Science Gd 9", "", "pp. 75-108", "KJSEA practical & mock"),
+
+    ("CBC / CBE", "Grade 9", "English", 1, "1. Grammar, Literature & KJSEA Readiness", "Active/Passive Voice, Reported Speech, Poetry/Novella Analysis & Functional Writing",
+     "By the end of the lesson, the learner should be able to:\na) transform sentences between active/passive voice and direct/indirect speech,\nb) analyze themes, characters, and stylistic devices in Grade 9 literary readers.",
+     "How do writers use imagery and dialogue to develop conflict in short stories?",
+     "Learners analyze set literary passages, write formal letters/reports, and take KJSEA drills.",
+     "Competencies: Communication, Creativity | Values: Empathy, Integrity | PCIs: Social justice",
+     "KICD Grade 9 English Reader, grammar charts", "KICD Grade 9 English Design", "KLB Top Scholar English Gd 9", "", "pp. 1-100", "KJSEA English mock"),
+
+    ("CBC / CBE", "Grade 9", "Kiswahili", 1, "1. Sarufi, Fasihi Simulizi, Ushairi na Maandalizi ya KJSEA", "Ngeli Zote, Mnyambuliko wa Vitenzi, Ushairi, Fasihi Simulizi na Uandishi wa Insha",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kutumia ngeli na mnyambuliko wa vitenzi kwa ufasaha katika sentensi,\nb) kuchambua mashairi na kuandika insha za kiubunifu na za kiuamilifu.",
+     "Fasihi simulizi ina mchango gani katika kukuza maadili na umoja wa kitaifa?",
+     "Wanafunzi wanasoma na kuchambua mashairi na kufanya mazoezi ya mtihani wa KJSEA.",
+     "Umahiri: Mawasiliano, Ubunifu | Maadili: Uzalendo, Heshima | Masuala Mtambuka: Utamaduni",
+     "Vitabu teule vya Fasihi, chati za sarufi", "KICD Grade 9 Kiswahili Design", "KLB Top Scholar Kiswahili Gd 9", "", "uk. 1-98", "Mtihani wa KJSEA"),
+
+    ("CBC / CBE", "Grade 9", "Social Studies", 1, "1. Career Pathways, African History, Climate & KJSEA Readiness", "Senior School Pathway Selection, Colonialism & Independence in Africa, Climate Change & Citizenship",
+     "By the end of the lesson, the learner should be able to:\na) align personal talents and interests with Senior School pathways (STEM, Social Sciences, Arts/Sports),\nb) analyze causes and impacts of climate change and African liberation movements.",
+     "How can Grade 9 learners make informed choices when selecting Senior School career pathways?",
+     "Learners complete career-interest inventories and map African independence timelines.",
+     "Competencies: Self-efficacy, Citizenship | Values: Patriotism, Responsibility | PCIs: Career guidance",
+     "KICD Senior School Pathway Guide, atlas", "KICD Grade 9 Social Studies Design", "KLB Top Scholar Social Studies Gd 9", "", "pp. 1-96", "Career portfolio & KJSEA mock"),
+
+    # ==========================================================================
+    # SENIOR SCHOOL — GRADE 10 (GRANULAR TERM-BY-TERM STRANDS)
+    # ==========================================================================
+    ("CBC / CBE", "Grade 10", "Core Mathematics", 1, "1. Numbers & Algebra", "Real Numbers, Surds, Indices, Logarithms & Quadratic Equations",
+     "By the end of the lesson, the learner should be able to:\na) simplify surds and apply laws of indices and logarithms,\nb) solve quadratic equations by factorization, completing the square, and formula.",
+     "How do logarithmic and quadratic functions model growth and projectile motion?",
+     "Learners derive quadratic roots graphically and apply logarithms to simplify complex calculations.",
+     "Competencies: Critical thinking, Digital literacy | Values: Integrity, Rigor | PCIs: STEM innovation",
+     "Graphing tools, scientific calculators, log tables", "KICD Grade 10 Core Math Design", "KLB Senior School Core Math Gd 10", "", "pp. 1-48", "Problem sets, CAT"),
+    ("CBC / CBE", "Grade 10", "Core Mathematics", 2, "2. Functions, Trigonometry & Coordinate Geometry", "Domain/Range, Linear & Quadratic Graphs, Unit Circle, Sine/Cosine Rules & Straight-Line Equations",
+     "By the end of the lesson, the learner should be able to:\na) sketch graphs of polynomial and trigonometric functions and determine domain and range,\nb) apply sine and cosine rules to solve non-right-angled triangles and find equations of perpendicular lines.",
+     "How do surveyors and engineers use the sine and cosine rules to measure inaccessible distances?",
+     "Learners use graphing calculators/software to explore transformations of graphs and solve triangulation tasks.",
+     "Competencies: Problem solving, Analytical reasoning | Values: Precision | PCIs: Surveying & navigation",
+     "Graph paper, scientific calculators, geometrical sets", "KICD Grade 10 Core Math Design", "KLB Senior School Core Math Gd 10", "", "pp. 49-98", "Graphing & trigonometry test"),
+
+    ("CBC / CBE", "Grade 10", "Essential Mathematics", 1, "1. Applied Numeracy & Financial Mathematics", "Commercial Arithmetic, KRA Taxation (PAYE & VAT), Compound Interest & Hire Purchase",
+     "By the end of the lesson, the learner should be able to:\na) compute PAYE, VAT, compound interest, and hire purchase installments,\nb) compare loan repayment schedules and personal savings plans.",
+     "How does financial mathematics empower informed personal and business budgeting?",
+     "Learners analyze real Kenyan pay slips and KRA tax brackets to compute net income.",
+     "Competencies: Financial literacy, Critical thinking | Values: Honesty, Accountability | PCIs: Consumer education",
+     "KRA tax tables, spreadsheets, financial calculators", "KICD Grade 10 Essential Math Design", "Oxford Essential Math Gd 10", "", "pp. 1-46", "Case study, written test"),
+    ("CBC / CBE", "Grade 10", "Essential Mathematics", 2, "2. Applied Geometry, Scale Drawing & Statistical Data", "Scale Drawing, Bearings, Surface Area/Volume of Solids & Statistical Charts",
+     "By the end of the lesson, the learner should be able to:\na) construct scale drawings and calculate surface area and volume of composite solids,\nb) collect, tabulate, and interpret statistical data using histograms and frequency polygons.",
+     "How do architects and planners use scale drawings and statistical charts in project design?",
+     "Learners draft scaled floor plans and analyze local demographic datasets in spreadsheets.",
+     "Competencies: Digital literacy, Creativity | Values: Accuracy | PCIs: Sustainable cities",
+     "Scale rulers, graph paper, spreadsheets", "KICD Grade 10 Essential Math Design", "Oxford Essential Math Gd 10", "", "pp. 47-92", "Scale & data project"),
+
+    ("CBC / CBE", "Grade 10", "English", 1, "1. Advanced Communication & Critical Reading", "Rhetorical Analysis, Clauses & Synthesis, Summary Writing & Media Literacy",
+     "By the end of the lesson, the learner should be able to:\na) evaluate bias, tone, and argument structure in non-fiction and media texts,\nb) synthesize complex clauses and write accurate prose summaries.",
+     "How do writers use rhetoric and evidence to persuade an audience?",
+     "Learners deconstruct editorial articles and practice timed summary and synthesis tasks.",
+     "Competencies: Communication, Critical thinking | Values: Respect, Integrity | PCIs: Media literacy",
+     "Editorial articles, style guides, digital texts", "KICD Grade 10 English Design", "KLB Senior School English Gd 10", "", "pp. 1-48", "Summary & comprehension test"),
+    ("CBC / CBE", "Grade 10", "English", 2, "2. Academic & Functional Writing", "Argumentative Essays, Formal Proposals, Reports & Research Citations",
+     "By the end of the lesson, the learner should be able to:\na) write cohesive argumentative essays supported by credible evidence,\nb) draft formal project proposals and investigative reports with proper formatting.",
+     "Why is ethical citation and clear structure essential in academic and professional writing?",
+     "Learners draft, peer-review, and revise structured argumentative essays and formal proposals.",
+     "Competencies: Communication, Self-efficacy | Values: Honesty, Responsibility | PCIs: Academic integrity",
+     "Sample proposals, style manuals, rubrics", "KICD Grade 10 English Design", "KLB Senior School English Gd 10", "", "pp. 49-96", "Essay & proposal rubric"),
+
+    ("CBC / CBE", "Grade 10", "Kiswahili", 1, "1. Isimu Jamii na Sarufi ya Juu", "Sajili za Lugha (Mahakamani, Bungeni, Hospitalini) na Uchanganuzi wa Sentensi",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kutumia sajili mbalimbali za lugha kwa ufasaha kulingana na muktadha,\nb) kuchanganua sentensi changamano na ambatano kwa njia ya matawi na jedwali.",
+     "Muktadha wa mawasiliano huathiri vipi uteuzi wa msamiati na muundo wa lugha?",
+     "Wanafunzi wanaigiza sajili rasmi na kuchanganua miundo ya sentensi katika vikundi.",
+     "Umahiri: Mawasiliano, Fikra tunduizi | Maadili: Uadilifu, Uzalendo | Masuala Mtambuka: Uraia",
+     "Kamusi ya Kiswahili, makala ya magazeti", "KICD Grade 10 Kiswahili Design", "KLB Senior School Kiswahili Gd 10", "", "uk. 1-46", "Uchanganuzi wa sentensi"),
+    ("CBC / CBE", "Grade 10", "Kiswahili", 2, "2. Uandishi wa Kiuamilifu na Fasihi", "Ufupisho, Insha za Kitaaluma, Tahakiki za Fasihi na Ushairi",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kuandika tahakiki, ripoti na hotuba rasmi kwa kuzingatia kanuni za uandishi,\nb) kuchambua dhamira, maudhui na fani katika tungo teule za fasihi.",
+     "Fasihi ya Kiswahili huchangia vipi katika kujenga maadili na uzalendo nchini?",
+     "Wanafunzi wanasoma tungo teule, kuandika tahakiki na kufanya mawasilisho darasani.",
+     "Umahiri: Mawasiliano, Ubunifu | Maadili: Heshima, Umoja | Masuala Mtambuka: Utamaduni",
+     "Vitabu teule vya fasihi, diwani za mashairi", "KICD Grade 10 Kiswahili Design", "KLB Senior School Kiswahili Gd 10", "", "uk. 47-92", "Insha na tahakiki"),
+
+    ("CBC / CBE", "Grade 10", "Community Service Learning (CSL)", 1, "1. Civic Engagement & Community Needs Assessment", "Identifying Community Challenges, Stakeholder Mapping & Ethical Volunteering",
+     "By the end of the lesson, the learner should be able to:\na) conduct a community needs assessment in collaboration with local stakeholders,\nb) uphold ethical standards, safety, and inclusivity during community service.",
+     "How can Senior School learners partner with local communities to solve real challenges?",
+     "Learners form CSL teams, survey local environmental or literacy needs, and document findings.",
+     "Competencies: Citizenship, Leadership | Values: Patriotism, Empathy | PCIs: Sustainable development",
+     "CSL logbooks, needs-assessment checklists", "KICD Grade 10 CSL Design", "KICD CSL Implementation Guide", "", "pp. 1-28", "Needs-assessment report"),
+    ("CBC / CBE", "Grade 10", "Community Service Learning (CSL)", 2, "2. Project Implementation & Reflective Practice", "Action Plan Execution, Resource Mobilization, Impact Evaluation & Reflection",
+     "By the end of the lesson, the learner should be able to:\na) execute a planned community service project and keep accurate activity logs,\nb) evaluate project outcomes and present a reflective portfolio.",
+     "How does structured reflection deepen our understanding of civic responsibility?",
+     "Learners implement their termly CSL project and present before-and-after impact evidence.",
+     "Competencies: Self-efficacy, Collaboration | Values: Responsibility, Integrity | PCIs: Community empowerment",
+     "CSL portfolio templates, digital cameras/journals", "KICD Grade 10 CSL Design", "KICD CSL Implementation Guide", "", "pp. 29-56", "CSL portfolio & logbook"),
+
+    ("CBC / CBE", "Grade 10", "Biology", 1, "1. Cell Biology & Membrane Transport", "Ultrastructure of Cells, Electron Micrographs, Diffusion, Osmosis & Active Transport",
+     "By the end of the lesson, the learner should be able to:\na) compare prokaryotic and eukaryotic cell organelles from electron micrographs,\nb) investigate osmosis and diffusion in living plant and animal tissues.",
+     "How does the plasma membrane regulate movement of materials into and out of cells?",
+     "Learners conduct potato-cylinder osmosis experiments and calculate percentage mass change.",
+     "Competencies: Critical thinking, Inquiry | Values: Responsibility | PCIs: Bioethics & health",
+     "Microscopes, visking tubing, potato strips, sucrose", "KICD Grade 10 Biology Design", "KLB Senior School Biology Gd 10", "", "pp. 1-48", "Osmosis lab report"),
+    ("CBC / CBE", "Grade 10", "Biology", 2, "2. Classification, Enzymes & Animal Nutrition", "Binomial Nomenclature, Dichotomous Keys, Enzyme Kinetics & Mammalian Digestive Physiology",
+     "By the end of the lesson, the learner should be able to:\na) investigate effects of temperature and pH on enzyme activity,\nb) explain digestion, absorption, and assimilation of nutrients in mammals.",
+     "Why do enzymes denature at high temperatures or extreme pH levels?",
+     "Learners test catalase/amylase activity across varying temperatures and pH buffers.",
+     "Competencies: Inquiry, Analytical reasoning | Values: Precision | PCIs: Nutrition & health",
+     "Test tubes, water baths, amylase/starch, iodine, pH buffers", "KICD Grade 10 Biology Design", "KLB Senior School Biology Gd 10", "", "pp. 49-98", "Enzyme practical & CAT"),
+
+    ("CBC / CBE", "Grade 10", "Chemistry", 1, "1. Atomic Structure & Periodic Trends", "Quantum Shell Model, Sub-Levels (s, p, d), Ionization Energy, Atomic Radius & Electronegativity",
+     "By the end of the lesson, the learner should be able to:\na) write s, p, d electron configurations for elements up to atomic number 36,\nb) explain periodic trends in atomic radius, ionization energy, and electronegativity.",
+     "Why does first ionization energy generally increase across a period from left to right?",
+     "Learners plot periodic trend graphs and deduce element positions from successive ionization energies.",
+     "Competencies: Critical thinking, Analytical reasoning | Values: Rigor | PCIs: STEM literacy",
+     "Periodic table charts, trend data tables", "KICD Grade 10 Chemistry Design", "KLB Senior School Chemistry Gd 10", "", "pp. 1-46", "Trend analysis & quiz"),
+    ("CBC / CBE", "Grade 10", "Chemistry", 2, "2. Chemical Bonding & Structure of Substances", "Ionic, Covalent, Coordinate & Metallic Bonding, Intermolecular Forces & Giant/Molecular Structures",
+     "By the end of the lesson, the learner should be able to:\na) draw dot-and-cross diagrams for ionic, covalent, and dative bonds,\nb) relate structure and bonding to melting point, solubility, and electrical conductivity.",
+     "How does hydrogen bonding explain the anomalously high boiling point of water?",
+     "Learners test electrical conductivity and solubility of ionic, molecular, and metallic solids.",
+     "Competencies: Critical thinking, Creativity | Values: Safety, Responsibility | PCIs: Material science",
+     "Conductivity tester, molecular model kits, reagents", "KICD Grade 10 Chemistry Design", "KLB Senior School Chemistry Gd 10", "", "pp. 47-94", "Structure & bonding lab"),
+
+    ("CBC / CBE", "Grade 10", "Physics", 1, "1. Mechanics & Properties of Matter", "Kinematics Graphs, Projectile Motion, Newton's Laws, Momentum, Hooke's Law & Fluid Pressure",
+     "By the end of the lesson, the learner should be able to:\na) analyze linear and projectile motion using kinematic equations and graphs,\nb) verify Hooke's law experimentally and apply Pascal's principle to hydraulic systems.",
+     "How do Newton's laws and hydraulic systems govern vehicle braking and structural safety?",
+     "Learners measure spring extensions under slotted masses and plot force-extension graphs.",
+     "Competencies: Critical thinking, Problem solving | Values: Precision, Safety | PCIs: Road & industrial safety",
+     "Ticker-timers, helical springs, slotted masses, hydraulic models", "KICD Grade 10 Physics Design", "KLB Senior School Physics Gd 10", "", "pp. 1-50", "Mechanics lab practical"),
+    ("CBC / CBE", "Grade 10", "Physics", 2, "2. Thermal Physics & Gas Behavior", "Temperature Scales, Specific Heat Capacity, Specific Latent Heat & Kinetic Model of Gases",
+     "By the end of the lesson, the learner should be able to:\na) determine specific heat capacity and specific latent heat of fusion/vaporization experimentally,\nb) explain gas pressure and temperature changes using the kinetic particle model.",
+     "Why does steam at 100°C cause more severe burns than boiling water at 100°C?",
+     "Learners perform method-of-mixtures calorimetry experiments and plot cooling curves.",
+     "Competencies: Inquiry, Critical thinking | Values: Safety | PCIs: Energy efficiency",
+     "Calorimeters, thermometers, immersion heaters, stopwatches", "KICD Grade 10 Physics Design", "KLB Senior School Physics Gd 10", "", "pp. 51-100", "Calorimetry lab & test"),
+
+    ("CBC / CBE", "Grade 10", "Computer Studies", 1, "1. Computer Architecture, OS & Networking", "CPU Fetch-Decode-Execute Cycle, Memory Hierarchy, Operating Systems & Network Topologies",
+     "By the end of the lesson, the learner should be able to:\na) explain the fetch-decode-execute cycle and roles of ALU, CU, and registers,\nb) compare LAN/WAN architectures, network topologies, and cybersecurity protocols.",
+     "How do hardware architecture and operating systems coordinate multitasking securely?",
+     "Learners inspect motherboard components and configure basic peer-to-peer network settings.",
+     "Competencies: Digital literacy, Critical thinking | Values: Cyber ethics | PCIs: Data privacy",
+     "Desktop PCs, network cables/switches, OS simulators", "KICD Grade 10 Computer Studies Design", "Longhorn Computer Studies Gd 10", "", "pp. 1-46", "Hardware & networking quiz"),
+    ("CBC / CBE", "Grade 10", "Computer Studies", 2, "2. Algorithms & Structured Programming in Python", "Flowcharts, Pseudocode, Control Structures, Functions, Lists & File Handling in Python",
+     "By the end of the lesson, the learner should be able to:\na) design algorithms using flowcharts and pseudocode,\nb) write, debug, and document modular Python programs using loops, functions, and lists.",
+     "How does breaking a problem into functions make software easier to test and maintain?",
+     "Learners code Python applications to process student marks and store records in text/CSV files.",
+     "Competencies: Computational thinking, Creativity | Values: Integrity | PCIs: Digital innovation",
+     "Computers, Python IDE, flowchart templates", "KICD Grade 10 Computer Studies Design", "Longhorn Computer Studies Gd 10", "", "pp. 47-96", "Python coding project"),
+
+    ("CBC / CBE", "Grade 10", "History and Citizenship", 1, "1. Pre-Colonial African Civilizations & Global Interactions", "State Formation in Africa, Trade Networks, Governance Systems & Cultural Heritage",
+     "By the end of the lesson, the learner should be able to:\na) analyze political, social, and economic organization of pre-colonial African states,\nb) evaluate impacts of early trans-Saharan and Indian Ocean trade networks.",
+     "How did indigenous African governance systems promote accountability and conflict resolution?",
+     "Learners map pre-colonial trade routes and compare governance structures across African kingdoms.",
+     "Competencies: Citizenship, Critical thinking | Values: Patriotism, Respect | PCIs: Cultural heritage",
+     "Historical maps, primary source extracts", "KICD Grade 10 History Design", "KLB History & Citizenship Gd 10", "", "pp. 1-44", "Research essay, map quiz"),
+    ("CBC / CBE", "Grade 10", "History and Citizenship", 2, "2. Constitutionalism, Human Rights & Active Citizenship", "Evolution of Kenya's Constitution, Bill of Rights, National Values & Global Citizenship",
+     "By the end of the lesson, the learner should be able to:\na) evaluate fundamental rights and freedoms under the 2010 Constitution of Kenya,\nb) analyze mechanisms for protecting human rights and promoting peace.",
+     "How do constitutional checks and balances safeguard citizens' rights in Kenya?",
+     "Learners examine the 2010 Constitution and hold a mock parliamentary debate on civic duties.",
+     "Competencies: Citizenship, Communication | Values: Social justice, Integrity | PCIs: Civic education",
+     "Constitution of Kenya 2010, case studies", "KICD Grade 10 History Design", "KLB History & Citizenship Gd 10", "", "pp. 45-90", "Debate & structured test"),
+
+    ("CBC / CBE", "Grade 10", "Geography", 1, "1. Internal Earth Processes & Geomorphology", "Plate Tectonics, Folding, Faulting, Vulcanicity, Earthquakes & Rift Valley Landforms",
+     "By the end of the lesson, the learner should be able to:\na) explain plate tectonic movements and landforms resulting from faulting and vulcanicity,\nb) evaluate economic benefits and disaster risks of volcanic and rift landscapes.",
+     "How do tectonic processes shape the East African Rift Valley and its geothermal resources?",
+     "Learners construct fault-block models and map volcanic features along the Kenyan Rift Valley.",
+     "Competencies: Critical thinking, Creativity | Values: Stewardship | PCIs: Disaster risk reduction",
+     "Geological maps, relief models, atlas", "KICD Grade 10 Geography Design", "KLB Senior School Geography Gd 10", "", "pp. 1-46", "Model & landform test"),
+    ("CBC / CBE", "Grade 10", "Geography", 2, "2. Climatology & Geographic Information Systems (GIS)", "Atmospheric Circulation, Global Climate Zones, Microclimates & GIS Spatial Layers",
+     "By the end of the lesson, the learner should be able to:\na) analyze factors influencing global and Kenyan climate zones,\nb) use digital maps and GIS layers to overlay and analyze spatial data.",
+     "How can GIS mapping help counties plan land use and respond to climate hazards?",
+     "Learners explore digital elevation, rainfall, and land-use layers using a GIS viewer.",
+     "Competencies: Digital literacy, Analytical reasoning | Values: Responsibility | PCIs: Climate change",
+     "GIS viewer, weather data tables, climate maps", "KICD Grade 10 Geography Design", "KLB Senior School Geography Gd 10", "", "pp. 47-92", "GIS lab & fieldwork report"),
+
+    ("CBC / CBE", "Grade 10", "Business Studies", 1, "1. Entrepreneurship & Business Environments", "Opportunity Evaluation, Feasibility Analysis, Legal Forms of Business & Business Ethics",
+     "By the end of the lesson, the learner should be able to:\na) evaluate internal and external factors affecting business enterprises in Kenya,\nb) compare sole proprietorships, partnerships, companies, and cooperatives.",
+     "How do entrepreneurs evaluate market viability before launching a startup?",
+     "Learners develop a mini-business model canvas and pitch an ethical local enterprise idea.",
+     "Competencies: Entrepreneurship, Communication | Values: Integrity, Innovation | PCIs: Ethical business",
+     "Business model canvas templates, case studies", "KICD Grade 10 Business Studies Design", "Inventor Business Studies Gd 10", "", "pp. 1-42", "Business pitch rubric"),
+    ("CBC / CBE", "Grade 10", "Business Studies", 2, "2. Financial Accounting & Double-Entry Bookkeeping", "Accounting Equation, Source Documents, Ledger Accounts, Cash Books & Trial Balance",
+     "By the end of the lesson, the learner should be able to:\na) record business transactions in ledger accounts using double-entry principles,\nb) prepare a two-column/three-column cash book and extract a trial balance.",
+     "Why is accurate double-entry bookkeeping essential for business accountability and growth?",
+     "Learners post sample cash and credit transactions to ledgers and balance trial balances.",
+     "Competencies: Financial literacy, Critical thinking | Values: Honesty, Accountability | PCIs: Financial management",
+     "Ledger books, sample invoices/receipts, calculators", "KICD Grade 10 Business Studies Design", "Inventor Business Studies Gd 10", "", "pp. 43-88", "Bookkeeping practical test"),
+    # ==========================================================================
+    # SENIOR SCHOOL — GRADE 11 (GRANULAR TERM-BY-TERM STRANDS)
+    # ==========================================================================
+    ("CBC / CBE", "Grade 11", "Core Mathematics", 1, "1. Trigonometry II & Sequences/Series", "Trigonometric Identities, Compound Angles, Arithmetic & Geometric Progressions & Binomial Theorem",
+     "By the end of the lesson, the learner should be able to:\na) prove and apply trigonometric identities and solve equations on specified intervals,\nb) calculate nth terms and sums of arithmetic and geometric progressions.",
+     "How do geometric series model compound financial growth and radioactive decay?",
+     "Learners derive sum formulas for AP/GP and solve applied finance and physics series problems.",
+     "Competencies: Critical thinking, Analytical reasoning | Values: Diligence | PCIs: Financial & STEM modeling",
+     "Scientific calculators, math tables, worksheets", "KICD Grade 11 Core Math Design", "KLB Senior School Core Math Gd 11", "", "pp. 1-52", "Written test, CAT"),
+    ("CBC / CBE", "Grade 11", "Core Mathematics", 2, "2. Differential Calculus & Vectors in 2D/3D", "Limits, First-Principles Differentiation, Turning Points, Kinematics & Vector Geometry",
+     "By the end of the lesson, the learner should be able to:\na) differentiate polynomial functions and find maxima, minima, and rates of change,\nb) apply vector addition, scalar multiplication, and position vectors to geometric proofs.",
+     "How does differentiation help engineers optimize material usage and maximize volume?",
+     "Learners sketch tangent lines to curves and solve real-world optimization problems using derivatives.",
+     "Competencies: Problem solving, Digital literacy | Values: Precision | PCIs: Engineering optimization",
+     "Graphing software, graph paper, calculators", "KICD Grade 11 Core Math Design", "KLB Senior School Core Math Gd 11", "", "pp. 53-104", "Calculus & vectors exam"),
+
+    ("CBC / CBE", "Grade 11", "English", 1, "1. Discourse Analysis, Stylistics & Critical Literacy", "Pragmatics, Stylistic Devices, Persuasive Speeches & Investigative Journalism",
+     "By the end of the lesson, the learner should be able to:\na) analyze stylistic and persuasive strategies in speeches and investigative articles,\nb) deliver structured oral presentations with effective rhetoric and vocal variety.",
+     "How do speakers adapt register and rhetorical devices to engage diverse audiences?",
+     "Learners analyze landmark speeches and deliver persuasive seminars on contemporary issues.",
+     "Competencies: Communication, Critical thinking | Values: Respect, Integrity | PCIs: Civic & media literacy",
+     "Speech transcripts, media articles, audio clips", "KICD Grade 11 English Design", "KLB Senior School English Gd 11", "", "pp. 1-48", "Oral seminar & discourse test"),
+    ("CBC / CBE", "Grade 11", "English", 2, "2. Research Writing & Literary Synthesis", "Literature Reviews, Expository Essays, Critical Reviews & Thematic Synthesis",
+     "By the end of the lesson, the learner should be able to:\na) synthesize information from multiple sources into coherent expository essays,\nb) evaluate themes, narrative voice, and socio-cultural context in literary texts.",
+     "How do writers synthesize multiple viewpoints without losing an objective voice?",
+     "Learners compile annotated bibliographies and write critical literary essays.",
+     "Competencies: Self-efficacy, Creativity | Values: Honesty | PCIs: Academic integrity",
+     "Literary texts, research guides, sample essays", "KICD Grade 11 English Design", "KLB Senior School English Gd 11", "", "pp. 49-96", "Research essay rubric"),
+
+    ("CBC / CBE", "Grade 11", "Kiswahili", 1, "1. Mofolojia, Sintaksia na Sera za Lugha", "Uundaji wa Maneno, Miundo ya Virai na Vishazi, na Maendeleo ya Kiswahili Afrika Mashariki",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kuchanganua mofimu na miundo ya virai na vishazi katika sentensi,\nb) kueleza nafasi ya Kiswahili katika Jumuiya ya Afrika Mashariki (EAC) na Umoja wa Afrika.",
+     "Kiswahili kina nafasi gani katika kukuza biashara na ushirikiano wa kikanda?",
+     "Wanafunzi wanachanganua miundo ya virai na kujadili sera za Kiswahili kimataifa.",
+     "Umahiri: Mawasiliano, Uraia | Maadili: Uzalendo, Umoja | Masuala Mtambuka: Ushirikiano wa kikanda",
+     "Vitabu vya isimu, makala za EAC", "KICD Grade 11 Kiswahili Design", "KLB Senior School Kiswahili Gd 11", "", "uk. 1-48", "Mazoezi ya isimu, jaribio"),
+    ("CBC / CBE", "Grade 11", "Kiswahili", 2, "2. Uhakiki wa Fasihi na Uandishi wa Kiubunifu", "Nadharia za Uhakiki wa Fasihi, Riwaya/Tamthilia, Ushairi na Uandishi wa Makala",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kuhakiki kazi za fasihi kwa kuzingatia fani, maudhui na muktadha wa kijamii,\nb) kuandika makala ya kitaaluma na tungo za kiubunifu zenye mtiririko bora.",
+     "Uhakiki wa fasihi husaidiaje msomaji kuelewa falsafa ya mwandishi?",
+     "Wanafunzi wanahakiki tungo teule katika vikundi na kuandika makala ya uchambuzi.",
+     "Umahiri: Fikra tunduizi, Ubunifu | Maadili: Heshima, Uadilifu | Masuala Mtambuka: Haki za kijamii",
+     "Vitabu teule vya fasihi, majarida", "KICD Grade 11 Kiswahili Design", "KLB Senior School Kiswahili Gd 11", "", "uk. 49-96", "Tahakiki na insha"),
+
+    ("CBC / CBE", "Grade 11", "Biology", 1, "1. Bioenergetics & Transport in Living Organisms", "Chloroplast Ultrastructure, Photosynthesis, Cellular Respiration (ATP) & Vascular/Circulatory Transport",
+     "By the end of the lesson, the learner should be able to:\na) explain light-dependent and light-independent stages of photosynthesis and aerobic/anaerobic respiration,\nb) compare transport mechanisms in xylem/phloem and mammalian double circulation.",
+     "How do limiting factors such as light intensity and CO2 concentration affect photosynthesis rate?",
+     "Learners investigate bubble-evolution rate in aquatic plants and measure pulse/breathing rates.",
+     "Competencies: Inquiry, Critical thinking | Values: Responsibility | PCIs: Health & agriculture",
+     "Aquatic plants, lamps, respirometers, heart models", "KICD Grade 11 Biology Design", "KLB Senior School Biology Gd 11", "", "pp. 1-50", "Bioenergetics lab report"),
+    ("CBC / CBE", "Grade 11", "Biology", 2, "2. Homeostasis, Excretion & Nervous/Hormonal Coordination", "Kidney Nephron Function, Osmoregulation, Thermoregulation, Blood Glucose Control & Nerve Impulses",
+     "By the end of the lesson, the learner should be able to:\na) describe ultrafiltration and selective reabsorption in the kidney nephron,\nb) explain negative feedback regulation of blood glucose, body temperature, and water balance.",
+     "How do insulin and glucagon interact via negative feedback to maintain blood glucose homeostasis?",
+     "Learners analyze kidney nephron diagrams and interpret glucose-tolerance curve data.",
+     "Competencies: Critical thinking, Self-efficacy | Values: Responsibility | PCIs: Non-communicable diseases",
+     "Kidney models, physiological data charts", "KICD Grade 11 Biology Design", "KLB Senior School Biology Gd 11", "", "pp. 51-100", "Data analysis & structured test"),
+
+    ("CBC / CBE", "Grade 11", "Chemistry", 1, "1. Chemical Energetics & Enthalpy Changes", "Exothermic/Endothermic Reactions, Enthalpy of Combustion/Neutralization/Formation & Hess's Law",
+     "By the end of the lesson, the learner should be able to:\na) determine enthalpy changes of combustion and neutralization experimentally,\nb) construct Hess's law energy cycles to calculate indirect enthalpy changes.",
+     "Why is Hess's law essential for finding enthalpy changes that cannot be measured directly?",
+     "Learners measure temperature changes in insulated calorimeters and construct enthalpy cycles.",
+     "Competencies: Critical thinking, Analytical reasoning | Values: Safety, Precision | PCIs: Clean fuels & energy",
+     "Calorimeters, spirit lamps, thermometers, digital balances", "KICD Grade 11 Chemistry Design", "KLB Senior School Chemistry Gd 11", "", "pp. 1-48", "Calorimetry practical"),
+    ("CBC / CBE", "Grade 11", "Chemistry", 2, "2. Reaction Kinetics & Chemical Equilibrium", "Collision Theory, Activation Energy, Catalysts, Dynamic Equilibrium & Le Chatelier's Principle",
+     "By the end of the lesson, the learner should be able to:\na) investigate how concentration, temperature, surface area, and catalysts affect reaction rates,\nb) predict equilibrium shifts using Le Chatelier's principle in industrial processes.",
+     "How do catalysts lower activation energy without being consumed in a chemical reaction?",
+     "Learners time marble-chip/acid and sodium thiosulphate reactions and plot rate-concentration graphs.",
+     "Competencies: Inquiry, Problem solving | Values: Responsibility | PCIs: Green chemistry",
+     "Stopwatches, conical flasks, thermometers, catalysts", "KICD Grade 11 Chemistry Design", "KLB Senior School Chemistry Gd 11", "", "pp. 49-96", "Kinetics graph & lab report"),
+
+    ("CBC / CBE", "Grade 11", "Physics", 1, "1. Waves, Sound & Physical/Geometrical Optics", "Progressive/Stationary Waves, Interference, Diffraction, Thin Lenses & Optical Instruments",
+     "By the end of the lesson, the learner should be able to:\na) explain superposition, interference, diffraction, and resonance in waves,\nb) determine focal lengths of converging lenses and explain microscopes and telescopes.",
+     "How do constructive and destructive interference produce bright and dark fringes in optics?",
+     "Learners determine lens focal lengths on an optical bench and investigate resonance tubes.",
+     "Competencies: Critical thinking, Creativity | Values: Precision | PCIs: Optical & audio tech",
+     "Optical benches, lenses, tuning forks, resonance tubes", "KICD Grade 11 Physics Design", "KLB Senior School Physics Gd 11", "", "pp. 1-50", "Optics & waves practical"),
+    ("CBC / CBE", "Grade 11", "Physics", 2, "2. Electromagnetism & Electromagnetic Induction", "Magnetic Fields of Currents, Motor Effect, Faraday's & Lenz's Laws & Transformers",
+     "By the end of the lesson, the learner should be able to:\na) explain the force on a current-carrying conductor in a magnetic field (DC motor),\nb) demonstrate Faraday's and Lenz's laws and calculate transformer efficiency.",
+     "How is electromagnetic induction applied in hydroelectric generators and power transformers?",
+     "Learners move bar magnets through solenoids connected to galvanometers and test step-down transformers.",
+     "Competencies: Problem solving, Digital literacy | Values: Safety | PCIs: Energy generation",
+     "Solenoids, galvanometers, bar magnets, transformers", "KICD Grade 11 Physics Design", "KLB Senior School Physics Gd 11", "", "pp. 51-102", "Electromagnetism lab & test"),
+
+    ("CBC / CBE", "Grade 11", "Computer Studies", 1, "1. Relational Databases & SQL", "Database Normalization (1NF-3NF), Entity-Relationship Diagrams, SQL Queries & Data Security",
+     "By the end of the lesson, the learner should be able to:\na) design normalized relational database schemas using ER diagrams,\nb) write SQL statements (SELECT, INSERT, UPDATE, JOIN) to query and manage data.",
+     "How does database normalization eliminate data redundancy and update anomalies?",
+     "Learners design a school library database and execute SQL queries on sample tables.",
+     "Competencies: Computational thinking, Digital literacy | Values: Integrity | PCIs: Data protection",
+     "Computers, SQLite/MySQL/Access, ER diagram templates", "KICD Grade 11 Computer Studies Design", "Longhorn Computer Studies Gd 11", "", "pp. 1-48", "SQL & database practical"),
+    ("CBC / CBE", "Grade 11", "Computer Studies", 2, "2. Web Development & Object-Oriented Programming", "HTML5, CSS3, JavaScript Interactivity & OOP Classes/Objects in Python",
+     "By the end of the lesson, the learner should be able to:\na) build responsive multi-page websites using HTML5, CSS3, and basic JavaScript,\nb) implement classes, objects, and inheritance in Python.",
+     "How do front-end web technologies and object-oriented design power modern web applications?",
+     "Learners develop a responsive school club portal and model real-world entities using Python classes.",
+     "Competencies: Creativity, Problem solving | Values: Cyber ethics | PCIs: Digital entrepreneurship",
+     "Computers, code editor, web browsers, Python IDE", "KICD Grade 11 Computer Studies Design", "Longhorn Computer Studies Gd 11", "", "pp. 49-96", "Web & OOP coding project"),
+
+    ("CBC / CBE", "Grade 11", "History and Citizenship", 1, "1. Colonialism, Liberation Struggles & Pan-Africanism", "Scramble for Africa, Colonial Economies, Mau Mau & African Liberation Movements, Pan-Africanism",
+     "By the end of the lesson, the learner should be able to:\na) analyze socio-economic impacts of colonial rule and strategies of African liberation movements,\nb) evaluate contributions of Pan-Africanism to African decolonization and unity.",
+     "How did Pan-African solidarity accelerate independence struggles across the continent?",
+     "Learners analyze primary liberation speeches and map independence timelines across Africa.",
+     "Competencies: Citizenship, Critical thinking | Values: Patriotism, Unity | PCIs: Social justice",
+     "Historical maps, primary documents, documentaries", "KICD Grade 11 History Design", "KLB History & Citizenship Gd 11", "", "pp. 1-48", "Analytical essay & seminar"),
+    ("CBC / CBE", "Grade 11", "History and Citizenship", 2, "2. Devolved Governance, Public Finance & Electoral Systems", "Devolution in Kenya, County/National Relations, Public Budgeting & Electoral Integrity",
+     "By the end of the lesson, the learner should be able to:\na) evaluate achievements and challenges of devolved government in Kenya,\nb) explain the national budget cycle, public debt accountability, and electoral processes.",
+     "How does public participation strengthen accountability in county budgeting and governance?",
+     "Learners review county budget summaries and simulate a public participation forum.",
+     "Competencies: Citizenship, Communication | Values: Accountability, Integrity | PCIs: Governance",
+     "Constitution of Kenya 2010, County budget briefs", "KICD Grade 11 History Design", "KLB History & Citizenship Gd 11", "", "pp. 49-94", "Case study & structured test"),
+
+    ("CBC / CBE", "Grade 11", "Geography", 1, "1. External Land-Forming Processes & Hydrology", "River Basins, Coastal Geomorphology, Glaciation, Arid Landforms & Watershed Management",
+     "By the end of the lesson, the learner should be able to:\na) explain erosional and depositional landforms in river, coastal, and arid environments,\nb) evaluate integrated watershed and wetland conservation strategies in Kenya.",
+     "How do human activities upstream affect river flooding and sediment deposition downstream?",
+     "Learners draw cross-sections on topographical maps and conduct local stream/soil fieldwork.",
+     "Competencies: Inquiry, Critical thinking | Values: Stewardship | PCIs: Environmental conservation",
+     "Topographical maps, atlas, fieldwork instruments", "KICD Grade 11 Geography Design", "KLB Senior School Geography Gd 11", "", "pp. 1-48", "Topographical map & field test"),
+    ("CBC / CBE", "Grade 11", "Geography", 2, "2. Natural Resources, Renewable Energy & Sustainable Agriculture", "Forestry, Fisheries, Geothermal/Solar/Wind Energy & Climate-Smart Agriculture",
+     "By the end of the lesson, the learner should be able to:\na) assess Kenya's transition toward renewable energy (geothermal, wind, solar),\nb) evaluate climate-smart agricultural practices for food security.",
+     "How can Kenya leverage geothermal and solar energy to power green industrialization?",
+     "Learners analyze energy-mix statistics and map major renewable power projects in Kenya.",
+     "Competencies: Analytical reasoning, Citizenship | Values: Responsibility | PCIs: Climate change & green energy",
+     "Energy statistics, resource maps, case studies", "KICD Grade 11 Geography Design", "KLB Senior School Geography Gd 11", "", "pp. 49-96", "Resource analysis report"),
+
+    ("CBC / CBE", "Grade 11", "Business Studies", 1, "1. Financial Statements & Ratio Analysis", "Trading, Profit & Loss Accounts, Statement of Financial Position & Liquidity/Profitability Ratios",
+     "By the end of the lesson, the learner should be able to:\na) prepare income statements and statements of financial position with year-end adjustments,\nb) compute and interpret gross profit margin, net profit margin, and current ratios.",
+     "How do financial ratios help investors and managers assess business liquidity and profitability?",
+     "Learners prepare final accounts from trial balances and compare financial ratios of two firms.",
+     "Competencies: Financial literacy, Analytical reasoning | Values: Integrity, Accountability | PCIs: Corporate governance",
+     "Accounting worksheets, financial statements, calculators", "KICD Grade 11 Business Studies Design", "Inventor Business Studies Gd 11", "", "pp. 1-46", "Financial statements practical"),
+    ("CBC / CBE", "Grade 11", "Business Studies", 2, "2. Marketing, Supply Chain & Financial Markets", "Market Research, Marketing Mix (4Ps/7Ps), E-Commerce, Banking & Capital Markets (NSE)",
+     "By the end of the lesson, the learner should be able to:\na) design a digital and traditional marketing strategy using the marketing mix,\nb) explain functions of commercial banks, mobile money platforms, and the Nairobi Securities Exchange.",
+     "How have mobile financial services and e-commerce transformed SMEs in Kenya?",
+     "Learners analyze NSE share price tables and design a marketing plan for a local product.",
+     "Competencies: Entrepreneurship, Digital literacy | Values: Honesty | PCIs: Consumer protection",
+     "NSE market reports, marketing case studies", "KICD Grade 11 Business Studies Design", "Inventor Business Studies Gd 11", "", "pp. 47-92", "Marketing plan & test"),
+
+    # ==========================================================================
+    # SENIOR SCHOOL — GRADE 12 (GRANULAR TERM-BY-TERM STRANDS & SUMMATIVE PREP)
+    # ==========================================================================
+    ("CBC / CBE", "Grade 12", "Core Mathematics", 1, "1. Integral Calculus & Differential Equations", "Indefinite & Definite Integration, Area Under Curves, Kinematics & First-Order Differential Equations",
+     "By the end of the lesson, the learner should be able to:\na) evaluate definite and indefinite integrals of polynomial and trigonometric functions,\nb) apply integration to calculate areas bounded by curves and displacement from velocity.",
+     "How are differentiation and integration inverse processes in modeling motion and growth?",
+     "Learners compute areas under curves and solve exponential growth/decay differential equations.",
+     "Competencies: Critical thinking, Analytical reasoning | Values: Rigor, Precision | PCIs: STEM modeling",
+     "Graph paper, scientific calculators, math tables", "KICD Grade 12 Core Math Design", "KLB Senior School Core Math Gd 12", "", "pp. 1-54", "Calculus CAT & assignment"),
+    ("CBC / CBE", "Grade 12", "Core Mathematics", 2, "2. Probability Distributions, Matrices & Linear Programming", "Binomial & Normal Distributions, Matrix Transformations, Linear Programming & Summative Synthesis",
+     "By the end of the lesson, the learner should be able to:\na) compute probabilities using binomial and standard normal distribution tables,\nb) formulate and solve linear programming optimization problems graphically.",
+     "How do linear programming and probability distributions support data-driven business decisions?",
+     "Learners shade feasible regions on graph paper to maximize profit or minimize transport cost.",
+     "Competencies: Decision making, Critical thinking | Values: Integrity | PCIs: Operations research",
+     "Statistical tables, graph paper, calculators", "KICD Grade 12 Core Math Design", "KLB Senior School Core Math Gd 12", "", "pp. 55-110", "Summative mock exam"),
+
+    ("CBC / CBE", "Grade 12", "English", 1, "1. Critical Thinking, Global Literature & Comparative Analysis", "Comparative World Literature, Post-Colonial Themes, Critical Theory & Seminar Moderation",
+     "By the end of the lesson, the learner should be able to:\na) compare thematic concerns and narrative techniques across global and African texts,\nb) moderate academic panel discussions with clarity and evidence.",
+     "How does comparative literature reveal shared human experiences across cultures?",
+     "Learners lead comparative panel discussions and write cross-textual analytical essays.",
+     "Competencies: Communication, Citizenship | Values: Empathy, Respect | PCIs: Global citizenship",
+     "Set literary texts, comparative anthologies", "KICD Grade 12 English Design", "KLB Senior School English Gd 12", "", "pp. 1-50", "Comparative essay & panel"),
+    ("CBC / CBE", "Grade 12", "English", 2, "2. Professional Communication & Summative Synthesis", "Policy Briefs, Grant Proposals, Executive Summaries & Integrated Summative Assessment",
+     "By the end of the lesson, the learner should be able to:\na) draft concise policy briefs, executive summaries, and professional correspondence,\nb) demonstrate mastery of comprehension, grammar, and essay writing in summative tasks.",
+     "How do clarity, precision, and audience awareness define effective executive communication?",
+     "Learners draft policy briefs on youth innovation and complete timed summative assessments.",
+     "Competencies: Self-efficacy, Critical thinking | Values: Integrity | PCIs: Career readiness",
+     "Policy brief templates, summative revision papers", "KICD Grade 12 English Design", "KLB Senior School English Gd 12", "", "pp. 51-100", "Summative English exam"),
+
+    ("CBC / CBE", "Grade 12", "Kiswahili", 1, "1. Semantiki, Pragmatiki na Fasihi Linganishi", "Maana za Maneno, Muktadha wa Mawasiliano, Fasihi Linganishi ya Kiafrika na Utafiti wa Lugha",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kuchanganua uhusiano wa kimaana baina ya maneno (visawe, vitawe, vinyume) na athari za muktadha,\nb) kulinganisha dhamira na mitindo katika fasihi ya Kiswahili na fasihi nyingine za Kiafrika.",
+     "Muktadha wa kijamii na kitamaduni huathiri vipi tafsiri ya maana katika mawasiliano?",
+     "Wanafunzi wanafanya utafiti mdogo wa kiisimu na kulinganisha tungo za fasihi.",
+     "Umahiri: Mawasiliano, Fikra tunduizi | Maadili: Heshima, Uadilifu | Masuala Mtambuka: Utamaduni",
+     "Kamusi, vitabu vya isimu na fasihi linganishi", "KICD Grade 12 Kiswahili Design", "KLB Senior School Kiswahili Gd 12", "", "uk. 1-50", "Utafiti na semina"),
+    ("CBC / CBE", "Grade 12", "Kiswahili", 2, "2. Uhariri, Tafsiri na Maandalizi ya Tathmini ya Mwisho", "Misingi ya Tafsiri, Uhariri wa Makala, Insha za Kitaaluma na Marudio Jumlishi",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kutafsiri na kuhariri matini fupi kutoka Kiingereza kwenda Kiswahili kwa ufasaha,\nb) kukamilisha tathmini jumlishi ya lugha, insha na fasihi.",
+     "Mtafsiri anapaswa kuzingatia mambo gani ili kuhifadhi maana na ladha ya matini asilia?",
+     "Wanafunzi wanatafsiri makala fupi na kufanya mitihani jumlishi ya marudio.",
+     "Umahiri: Mawasiliano, Ubunifu | Maadili: Uwajibikaji | Masuala Mtambuka: Ajira na taaluma",
+     "Matini za tafsiri, mitihani ya marudio", "KICD Grade 12 Kiswahili Design", "KLB Senior School Kiswahili Gd 12", "", "uk. 51-100", "Mtihani jumlishi"),
+
+    ("CBC / CBE", "Grade 12", "Biology", 1, "1. Molecular Genetics, Inheritance & Evolution", "DNA Structure/Replication, Protein Synthesis, Mendelian/Sex-Linked Crosses, Mutations & Speciation",
+     "By the end of the lesson, the learner should be able to:\na) explain DNA replication, transcription, and translation in protein synthesis,\nb) solve monohybrid, dihybrid, and sex-linked inheritance problems and evaluate evolutionary evidence.",
+     "How does a change in DNA base sequence lead to genetic variation or inherited disorders?",
+     "Learners construct DNA double-helix models and solve structured genetic pedigree problems.",
+     "Competencies: Critical thinking, Inquiry | Values: Bioethics | PCIs: Genetic health",
+     "DNA model kits, genetic pedigree charts", "KICD Grade 12 Biology Design", "KLB Senior School Biology Gd 12", "", "pp. 1-52", "Genetics test & model task"),
+    ("CBC / CBE", "Grade 12", "Biology", 2, "2. Ecology, Biotechnology & Environmental Stewardship", "Population Dynamics, Nutrient Cycles, Ecological Sampling, Recombinant DNA & Bioethics",
+     "By the end of the lesson, the learner should be able to:\na) conduct ecological quadrat and transect sampling to analyze biodiversity,\nb) evaluate applications and ethical issues of genetic engineering in medicine and agriculture.",
+     "How can modern biotechnology improve food security while protecting native biodiversity?",
+     "Learners conduct field quadrat sampling and debate ethical frameworks in biotechnology.",
+     "Competencies: Citizenship, Critical thinking | Values: Stewardship, Responsibility | PCIs: Biodiversity & climate",
+     "Quadrats, tape measures, biotechnology case studies", "KICD Grade 12 Biology Design", "KLB Senior School Biology Gd 12", "", "pp. 53-106", "Field project & summative test"),
+
+    ("CBC / CBE", "Grade 12", "Chemistry", 1, "1. Electrochemistry & Redox Equilibria", "Oxidation Numbers, Standard Electrode Potentials, Galvanic Cells, Fuel Cells & Electrolysis",
+     "By the end of the lesson, the learner should be able to:\na) construct galvanic cells and calculate cell EMF from standard electrode potentials,\nb) predict products of electrolysis and explain hydrogen-oxygen fuel cells.",
+     "How do electrode potentials predict whether a redox reaction will occur spontaneously?",
+     "Learners assemble zinc-copper and magnesium-copper galvanic cells and measure cell voltages.",
+     "Competencies: Critical thinking, Problem solving | Values: Safety, Precision | PCIs: Clean energy storage",
+     "Voltmeters, metal electrodes, salt bridges, electrolytes", "KICD Grade 12 Chemistry Design", "KLB Senior School Chemistry Gd 12", "", "pp. 1-50", "Electrochemistry lab"),
+    ("CBC / CBE", "Grade 12", "Chemistry", 2, "2. Organic Chemistry & Environmental Chemistry", "Hydrocarbons, Alcohols, Carboxylic Acids, Esters, Addition/Condensation Polymers & Green Chemistry",
+     "By the end of the lesson, the learner should be able to:\na) name, draw, and describe reactions of alkanes, alkenes, alcohols, carboxylic acids, and esters,\nb) evaluate environmental impacts of synthetic polymers and water/air pollutants.",
+     "How can green chemistry reduce plastic pollution and industrial emissions?",
+     "Learners build organic functional-group models, synthesize an ester, and test water quality parameters.",
+     "Competencies: Environmental literacy, Inquiry | Values: Stewardship | PCIs: Plastic waste & water quality",
+     "Organic model kits, ethanol, ethanoic acid, water-test kits", "KICD Grade 12 Chemistry Design", "KLB Senior School Chemistry Gd 12", "", "pp. 51-102", "Organic & summative exam"),
+
+    ("CBC / CBE", "Grade 12", "Physics", 1, "1. Quantum Physics, Radioactivity & Nuclear Energy", "Photoelectric Effect, Wave-Particle Duality, Atomic Spectra, Radioactive Decay & Half-Life",
+     "By the end of the lesson, the learner should be able to:\na) explain the photoelectric effect and apply Einstein's photoelectric equation,\nb) distinguish alpha, beta, and gamma radiation and calculate half-life and nuclear binding energy.",
+     "Why does photoelectric emission depend on light frequency rather than light intensity?",
+     "Learners analyze stopping-potential graphs and simulate radioactive decay using dice/coins.",
+     "Competencies: Critical thinking, Analytical reasoning | Values: Safety | PCIs: Radiation safety",
+     "Photoelectric simulation/data, decay counters", "KICD Grade 12 Physics Design", "KLB Senior School Physics Gd 12", "", "pp. 1-50", "Quantum & nuclear CAT"),
+    ("CBC / CBE", "Grade 12", "Physics", 2, "2. Semiconductor Electronics & Space Physics", "Intrinsic/Extrinsic Semiconductors, Diodes, Rectification, Transistors, Logic Gates & Stellar Evolution",
+     "By the end of the lesson, the learner should be able to:\na) assemble half-wave and full-wave bridge rectifier circuits and test basic logic gates,\nb) describe life cycles of stars, the Hertzsprung-Russell diagram, and satellite orbits.",
+     "How do semiconductor diodes, transistors, and logic gates form the building blocks of computers?",
+     "Learners wire bridge rectifier circuits on breadboards and verify truth tables for AND, OR, NOT, NAND gates.",
+     "Competencies: Digital literacy, Creativity | Values: Innovation, Safety | PCIs: Space science & electronics",
+     "Breadboards, diodes, LEDs, logic gate trainers, multimeters", "KICD Grade 12 Physics Design", "KLB Senior School Physics Gd 12", "", "pp. 51-104", "Electronics lab & summative exam"),
+
+    ("CBC / CBE", "Grade 12", "Computer Studies", 1, "1. Data Science, Machine Learning & Cybersecurity", "Data Cleaning/Visualization, Supervised/Unsupervised ML Concepts, Encryption & Ethical AI",
+     "By the end of the lesson, the learner should be able to:\na) clean, analyze, and visualize datasets using Python libraries,\nb) explain symmetric/asymmetric encryption and ethical considerations in artificial intelligence.",
+     "How can data science and ethical AI solve challenges in healthcare, agriculture, and transport?",
+     "Learners analyze public datasets in Python and evaluate AI bias and data-privacy case studies.",
+     "Competencies: Computational thinking, Critical thinking | Values: Integrity, Responsibility | PCIs: AI ethics & data privacy",
+     "Computers, Python IDE, sample CSV datasets", "KICD Grade 12 Computer Studies Design", "Longhorn Computer Studies Gd 12", "", "pp. 1-50", "Data analysis lab & quiz"),
+    ("CBC / CBE", "Grade 12", "Computer Studies", 2, "2. Software Engineering Capstone Project", "System Analysis, SDLC, Prototyping, Testing, User Documentation & Project Defense",
+     "By the end of the lesson, the learner should be able to:\na) apply the Software Development Life Cycle (SDLC) to build a functional software solution,\nb) test, document, and present a capstone computing project.",
+     "Why are requirements analysis and user testing critical before deploying software?",
+     "Learners design, code, test, and present an end-to-end capstone application.",
+     "Competencies: Creativity, Self-efficacy, Collaboration | Values: Diligence | PCIs: Digital innovation",
+     "Computers, IDE, SDLC documentation templates", "KICD Grade 12 Computer Studies Design", "Longhorn Computer Studies Gd 12", "", "pp. 51-100", "Capstone project rubric"),
+
+    ("CBC / CBE", "Grade 12", "History and Citizenship", 1, "1. Contemporary Global Conflicts, Diplomacy & International Organizations", "Cold War, Post-Cold War Geopolitics, UN, African Union, EAC & Conflict Resolution",
+     "By the end of the lesson, the learner should be able to:\na) analyze causes and impacts of major 20th/21st-century global conflicts,\nb) evaluate Kenya's foreign policy and peacekeeping role in the UN, AU, and EAC.",
+     "How do regional diplomacy and international law prevent and resolve cross-border conflicts?",
+     "Learners simulate a United Nations Security Council / AU Peace and Security debate.",
+     "Competencies: Citizenship, Communication | Values: Peace, Patriotism | PCIs: Global peace & diplomacy",
+     "World political maps, UN/AU charter extracts", "KICD Grade 12 History Design", "KLB History & Citizenship Gd 12", "", "pp. 1-48", "Diplomacy simulation & essay"),
+    ("CBC / CBE", "Grade 12", "History and Citizenship", 2, "2. Post-Independence Socio-Economic Transformations & Summative Synthesis", "Economic Reforms, Industrialization Blueprints (Vision 2030), Media & Democratic Consolidation",
+     "By the end of the lesson, the learner should be able to:\na) evaluate post-independence socio-economic policies and Kenya Vision 2030 pillars,\nb) synthesize historical evidence in structured and essay summative assessments.",
+     "How have education, infrastructure, and devolution shaped Kenya's development trajectory?",
+     "Learners evaluate Vision 2030 flagship projects and complete summative history papers.",
+     "Competencies: Critical thinking, Citizenship | Values: Integrity, Responsibility | PCIs: Sustainable development",
+     "Kenya Vision 2030 brief, summative revision papers", "KICD Grade 12 History Design", "KLB History & Citizenship Gd 12", "", "pp. 49-96", "Summative history exam"),
+
+    ("CBC / CBE", "Grade 12", "Geography", 1, "1. Urbanization, Industrialization & Global Trade Dynamics", "Urban Morphology, Sustainable Cities, Industrial Location, Regional Trade Blocs & Transport Corridors",
+     "By the end of the lesson, the learner should be able to:\na) analyze challenges of rapid urbanization and sustainable urban planning solutions,\nb) evaluate the role of regional trade blocs (AfCFTA, EAC, COMESA) and transport corridors.",
+     "How can African cities manage rapid urban growth while protecting green spaces and water?",
+     "Learners map major transport corridors (SGR, LAPSSET) and analyze urban planning case studies.",
+     "Competencies: Critical thinking, Citizenship | Values: Stewardship | PCIs: Sustainable urbanization",
+     "Atlas, regional trade statistics, urban maps", "KICD Grade 12 Geography Design", "KLB Senior School Geography Gd 12", "", "pp. 1-50", "Urban & trade analysis"),
+    ("CBC / CBE", "Grade 12", "Geography", 2, "2. Population Dynamics, Environmental Governance & Fieldwork Synthesis", "Demographic Transition Model, Migration, Climate Policy & Field Research Project",
+     "By the end of the lesson, the learner should be able to:\na) interpret demographic transition stages and socio-economic impacts of youth bulge/migration,\nb) design, execute, and present a geographical fieldwork research report.",
+     "How can countries harness a youthful population as a demographic dividend?",
+     "Learners analyze population pyramids and compile a structured fieldwork research report.",
+     "Competencies: Inquiry, Digital literacy | Values: Responsibility | PCIs: Population & environment",
+     "Demographic datasets, field survey instruments", "KICD Grade 12 Geography Design", "KLB Senior School Geography Gd 12", "", "pp. 51-100", "Fieldwork & summative exam"),
+
+    ("CBC / CBE", "Grade 12", "Business Studies", 1, "1. Macroeconomics, Public Finance & International Trade", "National Income, Inflation, Central Bank Monetary Policy, Fiscal Policy & Balance of Payments",
+     "By the end of the lesson, the learner should be able to:\na) evaluate monetary and fiscal policy tools used to stabilize inflation and unemployment,\nb) analyze balance of payments, exchange rates, and regional trade agreements.",
+     "How do Central Bank interest rate decisions affect inflation, borrowing, and exchange rates?",
+     "Learners analyze CBK Monetary Policy Committee statements and trade balance tables.",
+     "Competencies: Financial literacy, Critical thinking | Values: Accountability | PCIs: Economic literacy",
+     "CBK economic bulletins, national budget highlights", "KICD Grade 12 Business Studies Design", "Inventor Business Studies Gd 12", "", "pp. 1-48", "Macroeconomics test & essay"),
+    ("CBC / CBE", "Grade 12", "Business Studies", 2, "2. Strategic Management, Business Plan Capstone & Summative Prep", "SWOT/PESTLE Analysis, Human Resource Management, Comprehensive Business Plan & Summative Revision",
+     "By the end of the lesson, the learner should be able to:\na) conduct SWOT and PESTLE analyses and compile a bankable business plan,\nb) demonstrate mastery of accounting, economics, and commerce in summative assessments.",
+     "What makes a business plan credible and attractive to ethical investors and lenders?",
+     "Learners finalize a comprehensive business plan and complete summative revision papers.",
+     "Competencies: Entrepreneurship, Decision making | Values: Integrity, Innovation | PCIs: Job creation",
+     "Business plan templates, summative revision papers", "KICD Grade 12 Business Studies Design", "Inventor Business Studies Gd 12", "", "pp. 49-98", "Business plan & summative exam"),
+    # ==========================================================================
+    # 8-4-4 SYSTEM — FORM 3 (GRANULAR TERM-BY-TERM TOPICS)
+    # ==========================================================================
+    # --- Form 3 Mathematics ---
+    ("8-4-4", "Form 3", "Mathematics", 1, "1. Quadratic Expressions & Equations II", "Factorization, Completing the Square, Quadratic Formula & Graphs",
+     "By the end of the lesson, the learner should be able to:\na) solve quadratic equations by completing the square and using the quadratic formula,\nb) form quadratic equations from given roots and solve graphical problems.",
+     "How does the discriminant determine the nature of roots of a quadratic equation?",
+     "Teacher demonstrates completing the square; learners solve quadratic equations and plot parabolas.",
+     "", "Graph paper, calculators, mathematical tables", "KLB Secondary Mathematics Form 3", "Advancing in Mathematics Form 3", "", "pp. 1-24", "Written exercises, CAT"),
+    ("8-4-4", "Form 3", "Mathematics", 2, "2. Approximations, Errors & Trigonometry II", "Absolute/Relative/Percentage Errors, Unit Circle, Radian Measure & Trigonometric Graphs",
+     "By the end of the lesson, the learner should be able to:\na) calculate absolute, relative, and percentage errors in measurements and calculations,\nb) solve trigonometric equations for angles between 0° and 360° using the unit circle.",
+     "Why do engineers compute maximum and minimum possible errors when measuring dimensions?",
+     "Learners measure classroom objects to compute percentage errors and plot sine/cosine waves.",
+     "", "Graph paper, mathematical tables, calculators", "KLB Secondary Mathematics Form 3", "Advancing in Mathematics Form 3", "", "pp. 25-56", "Topical test, quiz"),
+    ("8-4-4", "Form 3", "Mathematics", 3, "3. Surds & Further Logarithms", "Simplifying & Rationalizing Surds, Laws of Logarithms & Logarithmic Equations",
+     "By the end of the lesson, the learner should be able to:\na) simplify surds and rationalize denominators using conjugate surds,\nb) apply laws of logarithms to evaluate expressions and solve logarithmic equations.",
+     "How does rationalizing the denominator simplify calculations involving irrational roots?",
+     "Learners practice conjugate multiplication and solve logarithmic equations in pairs.",
+     "", "Mathematical tables, calculators, worksheets", "KLB Secondary Mathematics Form 3", "Advancing in Mathematics Form 3", "", "pp. 57-82", "Written assignment, CAT"),
+    ("8-4-4", "Form 3", "Mathematics", 4, "4. Commercial Arithmetic II & Circles (Chords & Tangents)", "Compound Interest, Appreciation/Depreciation, Hire Purchase, Income Tax, Chord Properties & Tangents",
+     "By the end of the lesson, the learner should be able to:\na) calculate compound interest, appreciation, depreciation, hire purchase, and PAYE tax,\nb) apply chord and tangent properties to calculate lengths and angles in circles.",
+     "How do banks and KRA compute compound interest and monthly PAYE tax deductions?",
+     "Learners work out KRA tax band schedules and construct tangents to circles.",
+     "", "KRA tax tables, geometrical sets, calculators", "KLB Secondary Mathematics Form 3", "Advancing in Mathematics Form 3", "", "pp. 83-124", "Practical & topical test"),
+    ("8-4-4", "Form 3", "Mathematics", 5, "5. Matrices, Formulae/Variation, Sequences/Series & Vectors II", "2x2 Matrices, Direct/Inverse/Joint Variation, AP & GP Series, Binomial Expansion & 3D Vectors",
+     "By the end of the lesson, the learner should be able to:\na) find determinants and inverses of 2x2 matrices to solve simultaneous equations,\nb) find the nth term and sum of Arithmetic and Geometric Progressions.",
+     "How do arithmetic and geometric progressions model salary increments and population growth?",
+     "Learners solve simultaneous equations using inverse matrices and derive AP/GP sums.",
+     "", "Calculators, mathematical tables, worksheets", "KLB Secondary Mathematics Form 3", "Advancing in Mathematics Form 3", "", "pp. 125-178", "End-term mock test"),
+
+    # --- Form 3 English ---
+    ("8-4-4", "Form 3", "English", 1, "1. Oral Literature & Poetry", "Oral Narratives, Songs, Proverbs/Riddles, Fieldwork & Poetic Devices",
+     "By the end of the lesson, the learner should be able to:\na) classify oral narratives and analyze performance techniques and social functions,\nb) identify persona, tone, mood, and stylistic devices in unseen poems.",
+     "How do oral artists use voice, gestures, and audience participation to bring narratives to life?",
+     "Learners perform oral narratives in groups and annotate tone and imagery in selected poems.",
+     "", "Oral literature anthologies, poem handouts", "KLB Integrated English Form 3", "Head Start Secondary English Form 3", "", "pp. 1-42", "Oral performance, poetry quiz"),
+    ("8-4-4", "Form 3", "English", 2, "2. Grammar & Comprehension Skills", "Participles, Gerunds, Prepositions, Conjunctions, Direct/Indirect Speech & Summary Writing",
+     "By the end of the lesson, the learner should be able to:\na) use participles, prepositions, and subordinating conjunctions accurately in sentences,\nb) extract main points from comprehension passages to write concise summaries.",
+     "How does mastering sentence connectors improve coherence in essay writing?",
+     "Learners complete grammar transformation drills and summarize timed comprehension passages.",
+     "", "KLB Integrated English Bk 3, newspaper articles", "KLB Integrated English Form 3", "Head Start Secondary English Form 3", "", "pp. 43-94", "Grammar & summary test"),
+    ("8-4-4", "Form 3", "English", 3, "3. Functional Writing & Set Books Analysis", "Letters of Application, Memos, Notices, Book Reviews & KCSE Compulsory Set Texts",
+     "By the end of the lesson, the learner should be able to:\na) write formal letters of application, internal memos, and book reviews,\nb) analyze plot, character traits, themes, and style in KCSE compulsory set books.",
+     "How do playwrights and novelists use conflict and irony to critique society?",
+     "Learners draft formal memos/reviews and write structured contextual and essay responses on set texts.",
+     "", "Approved KCSE set texts, sample formal documents", "KLB Integrated English Form 3", "Head Start Secondary English Form 3", "", "pp. 95-148", "Essay marking rubric"),
+
+    # --- Form 3 Kiswahili ---
+    ("8-4-4", "Form 3", "Kiswahili", 1, "1. Sarufi na Matumizi ya Lugha", "Ngeli za Nomino, Mnyambuliko wa Vitenzi, Vihusishi, Viunganishi na Uchanganuzi wa Sentensi",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kunyambua vitenzi katika kauli mbalimbali na kutumia vihusishi na viunganishi kwa usahihi,\nb) kuchanganua sentensi sahili, ambatano na changamano.",
+     "Je, mnyambuliko wa vitenzi hubadilisha vipi maana na muundo wa sentensi ya Kiswahili?",
+     "Wanafunzi wanafanya mazoezi ya sarufi na kuchanganua sentensi ubaoni na katika vikundi.",
+     "", "Kamusi ya Kiswahili, chati za sarufi", "KLB Kiswahili Kitukuzwe Kidato cha 3", "Chemchemi za Kiswahili Kidato cha 3", "", "uk. 1-52", "Mazoezi ya sarufi, jaribio"),
+    ("8-4-4", "Form 3", "Kiswahili", 2, "2. Fasihi Simulizi na Ushairi", "Tanzu za Fasihi Simulizi (Hadithi, Semi, Ushairi Simulizi, Maigizo) na Ushairi wa Arudhi",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kueleza sifa na umuhimu wa tanzu mbalimbali za fasihi simulizi,\nb) kuchambua bahari, vina, mizani, toni na dhamira katika mashairi.",
+     "Mashairi ya arudhi hutofautiana vipi na mashairi huru kimuundo na kimtindo?",
+     "Wanafunzi wanakariri na kuchambua mashairi na kuigiza vipera vya fasihi simulizi.",
+     "", "Diwani za mashairi, vitabu vya fasihi simulizi", "KLB Kiswahili Kitukuzwe Kidato cha 3", "Chemchemi za Kiswahili Kidato cha 3", "", "uk. 53-102", "Uchambuzi wa mashairi"),
+    ("8-4-4", "Form 3", "Kiswahili", 3, "3. Fasihi Andishi (Vitabu Teule) na Insha", "Uchambuzi wa Riwaya, Tamthilia, Hadithi Fupi na Uandishi wa Insha za Kiuamilifu",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kujadili dhamira, maudhui, wahusika na mbinu za lugha katika vitabu teule vya KCSE,\nb) kuandika insha za kiuamilifu (ripoti, barua rasmi, hotuba) kwa kuzingatia kanuni.",
+     "Waandishi wa fasihi andishi hutumiaje wahusika kuakisi changamoto za jamii ya kisasa?",
+     "Wanafunzi wanajadili maswali ya muktadha na insha za vitabu teule katika vikundi.",
+     "", "Vitabu teule vya KCSE", "KLB Kiswahili Kitukuzwe Kidato cha 3", "Chemchemi za Kiswahili Kidato cha 3", "", "uk. 103-152", "Insha, maswali ya vitabu teule"),
+
+    # --- Form 3 Biology ---
+    ("8-4-4", "Form 3", "Biology", 1, "1. Classification II", "Five Kingdoms (Monera, Protoctista, Fungi, Plantae, Animalia) & Dichotomous Keys",
+     "By the end of the lesson, the learner should be able to:\na) state general characteristics of organisms in the five kingdoms,\nb) construct and use dichotomous keys to identify local plant and animal specimens.",
+     "How do biologists use observable structural features to construct a dichotomous key?",
+     "Learners observe preserved specimens with hand lenses and construct step-by-step dichotomous keys.",
+     "", "Hand lenses, plant/arthropod specimens, charts", "KLB Secondary Biology Form 3", "Principles of Biology Form 3", "", "pp. 1-38", "Specimen classification practical"),
+    ("8-4-4", "Form 3", "Biology", 2, "2. Ecology", "Abiotic/Biotic Factors, Food Chains/Webs, Ecological Pyramids, Nutrient Cycles & Population Estimation",
+     "By the end of the lesson, the learner should be able to:\na) construct food chains, food webs, and pyramids of numbers and biomass,\nb) estimate plant and animal populations using quadrat, line-transect, and capture-recapture methods.",
+     "Why does available energy decrease at each successive trophic level in an ecosystem?",
+     "Learners carry out quadrat sampling in the school compound and calculate population density.",
+     "", "Quadrats, tape measures, ecological charts", "KLB Secondary Biology Form 3", "Principles of Biology Form 3", "", "pp. 39-84", "Field ecology report"),
+    ("8-4-4", "Form 3", "Biology", 3, "3. Reproduction in Plants and Animals", "Mitosis & Meiosis, Asexual/Sexual Reproduction, Flower Structure, Pollination & Human Reproductive System",
+     "By the end of the lesson, the learner should be able to:\na) compare stages and significance of mitosis and meiosis,\nb) describe flower structure, double fertilization, menstrual cycle, and placental functions.",
+     "How does meiosis maintain a constant chromosome number across generations?",
+     "Learners dissect wind- and insect-pollinated flowers and examine cell-division slides/charts.",
+     "", "Hibiscus/grass flowers, hand lenses, reproductive models", "KLB Secondary Biology Form 3", "Principles of Biology Form 3", "", "pp. 85-128", "Flower dissection & test"),
+    ("8-4-4", "Form 3", "Biology", 4, "4. Growth and Development", "Seed Structure, Dormancy, Epigeal/Hypogeal Germination, Primary/Secondary Growth & Metamorphosis",
+     "By the end of the lesson, the learner should be able to:\na) investigate conditions necessary for seed germination and distinguish epigeal from hypogeal germination,\nb) explain primary and secondary growth in plants and complete/incomplete metamorphosis in insects.",
+     "What internal and environmental factors cause seed dormancy and how can it be broken?",
+     "Learners set up germination experiments (water, oxygen, warmth) and measure radicle growth.",
+     "", "Bean/maize seeds, cotton wool, conical flasks, pyrogallic acid", "KLB Secondary Biology Form 3", "Principles of Biology Form 3", "", "pp. 129-160", "Germination lab report"),
+
+    # --- Form 3 Chemistry ---
+    ("8-4-4", "Form 3", "Chemistry", 1, "1. Gas Laws", "Boyle's Law, Charles' Law, Combined Gas Equation & Graham's Law of Diffusion",
+     "By the end of the lesson, the learner should be able to:\na) state and apply Boyle's, Charles', and combined gas laws to solve volume-pressure-temperature problems,\nb) explain Graham's law of diffusion and compare rates of diffusion of gases.",
+     "How does temperature affect the kinetic energy and volume of a fixed mass of gas at constant pressure?",
+     "Learners demonstrate diffusion of ammonia and hydrogen chloride gases in a combustion tube.",
+     "", "Combustion tube, cotton wool, conc. HCl, conc. ammonia", "KLB Secondary Chemistry Form 3", "Comprehensive Chemistry Form 3", "", "pp. 1-30", "Calculations & diffusion lab"),
+    ("8-4-4", "Form 3", "Chemistry", 2, "2. Organic Chemistry I (Hydrocarbons)", "Alkanes, Alkenes & Alkynes (Nomenclature, Isomerism, Preparation, Properties & Uses)",
+     "By the end of the lesson, the learner should be able to:\na) name and draw structures of straight-chain and branched alkanes, alkenes, and alkynes up to C6,\nb) distinguish saturated from unsaturated hydrocarbons using bromine water and acidified KMnO4.",
+     "Why do alkenes and alkynes undergo addition reactions while alkanes undergo substitution?",
+     "Learners build molecular models of isomers and test ethene/ethyne with bromine water.",
+     "", "Molecular model kits, bromine water, acidified KMnO4", "KLB Secondary Chemistry Form 3", "Comprehensive Chemistry Form 3", "", "pp. 31-72", "Organic lab & nomenclature quiz"),
+    ("8-4-4", "Form 3", "Chemistry", 3, "3. Nitrogen and Its Compounds", "Isolation of Nitrogen, Oxides of Nitrogen, Ammonia (Haber Process), Nitric(V) Acid & Nitrates",
+     "By the end of the lesson, the learner should be able to:\na) describe laboratory preparation and properties of nitrogen, ammonia, and nitric(V) acid,\nb) explain industrial manufacture of ammonia (Haber process) and nitric acid (Ostwald process).",
+     "How are optimum temperature, pressure, and catalysts chosen in the Haber process?",
+     "Learners prepare ammonia gas, demonstrate the fountain experiment, and test nitrate ions (brown ring test).",
+     "", "Fume chamber, round-bottomed flasks, ammonium chloride, Ca(OH)2", "KLB Secondary Chemistry Form 3", "Comprehensive Chemistry Form 3", "", "pp. 73-112", "Lab practical, topical test"),
+    ("8-4-4", "Form 3", "Chemistry", 4, "4. Sulphur, Chlorine and Their Compounds", "Extraction of Sulphur (Frasch Process), SO2, Contact Process (H2SO4), Chlorine, HCl & Bleaching Agents",
+     "By the end of the lesson, the learner should be able to:\na) explain the Frasch process for sulphur extraction and Contact process for sulphuric(VI) acid,\nb) describe laboratory preparation, bleaching action, and industrial uses of chlorine and hydrogen chloride.",
+     "How does the bleaching action of sulphur(IV) oxide differ from that of chlorine?",
+     "Learners prepare SO2 and chlorine in a fume chamber and test their bleaching and oxidizing properties.",
+     "", "Fume chamber, KMnO4, conc. HCl, sodium sulphite, litmus", "KLB Secondary Chemistry Form 3", "Comprehensive Chemistry Form 3", "", "pp. 113-164", "Fume-hood lab & mock test"),
+
+    # --- Form 3 Physics ---
+    ("8-4-4", "Form 3", "Physics", 1, "1. Linear Motion & Newton's Laws of Motion", "Displacement/Velocity-Time Graphs, Equations of Linear Motion, Momentum, Impulse & Collisions",
+     "By the end of the lesson, the learner should be able to:\na) derive and apply the three equations of uniformly accelerated linear motion,\nb) state Newton's laws of motion and apply conservation of linear momentum to collisions.",
+     "How do seatbelts, airbags, and crumple zones reduce impact force during a collision?",
+     "Learners analyze ticker-timer tapes to determine acceleration and verify momentum conservation.",
+     "", "Ticker-timers, trolleys, runways, stopwatches", "KLB Secondary Physics Form 3", "Comprehensive Physics Form 3", "", "pp. 1-46", "Ticker-timer lab & problems"),
+    ("8-4-4", "Form 3", "Physics", 2, "2. Refraction of Light & Work, Energy, Power and Machines", "Snell's Law, Refractive Index, Total Internal Reflection, Mechanical Advantage, Velocity Ratio & Efficiency",
+     "By the end of the lesson, the learner should be able to:\na) determine refractive index using a rectangular glass block and explain total internal reflection,\nb) calculate mechanical advantage, velocity ratio, and efficiency of levers, pulleys, and inclined planes.",
+     "How do optical fibers transmit high-speed internet signals using total internal reflection?",
+     "Learners trace light rays through glass blocks/prisms and measure efficiency of pulley systems.",
+     "", "Glass blocks, prisms, optical pins, pulley sets, slotted masses", "KLB Secondary Physics Form 3", "Comprehensive Physics Form 3", "", "pp. 47-92", "Optics & machines practical"),
+    ("8-4-4", "Form 3", "Physics", 3, "3. Current Electricity II & Waves II", "Ohm's Law, Internal Resistance, Series/Parallel Resistors, Wave Reflection, Refraction, Diffraction & Interference",
+     "By the end of the lesson, the learner should be able to:\na) determine EMF and internal resistance of a cell and analyze series/parallel resistor circuits,\nb) demonstrate reflection, refraction, diffraction, and interference of water waves in a ripple tank.",
+     "Why does the terminal potential difference of a battery drop when supplying a large current?",
+     "Learners wire resistor circuits with ammeters/voltmeters and observe wave patterns in a ripple tank.",
+     "", "Ammeters, voltmeters, resistors, dry cells, ripple tank", "KLB Secondary Physics Form 3", "Comprehensive Physics Form 3", "", "pp. 93-138", "Circuit lab & topical test"),
+    ("8-4-4", "Form 3", "Physics", 4, "4. Electrostatics II & Heating Effect of an Electric Current", "Electric Field Patterns, Capacitors (Series/Parallel), Capacitance & Electrical Energy/Power (kWh)",
+     "By the end of the lesson, the learner should be able to:\na) calculate effective capacitance for capacitors in series and parallel,\nb) compute electrical energy in joules and kilowatt-hours (kWh) and explain fuse ratings.",
+     "How does KPLC calculate monthly domestic electricity bills in kilowatt-hours?",
+     "Learners compute household appliance power ratings and analyze sample KPLC electricity bills.",
+     "", "Capacitors, multimeters, sample KPLC bills, fuses", "KLB Secondary Physics Form 3", "Comprehensive Physics Form 3", "", "pp. 139-172", "Calculations & topical CAT"),
+
+    # --- Form 3 History, Geography, CRE, Business & Agriculture ---
+    ("8-4-4", "Form 3", "History and Government", 1, "1. European Invasion of Africa & Colonial Administration", "Scramble & Partition of Africa, Berlin Conference, African Resistance/Collaboration & Indirect/Direct Rule",
+     "By the end of the lesson, the learner should be able to:\na) analyze economic, political, and strategic reasons for the scramble and partition of Africa,\nb) compare British indirect rule in Kenya/Nigeria with French assimilation in Senegal.",
+     "Why did some African leaders resist European invasion while others collaborated?",
+     "Learners map partitioned African territories and compare colonial administrative systems.",
+     "", "Historical maps of Africa, KLB History Bk 3", "KLB History and Government Form 3", "Evolving World History Form 3", "", "pp. 1-62", "Essay questions, map quiz"),
+    ("8-4-4", "Form 3", "History and Government", 2, "2. Political Developments, Rise of African Nationalism & Kenyan Constitution", "Colonial Economy, Mau Mau Liberation Struggle, Rise of Nationalism & Constitution-Making Process",
+     "By the end of the lesson, the learner should be able to:\na) trace the role of political associations, trade unions, and Mau Mau in Kenya's independence,\nb) explain stages of constitution making and key features of the Constitution of Kenya.",
+     "How did land alienation and forced labour fuel nationalist movements in colonial Kenya?",
+     "Learners analyze timelines of Kenya's liberation struggle and present on freedom heroes.",
+     "", "Constitution of Kenya, historical photographs, timeline charts", "KLB History and Government Form 3", "Evolving World History Form 3", "", "pp. 63-156", "Structured & essay test"),
+
+    ("8-4-4", "Form 3", "Geography", 1, "1. Statistical Methods & Topographical Map Work", "Compound Bar Graphs, Proportional Circles, Map Scale, Contours, Cross-Sections & Gradient",
+     "By the end of the lesson, the learner should be able to:\na) draw compound bar graphs and proportional circles to represent geographical data,\nb) draw cross-sections and calculate vertical exaggeration and gradient on topographical maps.",
+     "How do contour patterns reveal valleys, spurs, escarpments, and steep slopes on a map?",
+     "Learners draw cross-sections between grid points on Survey of Kenya topographical maps.",
+     "", "Survey of Kenya topographical maps, graph paper, string", "KLB Secondary Geography Form 3", "Certificate Geography Form 3", "", "pp. 1-54", "Map work practical"),
+    ("8-4-4", "Form 3", "Geography", 2, "2. External Land-Forming Processes, Soil & Agriculture", "Weathering, Mass Wasting, River/Coastal/Glacial/Wind Landforms, Soil Formation & Crop/Livestock Farming",
+     "By the end of the lesson, the learner should be able to:\na) explain formation of river meanders, ox-bow lakes, deltas, stacks, and glacial cirques,\nb) describe factors influencing soil formation and major cash crop/dairy farming in Kenya.",
+     "How do erosion and deposition shape the upper, middle, and lower courses of a river?",
+     "Learners examine soil profiles and sketch stages of ox-bow lake and delta formation.",
+     "", "Soil samples, landform diagrams, atlas", "KLB Secondary Geography Form 3", "Certificate Geography Form 3", "", "pp. 55-165", "Fieldwork & topical test"),
+
+    ("8-4-4", "Form 3", "CRE", 1, "1. Gifts of the Holy Spirit & Unity of Believers", "Day of Pentecost, Peter's Message, Spiritual Gifts (1 Cor 12-14) & Metaphors of Church Unity",
+     "By the end of the lesson, the learner should be able to:\na) explain Paul's teaching on the use of spiritual gifts and supremacy of love,\nb) analyze New Testament metaphors of the unity of believers (Body of Christ, Vine and Branches).",
+     "How can Christians promote unity and harmony in the church and nation today?",
+     "Learners read Acts 2, 1 Corinthians 12-13, and Ephesians 4 and discuss modern church unity.",
+     "", "Good News Bible, KLB CRE Form 3", "KLB Secondary CRE Form 3", "Living the Promise CRE Form 3", "", "pp. 1-56", "Structured & essay questions"),
+    ("8-4-4", "Form 3", "CRE", 2, "2. Selected Old Testament Prophets (Amos, Jeremiah & Nehemiah)", "Prophetic Vocation, Amos on Social Justice, Jeremiah's New Covenant & Nehemiah's Leadership",
+     "By the end of the lesson, the learner should be able to:\na) analyze Prophet Amos's condemnation of social injustice, hypocrisy, and corruption,\nb) compare Nehemiah's leadership qualities and restoration of Jerusalem with modern leadership.",
+     "What lessons can modern leaders learn from Nehemiah's integrity and prayerful leadership?",
+     "Learners read selected chapters from Amos, Jeremiah, and Nehemiah and write comparative essays.",
+     "", "Good News Bible, KLB CRE Form 3", "KLB Secondary CRE Form 3", "Living the Promise CRE Form 3", "", "pp. 57-140", "Essay test, oral review"),
+
+    ("8-4-4", "Form 3", "Business Studies", 1, "1. Demand & Supply, Size/Location of Firm & Product Markets", "Laws of Demand/Supply, Equilibrium Price, Economies of Scale, Localization & Market Structures",
+     "By the end of the lesson, the learner should be able to:\na) draw demand and supply curves to determine equilibrium price and shifts in equilibrium,\nb) compare features of perfect competition, monopoly, monopolistic competition, and oligopoly.",
+     "How do government price controls and taxation affect equilibrium price and quantity?",
+     "Learners plot demand/supply schedules on graph paper and classify Kenyan industries by market structure.",
+     "", "Graph paper, business news clippings, KLB Business Bk 3", "Inventor KLB Business Studies Form 3", "Longman Explore Business Studies Form 3", "", "pp. 1-82", "Graph analysis, quiz"),
+    ("8-4-4", "Form 3", "Business Studies", 2, "2. Chain of Distribution, National Income & Population/Employment", "Distribution Channels, Circular Flow of Income, GDP/GNP Measurement & Types of Unemployment",
+     "By the end of the lesson, the learner should be able to:\na) calculate national income using income, expenditure, and output approaches,\nb) analyze causes and remedies of seasonal, structural, cyclical, and youth unemployment in Kenya.",
+     "Why is per capita income alone not an accurate measure of citizens' living standards?",
+     "Learners compute national income from sample economic tables and debate job creation strategies.",
+     "", "Economic Survey extracts, KLB Business Studies Bk 3", "Inventor KLB Business Studies Form 3", "Longman Explore Business Studies Form 3", "", "pp. 83-158", "Calculations & essay test"),
+
+    ("8-4-4", "Form 3", "Agriculture", 1, "1. Livestock Production (Selection, Breeding, Reproduction & Health)", "Heritability, Breeding Systems, Artificial Insemination, Embryo Transfer & Livestock Parasites/Diseases",
+     "By the end of the lesson, the learner should be able to:\na) compare inbreeding, outbreeding, crossbreeding, and artificial insemination,\nb) describe life cycles, symptoms, and control of ticks, tapeworms, and major livestock diseases.",
+     "How do artificial insemination and dip management improve dairy herd productivity?",
+     "Learners examine preserved ticks/endoparasites and inspect livestock housing structures.",
+     "", "Preserved parasite specimens, livestock health charts", "KLB Secondary Agriculture Form 3", "Longhorn Secondary Agriculture Form 3", "", "pp. 1-84", "Specimen identification & test"),
+    ("8-4-4", "Form 3", "Agriculture", 2, "2. Farm Structures, Land Tenure & Soil/Water Conservation", "Farm Buildings, Fences, Land Reform in Kenya, Soil Erosion Control & Water Harvesting",
+     "By the end of the lesson, the learner should be able to:\na) describe siting and construction of crushes, cattle dips, zero-grazing units, and fences,\nb) construct terraces, cut-off drains, and gabions to control soil erosion.",
+     "How does land adjudication and title deed registration encourage long-term farm investment?",
+     "Learners measure fence post spacing and construct contour bunds on the school farm.",
+     "", "Farm tools, tape measures, model farm structures", "KLB Secondary Agriculture Form 3", "Longhorn Secondary Agriculture Form 3", "", "pp. 85-160", "Farm structure practical"),
+
+    # ==========================================================================
+    # 8-4-4 SYSTEM — FORM 4 (GRANULAR TERM-BY-TERM TOPICS & KCSE REVISION)
+    # ==========================================================================
+    # --- Form 4 Mathematics ---
+    ("8-4-4", "Form 4", "Mathematics", 1, "1. Matrices and Transformations & Statistics II", "Transformation Matrices, Inverse/Area Scale Factor, Grouped Data Quartiles, Variance & Standard Deviation",
+     "By the end of the lesson, the learner should be able to:\na) determine single matrices representing combined geometric transformations,\nb) calculate quartiles, variance, and standard deviation of grouped data and draw ogives.",
+     "How does standard deviation measure the spread of examination scores around the mean?",
+     "Learners plot cumulative frequency curves (ogives) and compute standard deviation.",
+     "", "Graph paper, calculators, mathematical tables", "KLB Secondary Mathematics Form 4", "Advancing in Mathematics Form 4", "", "pp. 1-54", "Graphing & statistics test"),
+    ("8-4-4", "Form 4", "Mathematics", 2, "2. Loci, Trigonometry III & Three-Dimensional Geometry", "Loci Constructions, Trigonometric Equations/Waves, Angle Between Line & Plane and Two Planes",
+     "By the end of the lesson, the learner should be able to:\na) construct loci of points satisfying given distance and angle conditions,\nb) calculate angles between lines and planes in cuboids, pyramids, and prisms.",
+     "How do we identify the projection of a line onto a plane in a three-dimensional solid?",
+     "Learners use 3D wire-frame models to visualize angles between skew lines and planes.",
+     "", "3D wire-frame models, geometrical sets, graph paper", "KLB Secondary Mathematics Form 4", "Advancing in Mathematics Form 4", "", "pp. 55-96", "3D geometry & loci test"),
+    ("8-4-4", "Form 4", "Mathematics", 3, "3. Longitudes/Latitudes, Linear Programming & Calculus (Differentiation & Integration)", "Great/Small Circle Distances, Local Time, Linear Programming, Differentiation, Integration & Area Under Curves",
+     "By the end of the lesson, the learner should be able to:\na) calculate distances along meridians/parallels in nautical miles and kilometres,\nb) apply differentiation to velocity/acceleration/maxima-minima and integration to area under curves.",
+     "How do airlines and ships calculate shortest distances and time differences across time zones?",
+     "Learners solve optimization problems using linear programming and compute definite integrals.",
+     "", "Globe model, graph paper, KCSE past papers", "KLB Secondary Mathematics Form 4", "Advancing in Mathematics Form 4", "", "pp. 97-152", "KCSE Paper 1 & 2 mock"),
+
+    # --- Form 4 English ---
+    ("8-4-4", "Form 4", "English", 1, "1. Functional Writing & Cloze/Grammar Mastery", "Minutes, Reports, Speeches, Curriculum Vitae, Recipes, Cloze Tests & Sentence Inversion",
+     "By the end of the lesson, the learner should be able to:\na) write well-structured minutes, investigative reports, speeches, and CVs,\nb) apply advanced grammar rules (inversion, conditionals, phrasal verbs) in Paper 1 & 2.",
+     "How do tone, register, and layout differ between formal minutes and a public speech?",
+     "Learners draft meeting minutes and complete timed KCSE English Paper 1 functional tasks.",
+     "", "KCSE English Paper 1 past papers, style guides", "KLB Integrated English Form 4", "Head Start Secondary English Form 4", "", "pp. 1-58", "Paper 1 functional marking"),
+    ("8-4-4", "Form 4", "English", 2, "2. KCSE Set Books, Oral Literature & Poetry Synthesis", "Compulsory Novel/Play Essays, Optional Set Texts, Unseen Poetry & Oral Skills Revision",
+     "By the end of the lesson, the learner should be able to:\na) write well-illustrated 20-mark essays on themes, character, and style in KCSE set texts,\nb) analyze unseen comprehension passages, poetry, and oral skills questions accurately.",
+     "How do we structure an introduction, textual illustrations, and conclusion in a KCSE set-book essay?",
+     "Learners plan essay outlines in groups and sit timed KCSE Paper 2 and Paper 3 mock exams.",
+     "", "Approved KCSE set texts, KCSE Paper 2 & 3 past papers", "KLB Integrated English Form 4", "Head Start Secondary English Form 4", "", "pp. 59-135", "KCSE Paper 2 & 3 mock"),
+
+    # --- Form 4 Kiswahili ---
+    ("8-4-4", "Form 4", "Kiswahili", 1, "1. Uandishi wa Insha (Karatasi ya 1) na Sarufi/Isimu Jamii (Karatasi ya 2)", "Insha za Kiuamilifu, Insha za Kiubunifu, Ufahamu, Ufupisho, Sarufi na Isimu Jamii",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kuandika insha za kiuamilifu (kumbukumbu, ripoti, tahakiki, mahojiano) kwa kuzingatia muundo,\nb) kujibu maswali ya ufahamu, ufupisho, sarufi na isimu jamii kwa usahihi.",
+     "Ni mambo gani huangaziwa katika usahihishaji wa insha ya kiuamilifu katika mtihani wa KCSE?",
+     "Wanafunzi wanaandika insha za majaribio na kufanya mazoezi ya Karatasi ya 1 na ya 2.",
+     "", "Kamusi ya Kiswahili, mitihani ya KCSE", "KLB Kiswahili Kitukuzwe Kidato cha 4", "Chemchemi za Kiswahili Kidato cha 4", "", "uk. 1-72", "Karatasi ya 1 na 2"),
+    ("8-4-4", "Form 4", "Kiswahili", 2, "2. Fasihi (Karatasi ya 3) na Marudio ya KCSE", "Riwaya, Tamthilia, Hadithi Fupi, Ushairi na Fasihi Simulizi",
+     "Kufikia mwisho wa somo, mwanafunzi aweze:\na) kuchambua dhamira, maudhui, wahusika na mbinu za kisanaa katika vitabu teule,\nb) kujibu maswali ya ushairi na fasihi simulizi katika Karatasi ya 3.",
+     "Mwandishi hufanikishaje ujumbe wake kupitia mbinu za jazanda, kinaya na majazi?",
+     "Wanafunzi wanajadili maswali ya vitabu teule na kufanya mtihani wa Karatasi ya 3.",
+     "", "Vitabu teule vya KCSE", "KLB Kiswahili Kitukuzwe Kidato cha 4", "Chemchemi za Kiswahili Kidato cha 4", "", "uk. 73-142", "Mtihani wa Karatasi ya 3"),
+
+    # --- Form 4 Biology ---
+    ("8-4-4", "Form 4", "Biology", 1, "1. Genetics and Evolution", "Mendelian Laws, Monohybrid/Dihybrid Crosses, Sex Linkage, Mutations, Natural Selection & Speciation",
+     "By the end of the lesson, the learner should be able to:\na) solve genetic cross problems involving incomplete dominance, ABO blood groups, and sex-linked traits,\nb) explain Lamarck's and Darwin's theories of evolution and evidence for organic evolution.",
+     "Why are sex-linked recessive traits like haemophilia and colour blindness more common in males?",
+     "Learners construct Punnett squares for genetic crosses and analyze homologous/analogous structures.",
+     "", "Genetic cross charts, fossil/limb models", "KLB Secondary Biology Form 4", "Principles of Biology Form 4", "", "pp. 1-54", "Genetic problems & CAT"),
+    ("8-4-4", "Form 4", "Biology", 2, "2. Reception, Response and Coordination in Plants and Animals", "Tropisms/Plant Hormones, Central & Peripheral Nervous System, Reflex Arc, Human Eye, Ear & Endocrine System",
+     "By the end of the lesson, the learner should be able to:\na) describe structure and functions of neurons, synapse, brain, eye, and ear,\nb) explain roles of auxins/gibberellins in plants and adrenaline/thyroxine/insulin in humans.",
+     "How do the eye and ear convert light and sound stimuli into nerve impulses?",
+     "Learners examine mammalian eye/ear models and demonstrate knee-jerk reflex actions.",
+     "", "Eye/ear/brain models, germinating seedlings, torches", "KLB Secondary Biology Form 4", "Principles of Biology Form 4", "", "pp. 55-102", "Model & structured test"),
+    ("8-4-4", "Form 4", "Biology", 3, "3. Support and Movement & KCSE Biology Paper 3 Practicals", "Support Tissues in Plants, Exoskeleton/Endoskeleton, Axial & Appendicular Skeleton, Joints & Muscles",
+     "By the end of the lesson, the learner should be able to:\na) identify bones of the axial and appendicular skeleton and explain antagonistic muscle action,\nb) execute food tests, enzyme experiments, and specimen dissections/drawings for Paper 3.",
+     "How do biceps and triceps muscles work antagonistically to flex and extend the forearm?",
+     "Learners examine mammalian vertebrae/limb bones and practice KCSE Paper 3 lab stations.",
+     "", "Mammalian skeleton, vertebrae specimens, food-test reagents", "KLB Secondary Biology Form 4", "Principles of Biology Form 4", "", "pp. 103-142", "Biology Paper 3 mock"),
+
+    # --- Form 4 Chemistry ---
+    ("8-4-4", "Form 4", "Chemistry", 1, "1. Acids, Bases, Salts & Energy Changes in Chemical/Physical Processes", "Strong/Weak Acids & Bases, Amphoteric Oxides, Complex Ions, Solubility, Enthalpy of Solution/Neutralization/Combustion & Hess's Law",
+     "By the end of the lesson, the learner should be able to:\na) distinguish strong and weak acids/bases by electrical conductivity and pH,\nb) determine enthalpy of neutralization and displacement experimentally and apply Hess's law.",
+     "Why is the molar enthalpy of neutralization between a strong acid and strong base constant?",
+     "Learners perform thermometric experiments using plastic beakers and thermometers.",
+     "", "Thermometers, plastic beakers, HCl, NaOH, Zn powder, CuSO4", "KLB Secondary Chemistry Form 4", "Comprehensive Chemistry Form 4", "", "pp. 1-56", "Thermochemistry practical"),
+    ("8-4-4", "Form 4", "Chemistry", 2, "2. Reaction Rates, Reversible Reactions & Electrochemistry", "Collision Theory, Factors Affecting Rate, Dynamic Equilibrium (Le Chatelier's Principle), Redox, Electrochemical Cells & Electrolysis",
+     "By the end of the lesson, the learner should be able to:\na) predict shifts in equilibrium position when temperature, pressure, or concentration changes,\nb) construct electrochemical cells, calculate EMF from standard electrode potentials, and explain electrolysis.",
+     "How does Le Chatelier's principle guide industrial optimization of reversible reactions?",
+     "Learners assemble Zn/Cu electrochemical cells and electrolyze aqueous CuSO4 and brine.",
+     "", "Voltmeters, metal electrodes, salt bridges, carbon electrodes", "KLB Secondary Chemistry Form 4", "Comprehensive Chemistry Form 4", "", "pp. 57-108", "Electrochemistry lab & CAT"),
+    ("8-4-4", "Form 4", "Chemistry", 3, "3. Metals, Organic Chemistry II & Radioactivity", "Extraction of Na, Al, Fe, Cu, Zn, Alkanols, Alkanoic Acids, Esters, Soaps/Detergents, Polymers & Nuclear Half-Life",
+     "By the end of the lesson, the learner should be able to:\na) describe extraction, purification, and uses of Sodium, Aluminium, Iron, Copper, and Zinc,\nb) explain preparation and reactions of alkanols, alkanoic acids, esters, soaps, and polymers.",
+     "How are ores concentrated and reduced during the industrial extraction of aluminium and iron?",
+     "Learners prepare soap by saponification, carry out qualitative analysis, and solve half-life problems.",
+     "", "Qualitative analysis reagents, vegetable oil, NaOH, ethanol", "KLB Secondary Chemistry Form 4", "Comprehensive Chemistry Form 4", "", "pp. 109-168", "Chemistry Paper 3 mock"),
+
+    # --- Form 4 Physics ---
+    ("8-4-4", "Form 4", "Physics", 1, "1. Thin Lenses, Uniform Circular Motion & Floating and Sinking", "Lens Formula, Magnification, Eye Defects, Centripetal Force, Banked Tracks, Archimedes' Principle & Hydrometers",
+     "By the end of the lesson, the learner should be able to:\na) determine focal length of converging lenses graphically and using the lens formula,\nb) verify Archimedes' principle and law of flotation experimentally.",
+     "How does a hydrometer measure the relative density of liquids such as milk and battery acid?",
+     "Learners determine lens focal lengths on an optical bench and measure upthrust using Eureka cans.",
+     "", "Converging lenses, optical bench, Eureka cans, spring balances", "KLB Secondary Physics Form 4", "Comprehensive Physics Form 4", "", "pp. 1-62", "Optics & flotation lab"),
+    ("8-4-4", "Form 4", "Physics", 2, "2. Electromagnetic Spectrum, Electromagnetic Induction & Mains Electricity", "EM Wave Properties/Uses, Faraday's & Lenz's Laws, AC/DC Generators, Transformers, Power Transmission & Domestic Wiring",
+     "By the end of the lesson, the learner should be able to:\na) apply Faraday's and Lenz's laws and calculate transformer turns ratio and efficiency,\nb) explain high-voltage national grid transmission and domestic three-pin plug safety.",
+     "Why is electrical power transmitted over long distances at very high voltage and low current?",
+     "Learners investigate induced EMF in coils and analyze transformer step-up/step-down ratios.",
+     "", "Solenoids, galvanometers, step-down transformers, three-pin plugs", "KLB Secondary Physics Form 4", "Comprehensive Physics Form 4", "", "pp. 63-112", "Induction lab & topical test"),
+    ("8-4-4", "Form 4", "Physics", 3, "3. Cathode Rays, X-Rays, Photoelectric Effect, Radioactivity & Electronics", "CRO Waveforms, X-Ray Production, Einstein's Photoelectric Equation, Half-Life, Semiconductors, Diodes & Rectification",
+     "By the end of the lesson, the learner should be able to:\na) explain photoelectric emission, work function, threshold frequency, and radioactive decay laws,\nb) construct half-wave and full-wave rectifier circuits using p-n junction diodes and capacitors.",
+     "How do semiconductor diodes convert alternating current (AC) into smooth direct current (DC)?",
+     "Learners wire bridge rectifier circuits and practice KCSE Physics Paper 3 practical stations.",
+     "", "CRO, semiconductor diodes, step-down transformers, resistors", "KLB Secondary Physics Form 4", "Comprehensive Physics Form 4", "", "pp. 113-162", "Physics Paper 3 mock"),
+
+    # --- Form 4 History, Geography, CRE, Business & Agriculture ---
+    ("8-4-4", "Form 4", "History and Government", 1, "1. World Wars, International Relations & Cooperation in Africa", "World Wars I & II, League of Nations, United Nations, Commonwealth, Non-Aligned Movement, OAU/AU & EAC",
+     "By the end of the lesson, the learner should be able to:\na) analyze causes, course, and political/economic results of World War I and World War II,\nb) evaluate achievements and challenges of the United Nations, African Union, and EAC.",
+     "Why did the League of Nations fail to prevent the outbreak of World War II?",
+     "Learners analyze timelines of global conflicts and debate the effectiveness of UN peacekeeping.",
+     "", "World history maps, KLB History Bk 4", "KLB History and Government Form 4", "Evolving World History Form 4", "", "pp. 1-78", "KCSE essay questions"),
+    ("8-4-4", "Form 4", "History and Government", 2, "2. National Philosophies, Devolved Government & Public Revenue/Expenditure", "Harambee, Nyayoism, African Socialism, County Governments, National Budget & Electoral Process",
+     "By the end of the lesson, the learner should be able to:\na) explain the structure, functions, and challenges of County Governments in Kenya,\nb) outline sources of national/county revenue and the parliamentary budget approval cycle.",
+     "How do the Controller of Budget and Auditor-General ensure accountability in public finance?",
+     "Learners examine national budget summaries and map functions of County Assemblies and Executives.",
+     "", "Constitution of Kenya 2010, budget highlights", "KLB History and Government Form 4", "Evolving World History Form 4", "", "pp. 79-145", "KCSE Paper 1 & 2 mock"),
+
+    ("8-4-4", "Form 4", "Geography", 1, "1. Land Reclamation, Fishing, Wildlife/Tourism & Energy", "Mwea/Perkerra Irrigation, Zuider Zee Project, Marine/Inland Fishing, Wildlife Conservation & Renewable Energy",
+     "By the end of the lesson, the learner should be able to:\na) compare land reclamation methods in Kenya (Mwea, Perkerra) and the Netherlands,\nb) evaluate management of fisheries, wildlife tourism, and geothermal/hydro/solar energy.",
+     "How has geothermal power generation in Olkaria transformed Kenya's energy mix?",
+     "Learners map major irrigation schemes, fishing grounds, and power stations in Kenya.",
+     "", "Atlas, maps of Kenya and Netherlands, statistical tables", "KLB Secondary Geography Form 4", "Certificate Geography Form 4", "", "pp. 1-82", "Map & case-study test"),
+    ("8-4-4", "Form 4", "Geography", 2, "2. Industrialization, Transport/Communication, Trade, Population & Settlement", "Industrial Location (Thika, Ruhr, Japan), Regional Trade Blocs, Demographic Transition & Urbanization",
+     "By the end of the lesson, the learner should be able to:\na) analyze factors influencing industrial development in Kenya and the Ruhr region of Germany,\nb) interpret population pyramids and evaluate challenges of rapid urbanization.",
+     "How do transport corridors like the SGR and Northern Corridor boost regional trade in East Africa?",
+     "Learners draw age-sex population pyramids and complete KCSE Geography Paper 1 & 2 past papers.",
+     "", "Graph paper, demographic data, KCSE past papers", "KLB Secondary Geography Form 4", "Certificate Geography Form 4", "", "pp. 83-152", "KCSE Paper 1 & 2 mock"),
+
+    ("8-4-4", "Form 4", "CRE", 1, "1. Christian Approaches to Human Sexuality, Marriage, Family & Work", "Responsible Sexuality, Courtship/Marriage, Parenthood, Christian Work Ethics & Leisure",
+     "By the end of the lesson, the learner should be able to:\na) explain Christian teachings on human sexuality, marriage, and family stability,\nb) evaluate Christian attitudes toward work, professional ethics, and constructive leisure.",
+     "How do Christian values guide responsible decision-making regarding career and leisure?",
+     "Learners cite biblical texts and analyze contemporary family and workplace ethical scenarios.",
+     "", "Good News Bible, KLB CRE Form 4", "KLB Secondary CRE Form 4", "Living the Promise CRE Form 4", "", "pp. 1-68", "Structured & essay test"),
+    ("8-4-4", "Form 4", "CRE", 2, "2. Christian Approaches to Wealth, Money, Poverty, Law/Order & Science/Technology", "Stewardship of Wealth, Bribery/Corruption, Citizenship, Euthanasia, Organ Transplant & Environmental Ethics",
+     "By the end of the lesson, the learner should be able to:\na) analyze Christian teachings on fair acquisition and use of wealth and combating corruption,\nb) evaluate Christian perspectives on modern medical technology and environmental conservation.",
+     "Why does Christianity oppose bribery, corruption, and exploitation of the poor?",
+     "Learners debate bioethical issues and complete KCSE CRE Paper 1 & 2 revision essays.",
+     "", "Good News Bible, KCSE CRE past papers", "KLB Secondary CRE Form 4", "Living the Promise CRE Form 4", "", "pp. 69-130", "KCSE Paper 1 & 2 mock"),
+
+    ("8-4-4", "Form 4", "Business Studies", 1, "1. Source Documents, Books of Original Entry & Financial Statements", "Invoices/Receipts, Journals, Three-Column Cash Book, Trial Balance, Trading/P&L Accounts & Balance Sheet",
+     "By the end of the lesson, the learner should be able to:\na) record transactions in journals and three-column cash books and extract a trial balance,\nb) prepare Trading, Profit & Loss Accounts and Balance Sheets with adjustments.",
+     "How do gross profit, net profit, and working capital indicate the financial health of a business?",
+     "Learners prepare complete sets of final accounts from adjusted trial balances.",
+     "", "Accounting ledger sheets, calculators, KLB Business Bk 4", "Inventor KLB Business Studies Form 4", "Longman Explore Business Studies Form 4", "", "pp. 1-86", "Accounting practical test"),
+    ("8-4-4", "Form 4", "Business Studies", 2, "2. Money/Banking, Public Finance, Inflation & International Trade/Economic Development", "Central Bank Monetary Policy, Taxation/Public Debt, Causes/Control of Inflation, Balance of Payments & EAC/COMESA",
+     "By the end of the lesson, the learner should be able to:\na) explain tools used by the Central Bank of Kenya to control money supply and inflation,\nb) distinguish balance of trade from balance of payments and evaluate economic development indicators.",
+     "How does the Central Bank use interest rates and open market operations to curb inflation?",
+     "Learners analyze CBK monetary policy briefs and complete KCSE Business Studies mock papers.",
+     "", "CBK reports, KCSE past papers, KLB Business Bk 4", "Inventor KLB Business Studies Form 4", "Longman Explore Business Studies Form 4", "", "pp. 87-158", "KCSE Paper 1 & 2 mock"),
+
+    ("8-4-4", "Form 4", "Agriculture", 1, "1. Livestock Production (Poultry & Cattle) & Farm Power and Machinery", "Brooding/Layers/Broilers, Clean Milk Production, Tractor Engine Systems, Tillage Implements & Maintenance",
+     "By the end of the lesson, the learner should be able to:\na) manage poultry from chick brooding to laying and practice clean milk production,\nb) explain the four-stroke cycle engine, tractor cooling/lubrication systems, and plough maintenance.",
+     "How do proper milking hygiene and mastitis control ensure high-quality dairy yields?",
+     "Learners inspect tractor/implement components and identify dairy/poultry management equipment.",
+     "", "Tractor diagrams, milking equipment, poultry feeders", "KLB Secondary Agriculture Form 4", "Longhorn Secondary Agriculture Form 4", "", "pp. 1-82", "Machinery & livestock practical"),
+    ("8-4-4", "Form 4", "Agriculture", 2, "2. Agricultural Economics (Production, Farm Accounts, Marketing) & Agroforestry", "Law of Diminishing Returns, Gross Margin Budgets, Cash Analysis/Balance Sheets, Cooperatives & Agroforestry",
+     "By the end of the lesson, the learner should be able to:\na) apply production functions to determine optimum input levels and prepare farm budgets,\nb) explain agricultural marketing functions, cooperatives, and agroforestry practices.",
+     "How does calculating gross margin help a farmer choose the most profitable crop or livestock enterprise?",
+     "Learners prepare enterprise budgets, identify agroforestry trees, and review KCSE Paper 3 projects.",
+     "", "Farm account books, agroforestry tree specimens, KCSE past papers", "KLB Secondary Agriculture Form 4", "Longhorn Secondary Agriculture Form 4", "", "pp. 83-156", "KCSE Paper 1, 2 & 3 mock"),
 ]
 
+def get_subject_cc_values_pcis(subject: str) -> str:
+    s = (subject or "").strip().lower()
+    if any(k in s for k in ("math", "physics", "chemistry", "biology", "science", "computer", "ict", "pre-technical", "electricity", "building")):
+        return (
+            "Competencies: Critical thinking and problem solving, Digital literacy, Learning to learn | "
+            "Values: Integrity, Responsibility, Precision | "
+            "PCIs: STEM & innovation, Environmental and lab safety"
+        )
+    if any(k in s for k in ("english", "kiswahili", "fasihi", "literature", "language", "indigenous")):
+        return (
+            "Competencies: Communication and collaboration, Creativity and imagination | "
+            "Values: Respect, Empathy, Unity | "
+            "PCIs: Effective communication, Cultural heritage"
+        )
+    if any(k in s for k in ("history", "geography", "social", "cre", "ire", "religious", "csl", "community")):
+        return (
+            "Competencies: Citizenship, Critical thinking, Self-efficacy | "
+            "Values: Patriotism, Peace, Social justice | "
+            "PCIs: Civic education, Environmental conservation"
+        )
+    if any(k in s for k in ("agriculture", "nutrition", "home science")):
+        return (
+            "Competencies: Self-efficacy, Critical thinking, Creativity | "
+            "Values: Stewardship, Responsibility, Cleanliness | "
+            "PCIs: Food security, Health promotion, Climate change"
+        )
+    if any(k in s for k in ("business", "economics")):
+        return (
+            "Competencies: Financial literacy, Critical thinking, Communication | "
+            "Values: Integrity, Accountability, Honesty | "
+            "PCIs: Consumer protection, Ethical entrepreneurship"
+        )
+    return (
+        "Competencies: Communication and collaboration, Critical thinking, Self-efficacy | "
+        "Values: Responsibility, Respect, Integrity | "
+        "PCIs: Life skills, Citizenship"
+    )
 
-# ==============================================================================
-# 6. MASTER SYLLABUS SEEDER & LEGACY CLEANUP FUNCTION (IMPORTED BY app.py)
-# ==============================================================================
 def seed_all_syllabus_entries(conn):
-    """
-    Seeds both Part 2A (PP1 - Grade 9) and Part 2B (Grades 10 - 12 & 8-4-4 Form 3 - 4)
-    into cbe_curriculum_bank, and cleans out deprecated legacy rows (e.g., Stoichiometry).
-    """
-    # Import Part 2A entries if split across two files, or reference directly if merged
-    try:
-        from syllabus_seeder_part2a import seed_part_2a_entries
-        seed_part_2a_entries(conn)
-    except ImportError:
-        if "seed_part_2a_entries" in globals():
-            globals()["seed_part_2a_entries"](conn)
-
     with conn.cursor() as cur:
-        # 1. Clean deprecated/legacy entries (e.g., Stoichiometry removed per Superadmin tool)
+        # Clean out any 8-4-4 grades other than Form 3 & Form 4, plus any stoichiometry entries
         cur.execute("""
             DELETE FROM cbe_curriculum_bank
-            WHERE strand ILIKE '%Stoichiometry%'
-               OR sub_strand ILIKE '%Stoichiometry%';
+            WHERE (curriculum = '8-4-4' AND grade NOT IN ('Form 3', 'Form 4'))
+               OR strand ILIKE '%Stoichiometry%'
+               OR sub_strand ILIKE '%Stoichiometry%'
+               OR learning_outcomes ILIKE '%Stoichiometry%';
         """)
 
-        # 2. Upsert Part 2B entries (Senior School Grades 10-12 & 8-4-4 Form 3-4)
         execute_values(
             cur,
             """
@@ -1261,8 +1484,8 @@ def seed_all_syllabus_entries(conn):
                 curriculum, grade, learning_area, seq_order, strand, sub_strand,
                 learning_outcomes, key_inquiry_q, learning_experiences,
                 core_comp_values_pcis, learning_resources,
-                coursebook_1, coursebook_2, coursebook_3, reference_pages,
-                assessment_methods
+                coursebook_1, coursebook_2, coursebook_3,
+                reference_pages, assessment_methods
             ) VALUES %s
             ON CONFLICT (curriculum, grade, learning_area, strand, sub_strand)
             DO UPDATE SET
@@ -1278,6 +1501,6 @@ def seed_all_syllabus_entries(conn):
                 reference_pages = EXCLUDED.reference_pages,
                 assessment_methods = EXCLUDED.assessment_methods;
             """,
-            SYLLABUS_PART_2B,
+            SYLLABUS_BANK_ROWS,
         )
     conn.commit()
