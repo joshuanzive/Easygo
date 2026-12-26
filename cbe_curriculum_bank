@@ -1,5 +1,48 @@
-cur.execute("""
-    DELETE FROM cbe_curriculum_bank
-    WHERE topic ILIKE '%Stoichiometry%'
-       OR sub_topic ILIKE '%Stoichiometry%';
-""")
+def seed_all_syllabus_entries(conn):
+    with conn.cursor() as cur:
+        # 1. Clean legacy 8-4-4 grades & any Stoichiometry entries from the syllabus bank
+        cur.execute("""
+            DELETE FROM cbe_curriculum_bank
+            WHERE (curriculum = '8-4-4' AND grade NOT IN ('Form 3', 'Form 4'))
+               OR strand ILIKE '%Stoichiometry%'
+               OR sub_strand ILIKE '%Stoichiometry%'
+               OR learning_outcomes ILIKE '%Stoichiometry%';
+        """)
+
+        # 2. Clean any legacy 8-4-4 grades & Stoichiometry rows from generated teacher schemes
+        cur.execute("""
+            DELETE FROM cbe_schemes
+            WHERE (COALESCE(curriculum, 'CBC / CBE') = '8-4-4' AND grade NOT IN ('Form 3', 'Form 4'))
+               OR strand ILIKE '%Stoichiometry%'
+               OR sub_strand ILIKE '%Stoichiometry%'
+               OR learning_outcomes ILIKE '%Stoichiometry%';
+        """)
+
+        # 3. Upsert all granular syllabus rows
+        execute_values(
+            cur,
+            """
+            INSERT INTO cbe_curriculum_bank (
+                curriculum, grade, learning_area, seq_order, strand, sub_strand,
+                learning_outcomes, key_inquiry_q, learning_experiences,
+                core_comp_values_pcis, learning_resources,
+                coursebook_1, coursebook_2, coursebook_3,
+                reference_pages, assessment_methods
+            ) VALUES %s
+            ON CONFLICT (curriculum, grade, learning_area, strand, sub_strand)
+            DO UPDATE SET
+                seq_order = EXCLUDED.seq_order,
+                learning_outcomes = EXCLUDED.learning_outcomes,
+                key_inquiry_q = EXCLUDED.key_inquiry_q,
+                learning_experiences = EXCLUDED.learning_experiences,
+                core_comp_values_pcis = EXCLUDED.core_comp_values_pcis,
+                learning_resources = EXCLUDED.learning_resources,
+                coursebook_1 = EXCLUDED.coursebook_1,
+                coursebook_2 = EXCLUDED.coursebook_2,
+                coursebook_3 = EXCLUDED.coursebook_3,
+                reference_pages = EXCLUDED.reference_pages,
+                assessment_methods = EXCLUDED.assessment_methods;
+            """,
+            SYLLABUS_BANK_ROWS,
+        )
+    conn.commit()
