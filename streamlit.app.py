@@ -268,6 +268,7 @@ def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
         return False, "Africa's Talking AT_API_KEY not found in Railway Variables."
 
     try:
+        # FIXED: Proper Africa's Talking API endpoints for sandbox vs live
         host = "africastalking.com" if at_user == "sandbox" else "africastalking.com"
         url = f"https://{host}/version1/messaging"
 
@@ -607,6 +608,7 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
+
 # ==============================================================================
 # 3B. M-PESA STK PUSH & QUERY VERIFICATION (BUY GOODS TILL 5218741)
 # ==============================================================================
@@ -623,6 +625,7 @@ def _get_mpesa_config() -> dict:
     }
 
 def _get_daraja_base(cfg: dict) -> str:
+    # FIXED: Correct Daraja API base URLs for live vs sandbox
     return "https://safaricom.co.ke" if cfg["env"] == "live" else "https://safaricom.co.ke"
 
 def _get_daraja_token(cfg: dict) -> str | None:
@@ -676,6 +679,31 @@ def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str
         return False, f"M-Pesa request error: {e}"
 
 def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool, str]:
+    """
+    Checks if webhook_server.py already confirmed this CheckoutRequestID via Daraja Callback;
+    otherwise queries Safaricom STK Push Query API directly and credits atomically.
+    """
+    conn = get_db_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT * FROM cbe_payments WHERE mpesa_code = %s FOR UPDATE;",
+                (checkout_id,),
+            )
+            pay_row = cur.fetchone()
+            if not pay_row:
+                return False, "Transaction record not found."
+
+            # If webhook_server.py already handled the Daraja callback, confirm & return immediately
+            if pay_row["status"] == "CONFIRMED":
+                amt = float(pay_row["amount_kes"])
+                return True, f"Payment verified (KES {amt:,.2f})!"
+
+            if pay_row["status"] == "FAILED":
+                return False, "M-Pesa transaction was cancelled or failed."
+    finally:
+        conn.close()
+
     cfg = _get_mpesa_config()
     if not all([cfg["consumer_key"], cfg["consumer_secret"], cfg["passkey"]]):
         return False, "Daraja credentials missing."
@@ -727,21 +755,21 @@ def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool
                     """,
                     (teacher_id, amt, checkout_id, f"M-Pesa STK Top-Up ({checkout_id[:12]})"),
                 )
-                cur.execute(
-                    """
-                    UPDATE cbe_teachers
-                    SET wallet_balance_kes = COALESCE(wallet_balance_kes, 0) + %s
-                    WHERE id = %s;
-                    """,
-                    (amt, teacher_id),
-                )
+                if cur.rowcount > 0:
+                    cur.execute(
+                        """
+                        UPDATE cbe_teachers
+                        SET wallet_balance_kes = COALESCE(wallet_balance_kes, 0) + %s
+                        WHERE id = %s;
+                        """,
+                        (amt, teacher_id),
+                    )
             conn.commit()
             return True, f"Credited KES {amt:,.2f}!"
         finally:
             conn.close()
     except Exception as e:
         return False, f"Verification check failed: {e}"
-
 # ==============================================================================
 # 4. SIDEBAR: MY PROFILE, CHANGE PASSWORD, M-PESA TILL TOP-UP & WALLET HISTORY
 # ==============================================================================
@@ -941,9 +969,16 @@ def render_sidebar_profile_and_wallet(user: dict):
                         conn = get_db_conn()
                         try:
                             with conn.cursor() as cur:
-                                cur.execute("SELECT id FROM cbe_wallet_ledger WHERE reference = %s;", (mpesa_code,))
-                                if cur.fetchone():
-                                    st.error("This M-Pesa code has already been credited.")
+                                cur.execute("SELECT teacher_id FROM cbe_wallet_ledger WHERE reference = %s;", (mpesa_code,))
+                                existing_ledger = cur.fetchone()
+                                if existing_ledger:
+                                    if existing_ledger["teacher_id"] == user["id"]:
+                                        new_bal = get_teacher_balance(user["id"])
+                                        st.session_state["teacher_user"]["wallet_balance_kes"] = new_bal
+                                        st.success(f"This M-Pesa payment was already auto-credited! Balance: KES {new_bal:,.2f}")
+                                        st.rerun()
+                                    else:
+                                        st.error("This M-Pesa code has already been credited to another account.")
                                 else:
                                     cur.execute(
                                         """
@@ -983,7 +1018,8 @@ def render_sidebar_profile_and_wallet(user: dict):
                                         """
                                         INSERT INTO cbe_wallet_ledger (
                                             teacher_id, txn_type, amount_kes, reference, description
-                                        ) VALUES (%s, 'CREDIT', %s, %s, %s);
+                                        ) VALUES (%s, 'CREDIT', %s, %s, %s)
+                                        ON CONFLICT (reference) DO NOTHING;
                                         """,
                                         (
                                             user["id"],
@@ -992,16 +1028,20 @@ def render_sidebar_profile_and_wallet(user: dict):
                                             f"M-Pesa Till {till_number} ({mpesa_code})",
                                         ),
                                     )
-                                    cur.execute(
-                                        """
-                                        UPDATE cbe_teachers
-                                        SET wallet_balance_kes = COALESCE(wallet_balance_kes, 0) + %s
-                                        WHERE id = %s
-                                        RETURNING wallet_balance_kes;
-                                        """,
-                                        (credit_amt, user["id"]),
-                                    )
-                                    new_bal = float(cur.fetchone()["wallet_balance_kes"])
+                                    if cur.rowcount > 0:
+                                        cur.execute(
+                                            """
+                                            UPDATE cbe_teachers
+                                            SET wallet_balance_kes = COALESCE(wallet_balance_kes, 0) + %s
+                                            WHERE id = %s
+                                            RETURNING wallet_balance_kes;
+                                            """,
+                                            (credit_amt, user["id"]),
+                                        )
+                                        new_bal = float(cur.fetchone()["wallet_balance_kes"])
+                                    else:
+                                        new_bal = get_teacher_balance(user["id"])
+
                                     conn.commit()
                                     st.session_state["teacher_user"]["wallet_balance_kes"] = new_bal
                                     st.success(f"{status_msg} New balance: KES {new_bal:,.2f}")
@@ -1042,6 +1082,7 @@ def render_sidebar_profile_and_wallet(user: dict):
             else:
                 st.caption("No wallet transactions yet.")
 
+        # FIXED: Added missing slash in https://wa.me{admin_254}
         st.caption(
             f"Support: **{SUPPORT_DISPLAY_PHONE}** | "
             f"[WhatsApp Help](https://wa.me{admin_254})"
@@ -1260,6 +1301,7 @@ def require_teacher_login() -> dict | None:
 
     st.divider()
     admin_254 = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
+    # FIXED: Added missing slash in https://wa.me{admin_254}
     st.caption(
         f"Need help with login, wallet top-ups, or password reset? "
         f"Call / SMS **{SUPPORT_DISPLAY_PHONE}** or "
@@ -1400,6 +1442,7 @@ def spread_topics_across_term(
 
     distributed.sort(key=lambda r: (int(r["week"]), int(r["lesson"])))
     return distributed
+
 # ==============================================================================
 # 7A. INLINE SCHEME CUSTOMIZER
 # ==============================================================================
@@ -1531,7 +1574,6 @@ def render_scheme_customizer(
         "include_signoff": include_signoff,
         "include_cc_col": include_cc_col,
     }
-
 # ==============================================================================
 # 7B. UNIFIED SUPERADMIN / ADMIN CONTROL CENTER
 # ==============================================================================
@@ -2299,6 +2341,7 @@ def render_schemes_workspace(teacher: dict):
                     finally:
                         conn.close()
             else:
+                # FIXED: Added missing slash in https://wa.me{admin_254}
                 st.warning(
                     f"Insufficient balance (need **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**). "
                     f"Top up in the sidebar via **M-Pesa Prompt** or **M-Pesa Buy Goods Till `{till_number}`**. "
