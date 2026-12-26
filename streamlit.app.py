@@ -68,7 +68,6 @@ CBC_ALL_LEARNING_AREAS = sorted({
 
 COMMON_LEARNING_AREAS = sorted(set(CBC_ALL_LEARNING_AREAS + EIGHT_FOUR_FOUR_ALL_SUBJECTS))
 
-
 def get_secret(key: str, default: str = "") -> str:
     val = os.getenv(key)
     if val:
@@ -78,14 +77,12 @@ def get_secret(key: str, default: str = "") -> str:
     except Exception:
         return default
 
-
 def get_subjects_for_level(curriculum: str, grade: str) -> list[str]:
     if curriculum == "8-4-4":
         if grade.startswith("Standard"):
             return EIGHT_FOUR_FOUR_PRIMARY_SUBJECTS
         return EIGHT_FOUR_FOUR_SECONDARY_SUBJECTS
     return CBC_LEVEL_SUBJECT_MAP.get(grade, CBC_ALL_LEARNING_AREAS)
-
 
 def get_level_badge(curriculum: str, grade: str) -> str:
     if curriculum == "8-4-4":
@@ -106,14 +103,12 @@ def get_level_badge(curriculum: str, grade: str) -> str:
         return "Senior School Pathways (Grades 10-12)"
     return "CBC / CBE Level"
 
-
 # ==============================================================================
 # 1. DATABASE CONNECTION & SCHEMA INITIALIZATION
 # ==============================================================================
 def get_db_conn():
     db_url = get_secret("DATABASE_URL")
     return psycopg2.connect(db_url, cursor_factory=RealDictCursor)
-
 
 @st.cache_resource
 def init_all_tables():
@@ -243,7 +238,6 @@ def init_all_tables():
         conn.close()
     return True
 
-
 # ==============================================================================
 # 2. AUTH, AFRICA'S TALKING SMS OTP, TEXT SANITIZATION & HELPERS
 # ==============================================================================
@@ -252,7 +246,6 @@ def hash_password(password: str) -> str:
     dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000)
     return f"{salt}${dk.hex()}"
 
-
 def verify_password(password: str, stored_hash: str) -> bool:
     try:
         salt, expected_hex = stored_hash.split("$", 1)
@@ -260,7 +253,6 @@ def verify_password(password: str, stored_hash: str) -> bool:
         return secrets.compare_digest(dk.hex(), expected_hex)
     except Exception:
         return False
-
 
 def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
     msg = f"Elimugo Portal: Your password reset code is {otp_code}. Valid for 10 minutes."
@@ -306,7 +298,6 @@ def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
     except Exception as e:
         return False, f"SMS request failed: {e}"
 
-
 def normalize_ke_phone(phone: str) -> str:
     digits = "".join(ch for ch in phone if ch.isdigit())
     if digits.startswith("2540") and len(digits) == 13:
@@ -317,12 +308,10 @@ def normalize_ke_phone(phone: str) -> str:
         return digits
     return digits
 
-
 def parse_csv_list(raw: str) -> list[str]:
     if not raw:
         return []
     return [item.strip() for item in raw.split(",") if item.strip()]
-
 
 def clean_txt(val) -> str:
     if val is None:
@@ -336,7 +325,6 @@ def clean_txt(val) -> str:
         s = s.replace(k, v)
     return s.encode("latin-1", errors="replace").decode("latin-1")
 
-
 def get_teacher_balance(teacher_id: int) -> float:
     conn = get_db_conn()
     try:
@@ -346,8 +334,6 @@ def get_teacher_balance(teacher_id: int) -> float:
             return float(row["wallet_balance_kes"] or 0.0) if row else 0.0
     finally:
         conn.close()
-
-
 # ==============================================================================
 # 3. SCHEME OF WORK PDF & WORD BUILDERS (PAGE NUMBERS, REF PAGES, DEPUTY)
 # ==============================================================================
@@ -358,7 +344,6 @@ class SchemePDF(FPDF):
         self.set_text_color(100, 100, 100)
         self.cell(0, 5, f"Page {self.page_no()} of {{nb}}", align="R")
         self.set_text_color(0, 0, 0)
-
 
 def _add_docx_page_numbers(paragraph):
     paragraph.alignment = 2
@@ -390,7 +375,6 @@ def _add_docx_page_numbers(paragraph):
             r_suf = paragraph.add_run(suffix)
             r_suf.font.size = Pt(8.5)
 
-
 def format_references_cell(r: dict) -> str:
     books = [
         (r.get("coursebook_1") or "").strip(),
@@ -402,7 +386,6 @@ def format_references_cell(r: dict) -> str:
     if ref_pg:
         lines.append(f"Pages: {ref_pg}")
     return "\n".join(lines)
-
 
 def build_scheme_pdf(rows: list, meta: dict) -> bytes:
     if not HAS_FPDF:
@@ -527,7 +510,6 @@ def build_scheme_pdf(rows: list, meta: dict) -> bytes:
 
     return bytes(pdf.output())
 
-
 def build_scheme_docx(rows: list, meta: dict) -> bytes:
     doc = Document()
     section = doc.sections[0]
@@ -627,7 +609,6 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     doc.save(buf)
     return buf.getvalue()
 
-
 # ==============================================================================
 # 3B. M-PESA STK PUSH & QUERY VERIFICATION (BUY GOODS TILL 5218741)
 # ==============================================================================
@@ -643,10 +624,8 @@ def _get_mpesa_config() -> dict:
         "txn_type": get_secret("MPESA_TXN_TYPE", "CustomerBuyGoodsOnline"),
     }
 
-
 def _get_daraja_base(cfg: dict) -> str:
     return "https://safaricom.co.ke" if cfg["env"] == "live" else "https://safaricom.co.ke"
-
 
 def _get_daraja_token(cfg: dict) -> str | None:
     base = _get_daraja_base(cfg)
@@ -656,7 +635,6 @@ def _get_daraja_token(cfg: dict) -> str | None:
         timeout=10,
     )
     return resp.json().get("access_token")
-
 
 def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str]:
     cfg = _get_mpesa_config()
@@ -698,7 +676,6 @@ def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str
         return False, data.get("errorMessage") or data.get("ResponseDescription") or "STK Push failed."
     except Exception as e:
         return False, f"M-Pesa request error: {e}"
-
 
 def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool, str]:
     conn = get_db_conn()
@@ -1119,7 +1096,6 @@ def render_sidebar_profile_and_wallet(user: dict):
         st.session_state.pop("unlocked_schemes", None)
         st.rerun()
 
-
 # ==============================================================================
 # 5. TEACHER LOGIN, REGISTRATION, SMS OTP PASSWORD RESET & SUPERADMIN LOGIN
 # ==============================================================================
@@ -1330,7 +1306,6 @@ def require_teacher_login() -> dict | None:
     )
 
     return None
-
 
 # ==============================================================================
 # 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER
@@ -1596,7 +1571,6 @@ def render_scheme_customizer(
         "include_cc_col": include_cc_col,
     }
 
-
 # ==============================================================================
 # 7B. UNIFIED SUPERADMIN / ADMIN CONTROL CENTER
 # ==============================================================================
@@ -1833,7 +1807,7 @@ def render_superadmin_dashboard():
             conn = get_db_conn()
             try:
                 seed_all_syllabus_entries(conn)
-                st.success("Syllabus bank synced (CBC PP1–Grade 12 & 8-4-4 Form 3–4; Stoichiometry removed).")
+                st.success("Syllabus bank & schemes synced (CBC PP1–Grade 12 & 8-4-4 Form 3–4; Stoichiometry removed).")
             except Exception as e:
                 st.error(f"Syllabus sync failed: {e}")
             finally:
@@ -1873,7 +1847,6 @@ def render_superadmin_dashboard():
 
         st.dataframe(pd.DataFrame(env_rows), use_container_width=True, hide_index=True)
         st.divider()
-
 
 # ==============================================================================
 # 8. MAIN SCHEMES OF WORK WORKSPACE (4-STEP DROPDOWN + TERM SPREADER)
@@ -2403,7 +2376,6 @@ def render_schemes_workspace(teacher: dict):
                     f"Need help? Call/SMS **{SUPPORT_DISPLAY_PHONE}** or [WhatsApp Support](https://wa.me{admin_254})."
                 )
 
-
 # ==============================================================================
 # 9. APP ENTRY POINT
 # ==============================================================================
@@ -2416,7 +2388,6 @@ def main():
     teacher = require_teacher_login()
     if teacher:
         render_schemes_workspace(teacher)
-
 
 if __name__ == "__main__":
     main()
