@@ -37,7 +37,8 @@ from syllabus_seeder import (
 EAT = timezone(timedelta(hours=3))
 
 SCHEME_DOWNLOAD_FEE_KES = 25.0
-DEFAULT_MPESA_TILL = "5218741"
+DEFAULT_MPESA_SHORTCODE = "7104421"
+DEFAULT_MPESA_TILL = "7630133"
 DEFAULT_ADMIN_PHONE = "254704470022"
 SUPPORT_DISPLAY_PHONE = "0704470022"
 
@@ -267,7 +268,7 @@ def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
     sender_id = (os.getenv("AT_SENDER_ID") or at_sec.get("sender_id") or get_secret("AT_SENDER_ID") or "").strip()
 
     if not at_key:
-        return False, "Africa's Talking AT_API_KEY not found in Railway Variables."
+        return False, "Africa's Talking AT_API_KEY not found in environment variables."
 
     try:
         host = "africastalking.com" if at_user == "sandbox" else "africastalking.com"
@@ -334,6 +335,7 @@ def get_teacher_balance(teacher_id: int) -> float:
             return float(row["wallet_balance_kes"] or 0.0) if row else 0.0
     finally:
         conn.close()
+
 # ==============================================================================
 # 3. SCHEME OF WORK PDF & WORD BUILDERS (PAGE NUMBERS, REF PAGES, DEPUTY)
 # ==============================================================================
@@ -608,24 +610,28 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
-
 # ==============================================================================
-# 3B. M-PESA STK PUSH & QUERY VERIFICATION (BUY GOODS TILL 5218741)
+# 3B. M-PESA STK PUSH & QUERY VERIFICATION (BUY GOODS TILL 7630133 / HO 7104421)
 # ==============================================================================
 def _get_mpesa_config() -> dict:
     return {
-        "env": get_secret("MPESA_ENV", "sandbox").strip().lower(),
-        "consumer_key": get_secret("MPESA_CONSUMER_KEY"),
-        "consumer_secret": get_secret("MPESA_CONSUMER_SECRET"),
-        "shortcode": get_secret("MPESA_SHORTCODE", DEFAULT_MPESA_TILL),
-        "till_number": get_secret("MPESA_TILL_NUMBER", DEFAULT_MPESA_TILL),
-        "passkey": get_secret("MPESA_PASSKEY"),
-        "callback_url": get_secret("MPESA_CALLBACK_URL"),
-        "txn_type": get_secret("MPESA_TXN_TYPE", "CustomerBuyGoodsOnline"),
+        "env": get_secret("MPESA_ENV", "production").strip().lower(),
+        "consumer_key": get_secret("MPESA_CONSUMER_KEY").strip(),
+        "consumer_secret": get_secret("MPESA_CONSUMER_SECRET").strip(),
+        "shortcode": get_secret("MPESA_SHORTCODE", DEFAULT_MPESA_SHORTCODE).strip(),
+        "till_number": get_secret("MPESA_TILL_NUMBER", DEFAULT_MPESA_TILL).strip(),
+        "passkey": get_secret("MPESA_PASSKEY").strip(),
+        "callback_url": get_secret("MPESA_CALLBACK_URL").strip(),
+        "txn_type": (
+            get_secret("MPESA_TRANSACTION_TYPE")
+            or get_secret("MPESA_TXN_TYPE", "CustomerBuyGoodsOnline")
+        ).strip(),
     }
 
 def _get_daraja_base(cfg: dict) -> str:
-    return "https://safaricom.co.ke" if cfg["env"] == "live" else "https://safaricom.co.ke"
+    if cfg["env"] in ("live", "production", "prod"):
+        return "https://safaricom.co.ke"
+    return "https://safaricom.co.ke"
 
 def _get_daraja_token(cfg: dict) -> str | None:
     base = _get_daraja_base(cfg)
@@ -764,6 +770,7 @@ def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool
             conn.close()
     except Exception as e:
         return False, f"Verification check failed: {e}"
+
 # ==============================================================================
 # 4. SIDEBAR: MY PROFILE, CHANGE PASSWORD, M-PESA TILL TOP-UP & WALLET HISTORY
 # ==============================================================================
@@ -881,7 +888,7 @@ def render_sidebar_profile_and_wallet(user: dict):
             st.markdown("**Option A: Instant M-Pesa PIN Prompt**")
             with st.form("stk_push_sb_form"):
                 stk_phone = st.text_input("M-Pesa Phone Number", value=user.get("phone_number", ""))
-                stk_amt = st.number_input("Amount (KES)", min_value=25.0, max_value=50000.0, value=100.0, step=25.0)
+                stk_amt = st.number_input("Amount (KES)", min_value=1.0, max_value=50000.0, value=100.0, step=1.0)
                 if st.form_submit_button("Send M-Pesa Prompt", type="primary", use_container_width=True):
                     norm_stk = normalize_ke_phone(stk_phone)
                     if len(norm_stk) != 12 or not norm_stk.startswith("254"):
@@ -946,10 +953,10 @@ def render_sidebar_profile_and_wallet(user: dict):
                 ).strip().upper()
                 paid_kes = st.number_input(
                     "Amount Paid (KES) *",
-                    min_value=25.0,
+                    min_value=1.0,
                     max_value=50000.0,
                     value=100.0,
-                    step=25.0,
+                    step=1.0,
                 )
                 sender_phone = st.text_input(
                     "Phone Number Used to Pay",
@@ -1095,9 +1102,8 @@ def render_sidebar_profile_and_wallet(user: dict):
         st.session_state.pop("teacher_user", None)
         st.session_state.pop("unlocked_schemes", None)
         st.rerun()
-
 # ==============================================================================
-# 5. TEACHER LOGIN, REGISTRATION, SMS OTP PASSWORD RESET & SUPERADMIN LOGIN
+# 5. UNIFIED LOGIN (TEACHERS & SUPERADMIN), REGISTRATION & SMS OTP RESET
 # ==============================================================================
 def require_teacher_login() -> dict | None:
     if "teacher_user" in st.session_state and st.session_state["teacher_user"]:
@@ -1108,23 +1114,39 @@ def require_teacher_login() -> dict | None:
     st.title("Kenya Schemes of Work Portal (CBC/CBE & 8-4-4)")
     st.caption("Pick your Class, Subject, Topics & Sub-Topics to generate KICD-aligned Schemes of Work in PDF & Word")
 
-    tab_login, tab_reg, tab_reset, tab_sa = st.tabs([
+    tab_login, tab_reg, tab_reset = st.tabs([
         "Sign In",
         "Create Teacher Account (1 Free Scheme)",
         "Reset Password",
-        "Superadmin",
     ])
 
     with tab_login:
         with st.form("login_form"):
-            phone = st.text_input("Phone Number", placeholder="e.g. 0712345678")
+            login_id = st.text_input("Phone Number or Admin Username", placeholder="e.g. 0712345678")
             pw = st.text_input("Password", type="password")
             if st.form_submit_button("Sign In", type="primary"):
-                norm = normalize_ke_phone(phone)
+                raw_id = login_id.strip()
+                norm = normalize_ke_phone(raw_id)
+                admin_phone = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
+                expected_sa_pw = get_secret("SUPERADMIN_PASSWORD")
+
+                # 1. Check if credentials match Superadmin / Admin
+                is_admin_id = (
+                    raw_id.lower() in {"superadmin", "admin"}
+                    or (norm and norm == admin_phone)
+                )
+                if is_admin_id and expected_sa_pw and secrets.compare_digest(pw, expected_sa_pw):
+                    st.session_state["is_superadmin"] = True
+                    st.rerun()
+
+                # 2. Otherwise check Teacher account in database
                 conn = get_db_conn()
                 try:
                     with conn.cursor() as cur:
-                        cur.execute("SELECT * FROM cbe_teachers WHERE phone_number = %s AND is_active = TRUE;", (norm,))
+                        cur.execute(
+                            "SELECT * FROM cbe_teachers WHERE phone_number = %s AND is_active = TRUE;",
+                            (norm,),
+                        )
                         teacher = cur.fetchone()
                 finally:
                     conn.close()
@@ -1133,7 +1155,7 @@ def require_teacher_login() -> dict | None:
                     st.session_state["teacher_user"] = dict(teacher)
                     st.rerun()
                 else:
-                    st.error("Invalid phone number or password.")
+                    st.error("Invalid phone number/username or password.")
 
     with tab_reg:
         st.info("New Teacher Welcome Offer: Get **1 Free Scheme of Work Download (KES 25 credit)** immediately upon registration!")
@@ -1277,26 +1299,6 @@ def require_teacher_login() -> dict | None:
                         st.session_state.pop("pw_reset_data", None)
                         st.success("Password updated! Switch to the Sign In tab to log in.")
 
-    with tab_sa:
-        with st.form("superadmin_login_form"):
-            sa_id = st.text_input("Admin Phone or Username", placeholder="0704470022 or superadmin")
-            sa_pass = st.text_input("Superadmin Password", type="password")
-            if st.form_submit_button("Sign In as Superadmin", type="primary"):
-                expected_pw = get_secret("SUPERADMIN_PASSWORD")
-                if not expected_pw:
-                    st.error("SUPERADMIN_PASSWORD is not configured in Railway Variables.")
-                else:
-                    admin_phone = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
-                    valid_id = (
-                        sa_id.strip().lower() in {"superadmin", "admin"}
-                        or normalize_ke_phone(sa_id) == admin_phone
-                    )
-                    if valid_id and secrets.compare_digest(sa_pass, expected_pw):
-                        st.session_state["is_superadmin"] = True
-                        st.rerun()
-                    else:
-                        st.error("Invalid Superadmin phone/username or password.")
-
     st.divider()
     admin_254 = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
     st.caption(
@@ -1306,271 +1308,6 @@ def require_teacher_login() -> dict | None:
     )
 
     return None
-
-# ==============================================================================
-# 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER
-# ==============================================================================
-def spread_topics_across_term(
-    selected_items: list[dict],
-    start_week: int,
-    end_week: int,
-    lessons_per_week: int,
-    include_opener: bool = False,
-    midterm_week: int | None = None,
-    exams_week: int | None = None,
-    closing_week: int | None = None,
-    is_844: bool = False,
-) -> list[dict]:
-    if not selected_items:
-        return []
-
-    blocked_weeks = {
-        w for w in (midterm_week, exams_week, closing_week)
-        if w is not None
-    }
-
-    teaching_weeks = [
-        w for w in range(int(start_week), int(end_week) + 1)
-        if w not in blocked_weeks
-    ]
-    if not teaching_weeks:
-        teaching_weeks = [int(start_week)]
-
-    slots = []
-    for wk in teaching_weeks:
-        first_lsn = 2 if (include_opener and wk == int(start_week) and int(lessons_per_week) > 1) else 1
-        for lsn in range(first_lsn, int(lessons_per_week) + 1):
-            slots.append((wk, lsn))
-
-    if not slots:
-        slots = [(teaching_weeks[0], 1)]
-
-    total_slots = len(slots)
-    n_items = len(selected_items)
-    distributed = []
-
-    if n_items >= total_slots:
-        for idx, item in enumerate(selected_items):
-            wk, lsn = slots[min(idx, total_slots - 1)]
-            entry = dict(item)
-            entry["week"] = wk
-            entry["lesson"] = lsn
-            distributed.append(entry)
-    else:
-        base_span = total_slots // n_items
-        remainder = total_slots % n_items
-        slot_cursor = 0
-
-        for i, item in enumerate(selected_items):
-            span = base_span + (1 if i < remainder else 0)
-            for part in range(span):
-                wk, lsn = slots[slot_cursor]
-                slot_cursor += 1
-                entry = dict(item)
-                entry["week"] = wk
-                entry["lesson"] = lsn
-                if span > 1:
-                    entry["sub_strand"] = f"{item['sub_strand']} (Lesson {part + 1} of {span})"
-                distributed.append(entry)
-
-    if include_opener:
-        distributed.append({
-            "week": int(start_week),
-            "lesson": 1,
-            "strand": "REPORTING & OPENER ASSESSMENT" if is_844 else "REPORTING & DIAGNOSTIC ASSESSMENT",
-            "sub_strand": "School Opening, Book Issue & Opener Revision",
-            "learning_outcomes": "By the end of the lesson, the learner should be able to:\na) settle into class and receive learning materials,\nb) review previous term concepts through a diagnostic opener assessment.",
-            "key_inquiry_q": "What key concepts from last term do we need to reinforce?",
-            "learning_experiences": "Learners receive textbooks, review holiday assignments, and sit a diagnostic opener test.",
-            "core_comp_values_pcis": "Competencies: Self-efficacy, Learning to learn | Values: Responsibility, Integrity | PCIs: Life skills",
-            "learning_resources": "Opener test papers, marking schemes, exercise books",
-            "coursebook_1": "", "coursebook_2": "", "coursebook_3": "",
-            "reference_pages": "",
-            "assessment_methods": "Diagnostic opener test, oral review",
-        })
-
-    if midterm_week is not None:
-        distributed.append({
-            "week": int(midterm_week),
-            "lesson": 1,
-            "strand": "MID-TERM ASSESSMENT & BREAK",
-            "sub_strand": "Mid-Term Continuous Assessment Test (CAT) & Half-Term Break",
-            "learning_outcomes": "By the end of the week, the learner should be able to:\na) demonstrate mastery of concepts covered in the first half of the term,\nb) proceed for scheduled mid-term break.",
-            "key_inquiry_q": "How well have learners mastered the concepts covered so far?",
-            "learning_experiences": "Learners sit supervised Mid-Term CATs, review corrections with the facilitator, and break for half-term.",
-            "core_comp_values_pcis": "Competencies: Critical thinking, Self-efficacy | Values: Integrity, Responsibility | PCIs: Self-awareness",
-            "learning_resources": "Mid-term exam papers, KNEC/KICD assessment rubrics",
-            "coursebook_1": "", "coursebook_2": "", "coursebook_3": "",
-            "reference_pages": "",
-            "assessment_methods": "Written Mid-Term CAT, scoring rubric",
-        })
-
-    if exams_week is not None:
-        distributed.append({
-            "week": int(exams_week),
-            "lesson": 1,
-            "strand": "END-OF-TERM EXAMINATIONS",
-            "sub_strand": "Summative Assessment / End-Term Examinations",
-            "learning_outcomes": "By the end of the week, the learner should be able to:\na) complete termly summative written and practical assessments under exam conditions.",
-            "key_inquiry_q": "Have learners achieved the term's specific learning outcomes?",
-            "learning_experiences": "Learners sit termly summative examinations supervised by facilitators.",
-            "core_comp_values_pcis": "Competencies: Critical thinking, Self-efficacy | Values: Integrity, Honesty | PCIs: Exam ethics",
-            "learning_resources": "Printed exam papers, answer sheets, practical apparatus",
-            "coursebook_1": "", "coursebook_2": "", "coursebook_3": "",
-            "reference_pages": "",
-            "assessment_methods": "Summative end-term examination",
-        })
-
-    if closing_week is not None:
-        distributed.append({
-            "week": int(closing_week),
-            "lesson": 1,
-            "strand": "MARKING, REPORT CARDS & CLOSING",
-            "sub_strand": "Exam Marking, Revision, Report Issuance & Closing",
-            "learning_outcomes": "By the end of the week, the learner should be able to:\na) review marked scripts and correct misconceptions,\nb) receive termly progress reports and holiday tasks.",
-            "key_inquiry_q": "Which areas require remedial support or holiday practice?",
-            "learning_experiences": "Facilitators mark scripts, compile marksheets/report cards, conduct revision, and issue holiday assignments before closing.",
-            "core_comp_values_pcis": "Competencies: Learning to learn, Communication | Values: Responsibility, Respect | PCIs: Guidance & counseling",
-            "learning_resources": "Marked scripts, marking schemes, report forms, holiday assignment sheets",
-            "coursebook_1": "", "coursebook_2": "", "coursebook_3": "",
-            "reference_pages": "",
-            "assessment_methods": "Script marking & review, termly progress report",
-        })
-
-    distributed.sort(key=lambda r: (int(r["week"]), int(r["lesson"])))
-    return distributed
-# ==============================================================================
-# 7A. INLINE SCHEME CUSTOMIZER
-# ==============================================================================
-def render_scheme_customizer(
-    teacher: dict,
-    scheme_rows: list,
-    is_844: bool,
-) -> dict:
-    with st.expander("Customize Scheme Header, Columns & Edit Lessons Inline", expanded=False):
-        st.markdown("**1. Customize Document Header, Columns & Sign-Off Footer**")
-        h1, h2, h3 = st.columns([2, 2, 1.5])
-        school_motto = h1.text_input(
-            "School Motto / Address (Optional)",
-            placeholder="e.g. Strive to Excel | P.O. Box 123, Nairobi",
-            key="cust_motto",
-        )
-        dept_name = h2.text_input(
-            "Department (Optional)",
-            placeholder="e.g. Department of Sciences",
-            key="cust_dept",
-        )
-        include_signoff = h3.checkbox(
-            "Include HOD / Deputy / Principal Sign-Off Block",
-            value=True,
-            key="cust_signoff",
-        )
-
-        include_cc_col = st.checkbox(
-            "Include 'Competencies, Values & PCIs' column in exported PDF & Word",
-            value=True,
-            key="cust_include_cc",
-        )
-
-        st.divider()
-        st.markdown("**2. Edit Scheme Rows Inline (Double-click any cell to modify)**")
-
-        table_data = []
-        for r in scheme_rows:
-            row_dict = {
-                "id": r["id"],
-                "Week": int(r["week"]),
-                "Lesson": int(r["lesson"]),
-                "Topic / Strand": r["strand"],
-                "Sub-Topic / Sub-Strand": r["sub_strand"],
-                "Objectives / Outcomes": r["learning_outcomes"],
-                "Key Inquiry Qs": r.get("key_inquiry_q") or "",
-                "Activities / Experiences": r.get("learning_experiences") or "",
-                "Competencies, Values & PCIs": r.get("core_comp_values_pcis") or get_subject_cc_values_pcis(r.get("learning_area", "")),
-                "Resources / Aids": r.get("learning_resources") or "",
-                "Coursebook 1": r.get("coursebook_1") or "",
-                "Coursebook 2": r.get("coursebook_2") or "",
-                "Coursebook 3": r.get("coursebook_3") or "",
-                "Ref Page Nos": r.get("reference_pages") or "",
-                "Assessment": r.get("assessment_methods") or "",
-                "Remarks / Reflection": r.get("reflection") or "",
-            }
-            table_data.append(row_dict)
-
-        df_edit = pd.DataFrame(table_data)
-
-        edited_df = st.data_editor(
-            df_edit,
-            hide_index=True,
-            use_container_width=True,
-            disabled=["id"],
-            column_config={
-                "id": None,
-                "Week": st.column_config.NumberColumn(min_value=1, max_value=14, step=1, width="small"),
-                "Lesson": st.column_config.NumberColumn(min_value=1, max_value=12, step=1, width="small"),
-            },
-            key=f"editor_sw_{teacher['id']}_{len(scheme_rows)}_{is_844}",
-        )
-
-        if st.button("Save Table Changes", type="primary", key="btn_save_inline_sw"):
-            conn = get_db_conn()
-            try:
-                with conn.cursor() as cur:
-                    for _, row in edited_df.iterrows():
-                        cc_edited = str(row["Competencies, Values & PCIs"]).strip()
-                        cur.execute(
-                            """
-                            UPDATE cbe_schemes
-                            SET week = %s,
-                                lesson = %s,
-                                strand = %s,
-                                sub_strand = %s,
-                                learning_outcomes = %s,
-                                key_inquiry_q = %s,
-                                learning_experiences = %s,
-                                core_comp_values_pcis = %s,
-                                learning_resources = %s,
-                                coursebook_1 = %s,
-                                coursebook_2 = %s,
-                                coursebook_3 = %s,
-                                reference_pages = %s,
-                                assessment_methods = %s,
-                                reflection = %s
-                            WHERE id = %s AND teacher_id = %s;
-                            """,
-                            (
-                                int(row["Week"]),
-                                int(row["Lesson"]),
-                                str(row["Topic / Strand"]).strip(),
-                                str(row["Sub-Topic / Sub-Strand"]).strip(),
-                                str(row["Objectives / Outcomes"]).strip(),
-                                str(row["Key Inquiry Qs"]).strip(),
-                                str(row["Activities / Experiences"]).strip(),
-                                cc_edited,
-                                str(row["Resources / Aids"]).strip(),
-                                str(row["Coursebook 1"]).strip(),
-                                str(row["Coursebook 2"]).strip(),
-                                str(row["Coursebook 3"]).strip(),
-                                str(row["Ref Page Nos"]).strip(),
-                                str(row["Assessment"]).strip(),
-                                str(row["Remarks / Reflection"]).strip(),
-                                int(row["id"]),
-                                teacher["id"],
-                            ),
-                        )
-                conn.commit()
-                st.success("All scheme edits saved!")
-                st.rerun()
-            finally:
-                conn.close()
-
-    return {
-        "school_motto": school_motto.strip(),
-        "dept_name": dept_name.strip(),
-        "include_signoff": include_signoff,
-        "include_cc_col": include_cc_col,
-    }
-
 # ==============================================================================
 # 7B. UNIFIED SUPERADMIN / ADMIN CONTROL CENTER
 # ==============================================================================
@@ -1814,16 +1551,18 @@ def render_superadmin_dashboard():
                 conn.close()
 
         st.divider()
-        st.subheader("Railway Environment & Integration Status")
+        st.subheader("Environment & Integration Status")
+        txn_loaded = bool(get_secret("MPESA_TRANSACTION_TYPE") or get_secret("MPESA_TXN_TYPE"))
         env_checks = [
             ("DATABASE_URL", "PostgreSQL Database", bool(get_secret("DATABASE_URL")), True),
             ("SUPERADMIN_PASSWORD", "Superadmin Auth", bool(get_secret("SUPERADMIN_PASSWORD")), True),
             ("ADMIN_PHONE", f"Admin Phone ({get_secret('ADMIN_PHONE', DEFAULT_ADMIN_PHONE)})", bool(get_secret("ADMIN_PHONE")), True),
             ("MPESA_TILL_NUMBER", f"Buy Goods Till ({get_secret('MPESA_TILL_NUMBER', DEFAULT_MPESA_TILL)})", bool(get_secret("MPESA_TILL_NUMBER")), True),
-            ("MPESA_ENV", f"Daraja Mode ({get_secret('MPESA_ENV', 'sandbox')})", bool(get_secret("MPESA_ENV")), False),
+            ("MPESA_ENV", f"Daraja Mode ({get_secret('MPESA_ENV', 'production')})", bool(get_secret("MPESA_ENV")), False),
             ("MPESA_CONSUMER_KEY", "Daraja Consumer Key (STK Push)", bool(get_secret("MPESA_CONSUMER_KEY")), False),
             ("MPESA_CONSUMER_SECRET", "Daraja Consumer Secret (STK Push)", bool(get_secret("MPESA_CONSUMER_SECRET")), False),
-            ("MPESA_SHORTCODE", "Daraja Shortcode / HO", bool(get_secret("MPESA_SHORTCODE")), False),
+            ("MPESA_SHORTCODE", f"Daraja Store / HO ({get_secret('MPESA_SHORTCODE', DEFAULT_MPESA_SHORTCODE)})", bool(get_secret("MPESA_SHORTCODE")), False),
+            ("MPESA_TRANSACTION_TYPE", f"Daraja Txn Type ({get_secret('MPESA_TRANSACTION_TYPE') or get_secret('MPESA_TXN_TYPE', 'CustomerBuyGoodsOnline')})", txn_loaded, False),
             ("MPESA_PASSKEY", "Daraja Passkey (STK Push)", bool(get_secret("MPESA_PASSKEY")), False),
             ("MPESA_CALLBACK_URL", "Daraja Callback URL", bool(get_secret("MPESA_CALLBACK_URL")), False),
             ("WEBHOOK_SECRET", "SMS Forwarder Webhook Secret", bool(get_secret("WEBHOOK_SECRET")), False),
