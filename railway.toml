@@ -1,5 +1,1 @@
-# Streamlit Secrets & Railway Environment Variables
-MPESA_ENV = "production"
-MPESA_SHORTCODE = "7104421"      # Your Store Number (used for STK Push & Password)
-MPESA_TILL_NUMBER = "7630133"    # Your Till Number (used as PartyB & SMS filter)
-MPESA_TRANSACTION_TYPE = "CustomerBuyGoodsOnline"
+
