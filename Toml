@@ -1,0 +1,28 @@
+# ==============================================================================
+# 1. CORE DATABASE & ADMIN AUTH
+# ==============================================================================
+DATABASE_URL = "postgresql://postgres:YOUR_DB_PASSWORD@YOUR_HOST:5432/railway"
+SUPERADMIN_PASSWORD = "YOUR_SUPERADMIN_PASSWORD"
+ADMIN_PHONE = "254704470022"
+
+# ==============================================================================
+# 2. SAFARICOM DARAJA PRODUCTION (BUY GOODS TILL 7630133 / HO 7104421)
+# ==============================================================================
+MPESA_ENV = "production"
+MPESA_SHORTCODE = "7104421"
+MPESA_TILL_NUMBER = "7630133"
+MPESA_TRANSACTION_TYPE = "CustomerBuyGoodsOnline"
+MPESA_CONSUMER_KEY = "YOUR_REGENERATED_CONSUMER_KEY"
+MPESA_CONSUMER_SECRET = "YOUR_REGENERATED_CONSUMER_SECRET"
+MPESA_PASSKEY = "YOUR_REGENERATED_PASSKEY"
+MPESA_CALLBACK_URL = "https://railway.app"
+
+# ==============================================================================
+# 3. OPTIONAL: SMS FORWARDER WEBHOOK & AFRICA'S TALKING OTP
+# ==============================================================================
+WEBHOOK_SECRET = "YOUR_WEBHOOK_SECRET"
+
+[africastalking]
+api_key = "YOUR_AFRICASTALKING_API_KEY"
+username = "Cbcschoolportal"
+sender_id = ""
