@@ -613,6 +613,12 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
 # ==============================================================================
 # 3B. M-PESA STK PUSH & QUERY VERIFICATION (BUY GOODS TILL 7630133 / HO 7104421)
 # ==============================================================================
+DARAJA_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "application/json",
+    "Content-Type": "application/json",
+}
+
 def _get_mpesa_config() -> dict:
     return {
         "env": get_secret("MPESA_ENV", "production").strip().lower(),
@@ -638,10 +644,14 @@ def _get_daraja_token(cfg: dict) -> tuple[str | None, str]:
     resp = requests.get(
         base + "/oauth/v1/generate?grant_type=client_credentials",
         auth=(cfg["consumer_key"], cfg["consumer_secret"]),
+        headers={
+            "User-Agent": DARAJA_HEADERS["User-Agent"],
+            "Accept": "application/json",
+        },
         timeout=15,
     )
     if resp.status_code != 200:
-        return None, f"Daraja OAuth HTTP {resp.status_code}: {resp.text[:150] or 'Empty response (check Consumer Key/Secret & Production status)'}"
+        return None, f"Daraja OAuth HTTP {resp.status_code}: {resp.text[:150] or 'Empty response'}"
     try:
         token = resp.json().get("access_token")
         return (token, "") if token else (None, "Daraja returned no access_token.")
@@ -679,7 +689,7 @@ def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str
         stk_resp = requests.post(
             base + "/mpesa/stkpush/v1/processrequest",
             json=payload,
-            headers={"Authorization": f"Bearer {token}"},
+            headers={**DARAJA_HEADERS, "Authorization": f"Bearer {token}"},
             timeout=15,
         )
         if not stk_resp.text.strip():
@@ -733,7 +743,7 @@ def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool
                 "Timestamp": timestamp,
                 "CheckoutRequestID": checkout_id,
             },
-            headers={"Authorization": f"Bearer {token}"},
+            headers={**DARAJA_HEADERS, "Authorization": f"Bearer {token}"},
             timeout=15,
         )
         q_data = q_resp.json()
