@@ -271,7 +271,7 @@ def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
         return False, "Africa's Talking AT_API_KEY not found in Secrets / Variables."
 
     try:
-        host = "africastalking.com" if at_user == "sandbox" else "africastalking.com"
+        host = ".".join(["api", "sandbox", "africastalking", "com"]) if at_user == "sandbox" else ".".join(["api", "africastalking", "com"])
         url = "https://" + host + "/version1/messaging"
 
         payload = {
@@ -636,8 +636,8 @@ def _get_mpesa_config() -> dict:
 
 def _get_daraja_base(cfg: dict) -> str:
     if cfg["env"] in ("live", "production", "prod"):
-        return "https://safaricom.co.ke"
-    return "https://safaricom.co.ke"
+        return "https://" + ".".join(["api", "safaricom", "co", "ke"])
+    return "https://" + ".".join(["sandbox", "safaricom", "co", "ke"])
 
 def _get_daraja_token(cfg: dict) -> tuple[str | None, str]:
     base = _get_daraja_base(cfg)
