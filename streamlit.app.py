@@ -268,11 +268,11 @@ def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
     sender_id = (os.getenv("AT_SENDER_ID") or at_sec.get("sender_id") or get_secret("AT_SENDER_ID") or "").strip()
 
     if not at_key:
-        return False, "Africa's Talking AT_API_KEY not found in environment variables."
+        return False, "Africa's Talking AT_API_KEY not found in Secrets / Variables."
 
     try:
         host = "africastalking.com" if at_user == "sandbox" else "africastalking.com"
-        url = f"https://{host}/version1/messaging"
+        url = "https://" + host + "/version1/messaging"
 
         payload = {
             "username": at_user,
@@ -633,14 +633,20 @@ def _get_daraja_base(cfg: dict) -> str:
         return "https://safaricom.co.ke"
     return "https://safaricom.co.ke"
 
-def _get_daraja_token(cfg: dict) -> str | None:
+def _get_daraja_token(cfg: dict) -> tuple[str | None, str]:
     base = _get_daraja_base(cfg)
     resp = requests.get(
         base + "/oauth/v1/generate?grant_type=client_credentials",
         auth=(cfg["consumer_key"], cfg["consumer_secret"]),
-        timeout=10,
+        timeout=15,
     )
-    return resp.json().get("access_token")
+    if resp.status_code != 200:
+        return None, f"Daraja OAuth HTTP {resp.status_code}: {resp.text[:150] or 'Empty response (check Consumer Key/Secret & Production status)'}"
+    try:
+        token = resp.json().get("access_token")
+        return (token, "") if token else (None, "Daraja returned no access_token.")
+    except Exception:
+        return None, f"Daraja OAuth non-JSON response: {resp.text[:150]}"
 
 def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str]:
     cfg = _get_mpesa_config()
@@ -649,9 +655,9 @@ def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str
 
     base = _get_daraja_base(cfg)
     try:
-        token = _get_daraja_token(cfg)
+        token, err_msg = _get_daraja_token(cfg)
         if not token:
-            return False, "Could not authenticate with M-Pesa Daraja."
+            return False, err_msg
 
         timestamp = datetime.now(EAT).strftime("%Y%m%d%H%M%S")
         password = base64.b64encode(f"{cfg['shortcode']}{cfg['passkey']}{timestamp}".encode()).decode()
@@ -676,10 +682,12 @@ def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str
             headers={"Authorization": f"Bearer {token}"},
             timeout=15,
         )
+        if not stk_resp.text.strip():
+            return False, f"Daraja STK HTTP {stk_resp.status_code}: Empty response."
         data = stk_resp.json()
         if data.get("ResponseCode") == "0":
             return True, data["CheckoutRequestID"]
-        return False, data.get("errorMessage") or data.get("ResponseDescription") or "STK Push failed."
+        return False, data.get("errorMessage") or data.get("ResponseDescription") or f"STK Push failed: {data}"
     except Exception as e:
         return False, f"M-Pesa request error: {e}"
 
@@ -710,9 +718,9 @@ def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool
 
     base = _get_daraja_base(cfg)
     try:
-        token = _get_daraja_token(cfg)
+        token, err_msg = _get_daraja_token(cfg)
         if not token:
-            return False, "Could not authenticate with M-Pesa Daraja."
+            return False, err_msg
 
         timestamp = datetime.now(EAT).strftime("%Y%m%d%H%M%S")
         password = base64.b64encode(f"{cfg['shortcode']}{cfg['passkey']}{timestamp}".encode()).decode()
@@ -1308,6 +1316,271 @@ def require_teacher_login() -> dict | None:
     )
 
     return None
+
+# ==============================================================================
+# 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER
+# ==============================================================================
+def spread_topics_across_term(
+    selected_items: list[dict],
+    start_week: int,
+    end_week: int,
+    lessons_per_week: int,
+    include_opener: bool = False,
+    midterm_week: int | None = None,
+    exams_week: int | None = None,
+    closing_week: int | None = None,
+    is_844: bool = False,
+) -> list[dict]:
+    if not selected_items:
+        return []
+
+    blocked_weeks = {
+        w for w in (midterm_week, exams_week, closing_week)
+        if w is not None
+    }
+
+    teaching_weeks = [
+        w for w in range(int(start_week), int(end_week) + 1)
+        if w not in blocked_weeks
+    ]
+    if not teaching_weeks:
+        teaching_weeks = [int(start_week)]
+
+    slots = []
+    for wk in teaching_weeks:
+        first_lsn = 2 if (include_opener and wk == int(start_week) and int(lessons_per_week) > 1) else 1
+        for lsn in range(first_lsn, int(lessons_per_week) + 1):
+            slots.append((wk, lsn))
+
+    if not slots:
+        slots = [(teaching_weeks[0], 1)]
+
+    total_slots = len(slots)
+    n_items = len(selected_items)
+    distributed = []
+
+    if n_items >= total_slots:
+        for idx, item in enumerate(selected_items):
+            wk, lsn = slots[min(idx, total_slots - 1)]
+            entry = dict(item)
+            entry["week"] = wk
+            entry["lesson"] = lsn
+            distributed.append(entry)
+    else:
+        base_span = total_slots // n_items
+        remainder = total_slots % n_items
+        slot_cursor = 0
+
+        for i, item in enumerate(selected_items):
+            span = base_span + (1 if i < remainder else 0)
+            for part in range(span):
+                wk, lsn = slots[slot_cursor]
+                slot_cursor += 1
+                entry = dict(item)
+                entry["week"] = wk
+                entry["lesson"] = lsn
+                if span > 1:
+                    entry["sub_strand"] = f"{item['sub_strand']} (Lesson {part + 1} of {span})"
+                distributed.append(entry)
+
+    if include_opener:
+        distributed.append({
+            "week": int(start_week),
+            "lesson": 1,
+            "strand": "REPORTING & OPENER ASSESSMENT" if is_844 else "REPORTING & DIAGNOSTIC ASSESSMENT",
+            "sub_strand": "School Opening, Book Issue & Opener Revision",
+            "learning_outcomes": "By the end of the lesson, the learner should be able to:\na) settle into class and receive learning materials,\nb) review previous term concepts through a diagnostic opener assessment.",
+            "key_inquiry_q": "What key concepts from last term do we need to reinforce?",
+            "learning_experiences": "Learners receive textbooks, review holiday assignments, and sit a diagnostic opener test.",
+            "core_comp_values_pcis": "Competencies: Self-efficacy, Learning to learn | Values: Responsibility, Integrity | PCIs: Life skills",
+            "learning_resources": "Opener test papers, marking schemes, exercise books",
+            "coursebook_1": "", "coursebook_2": "", "coursebook_3": "",
+            "reference_pages": "",
+            "assessment_methods": "Diagnostic opener test, oral review",
+        })
+
+    if midterm_week is not None:
+        distributed.append({
+            "week": int(midterm_week),
+            "lesson": 1,
+            "strand": "MID-TERM ASSESSMENT & BREAK",
+            "sub_strand": "Mid-Term Continuous Assessment Test (CAT) & Half-Term Break",
+            "learning_outcomes": "By the end of the week, the learner should be able to:\na) demonstrate mastery of concepts covered in the first half of the term,\nb) proceed for scheduled mid-term break.",
+            "key_inquiry_q": "How well have learners mastered the concepts covered so far?",
+            "learning_experiences": "Learners sit supervised Mid-Term CATs, review corrections with the facilitator, and break for half-term.",
+            "core_comp_values_pcis": "Competencies: Critical thinking, Self-efficacy | Values: Integrity, Responsibility | PCIs: Self-awareness",
+            "learning_resources": "Mid-term exam papers, KNEC/KICD assessment rubrics",
+            "coursebook_1": "", "coursebook_2": "", "coursebook_3": "",
+            "reference_pages": "",
+            "assessment_methods": "Written Mid-Term CAT, scoring rubric",
+        })
+
+    if exams_week is not None:
+        distributed.append({
+            "week": int(exams_week),
+            "lesson": 1,
+            "strand": "END-OF-TERM EXAMINATIONS",
+            "sub_strand": "Summative Assessment / End-Term Examinations",
+            "learning_outcomes": "By the end of the week, the learner should be able to:\na) complete termly summative written and practical assessments under exam conditions.",
+            "key_inquiry_q": "Have learners achieved the term's specific learning outcomes?",
+            "learning_experiences": "Learners sit termly summative examinations supervised by facilitators.",
+            "core_comp_values_pcis": "Competencies: Critical thinking, Self-efficacy | Values: Integrity, Honesty | PCIs: Exam ethics",
+            "learning_resources": "Printed exam papers, answer sheets, practical apparatus",
+            "coursebook_1": "", "coursebook_2": "", "coursebook_3": "",
+            "reference_pages": "",
+            "assessment_methods": "Summative end-term examination",
+        })
+
+    if closing_week is not None:
+        distributed.append({
+            "week": int(closing_week),
+            "lesson": 1,
+            "strand": "MARKING, REPORT CARDS & CLOSING",
+            "sub_strand": "Exam Marking, Revision, Report Issuance & Closing",
+            "learning_outcomes": "By the end of the week, the learner should be able to:\na) review marked scripts and correct misconceptions,\nb) receive termly progress reports and holiday tasks.",
+            "key_inquiry_q": "Which areas require remedial support or holiday practice?",
+            "learning_experiences": "Facilitators mark scripts, compile marksheets/report cards, conduct revision, and issue holiday assignments before closing.",
+            "core_comp_values_pcis": "Competencies: Learning to learn, Communication | Values: Responsibility, Respect | PCIs: Guidance & counseling",
+            "learning_resources": "Marked scripts, marking schemes, report forms, holiday assignment sheets",
+            "coursebook_1": "", "coursebook_2": "", "coursebook_3": "",
+            "reference_pages": "",
+            "assessment_methods": "Script marking & review, termly progress report",
+        })
+
+    distributed.sort(key=lambda r: (int(r["week"]), int(r["lesson"])))
+    return distributed
+
+# ==============================================================================
+# 7A. INLINE SCHEME CUSTOMIZER
+# ==============================================================================
+def render_scheme_customizer(
+    teacher: dict,
+    scheme_rows: list,
+    is_844: bool,
+) -> dict:
+    with st.expander("Customize Scheme Header, Columns & Edit Lessons Inline", expanded=False):
+        st.markdown("**1. Customize Document Header, Columns & Sign-Off Footer**")
+        h1, h2, h3 = st.columns([2, 2, 1.5])
+        school_motto = h1.text_input(
+            "School Motto / Address (Optional)",
+            placeholder="e.g. Strive to Excel | P.O. Box 123, Nairobi",
+            key="cust_motto",
+        )
+        dept_name = h2.text_input(
+            "Department (Optional)",
+            placeholder="e.g. Department of Sciences",
+            key="cust_dept",
+        )
+        include_signoff = h3.checkbox(
+            "Include HOD / Deputy / Principal Sign-Off Block",
+            value=True,
+            key="cust_signoff",
+        )
+
+        include_cc_col = st.checkbox(
+            "Include 'Competencies, Values & PCIs' column in exported PDF & Word",
+            value=True,
+            key="cust_include_cc",
+        )
+
+        st.divider()
+        st.markdown("**2. Edit Scheme Rows Inline (Double-click any cell to modify)**")
+
+        table_data = []
+        for r in scheme_rows:
+            row_dict = {
+                "id": r["id"],
+                "Week": int(r["week"]),
+                "Lesson": int(r["lesson"]),
+                "Topic / Strand": r["strand"],
+                "Sub-Topic / Sub-Strand": r["sub_strand"],
+                "Objectives / Outcomes": r["learning_outcomes"],
+                "Key Inquiry Qs": r.get("key_inquiry_q") or "",
+                "Activities / Experiences": r.get("learning_experiences") or "",
+                "Competencies, Values & PCIs": r.get("core_comp_values_pcis") or get_subject_cc_values_pcis(r.get("learning_area", "")),
+                "Resources / Aids": r.get("learning_resources") or "",
+                "Coursebook 1": r.get("coursebook_1") or "",
+                "Coursebook 2": r.get("coursebook_2") or "",
+                "Coursebook 3": r.get("coursebook_3") or "",
+                "Ref Page Nos": r.get("reference_pages") or "",
+                "Assessment": r.get("assessment_methods") or "",
+                "Remarks / Reflection": r.get("reflection") or "",
+            }
+            table_data.append(row_dict)
+
+        df_edit = pd.DataFrame(table_data)
+
+        edited_df = st.data_editor(
+            df_edit,
+            hide_index=True,
+            use_container_width=True,
+            disabled=["id"],
+            column_config={
+                "id": None,
+                "Week": st.column_config.NumberColumn(min_value=1, max_value=14, step=1, width="small"),
+                "Lesson": st.column_config.NumberColumn(min_value=1, max_value=12, step=1, width="small"),
+            },
+            key=f"editor_sw_{teacher['id']}_{len(scheme_rows)}_{is_844}",
+        )
+
+        if st.button("Save Table Changes", type="primary", key="btn_save_inline_sw"):
+            conn = get_db_conn()
+            try:
+                with conn.cursor() as cur:
+                    for _, row in edited_df.iterrows():
+                        cc_edited = str(row["Competencies, Values & PCIs"]).strip()
+                        cur.execute(
+                            """
+                            UPDATE cbe_schemes
+                            SET week = %s,
+                                lesson = %s,
+                                strand = %s,
+                                sub_strand = %s,
+                                learning_outcomes = %s,
+                                key_inquiry_q = %s,
+                                learning_experiences = %s,
+                                core_comp_values_pcis = %s,
+                                learning_resources = %s,
+                                coursebook_1 = %s,
+                                coursebook_2 = %s,
+                                coursebook_3 = %s,
+                                reference_pages = %s,
+                                assessment_methods = %s,
+                                reflection = %s
+                            WHERE id = %s AND teacher_id = %s;
+                            """,
+                            (
+                                int(row["Week"]),
+                                int(row["Lesson"]),
+                                str(row["Topic / Strand"]).strip(),
+                                str(row["Sub-Topic / Sub-Strand"]).strip(),
+                                str(row["Objectives / Outcomes"]).strip(),
+                                str(row["Key Inquiry Qs"]).strip(),
+                                str(row["Activities / Experiences"]).strip(),
+                                cc_edited,
+                                str(row["Resources / Aids"]).strip(),
+                                str(row["Coursebook 1"]).strip(),
+                                str(row["Coursebook 2"]).strip(),
+                                str(row["Coursebook 3"]).strip(),
+                                str(row["Ref Page Nos"]).strip(),
+                                str(row["Assessment"]).strip(),
+                                str(row["Remarks / Reflection"]).strip(),
+                                int(row["id"]),
+                                teacher["id"],
+                            ),
+                        )
+                conn.commit()
+                st.success("All scheme edits saved!")
+                st.rerun()
+            finally:
+                conn.close()
+
+    return {
+        "school_motto": school_motto.strip(),
+        "dept_name": dept_name.strip(),
+        "include_signoff": include_signoff,
+        "include_cc_col": include_cc_col,
+    }
 # ==============================================================================
 # 7B. UNIFIED SUPERADMIN / ADMIN CONTROL CENTER
 # ==============================================================================
