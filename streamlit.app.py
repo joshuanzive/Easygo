@@ -105,6 +105,44 @@ def get_level_badge(curriculum: str, grade: str) -> str:
     return "CBC / CBE Level"
 
 # ==============================================================================
+# 0B. WHITE-LABEL UI & KENYA DATA PROTECTION ACT (2019) COMPLIANCE HELPERS
+# ==============================================================================
+def inject_whitelabel_css():
+    st.markdown("""
+    <style>
+        /* Hide Streamlit toolbar, Share/Deploy buttons, status widget, and footer for visitors */
+        [data-testid="stToolbar"],
+        [data-testid="stDecoration"],
+        [data-testid="stStatusWidget"],
+        #MainMenu,
+        footer {
+            visibility: hidden !important;
+            height: 0% !important;
+            position: fixed !important;
+        }
+        /* Keep header transparent so mobile sidebar toggle arrow (>>) remains usable */
+        header[data-testid="stHeader"] {
+            background: transparent !important;
+        }
+    </style>
+    """, unsafe_allow_html=True)
+
+def render_terms_and_privacy():
+    with st.expander("📄 Terms of Service & Data Protection Policy (Kenya DPA, 2019)"):
+        st.markdown(f"""
+**Effective Date:** January 1, 2027  
+
+By registering an account, topping up your wallet, or generating Schemes of Work on **Elimugo**, you agree to the following terms:
+
+* **1. Service Description:** Elimugo provides an automated digital tool to generate, customize, and export Kenyan CBC/CBE and 8-4-4 Schemes of Work in PDF and Word formats.
+* **2. Accounts & Acceptable Use:** You agree to provide accurate details during registration. Generated schemes are for your teaching and school administration use; automated scraping or reselling platform access is prohibited.
+* **3. M-Pesa Wallet Top-Ups & Refunds:** Wallet top-ups are processed via M-Pesa Buy Goods (**Till Number: {DEFAULT_MPESA_TILL}**). Because digital documents are generated instantly, wallet top-ups and spent credits are **non-refundable**, except in cases of verified technical failure where credits were deducted in error. If an M-Pesa payment does not reflect within 5 minutes, contact WhatsApp Support (**{SUPPORT_DISPLAY_PHONE}**) with your M-Pesa code.
+* **4. Curriculum Disclaimer:** While aligned with KICD guidelines, teachers and administrators remain responsible for reviewing generated schemes before official submission.
+* **5. Privacy & Data Protection (Kenya Data Protection Act, 2019):** We collect only your name, phone number, school name, optional TSC number/email, M-Pesa transaction references, and saved schemes to authenticate your account, credit payments, and provide support. **We never sell, rent, or share your personal data with third parties.** You may request account and data deletion at any time via WhatsApp Support.
+* **6. Limitation of Liability:** Elimugo is provided "as is." We are not liable for temporary downtime caused by third-party networks, M-Pesa service delays, or internet connectivity issues.
+        """)
+
+# ==============================================================================
 # 1. DATABASE CONNECTION & SCHEMA INITIALIZATION
 # ==============================================================================
 def get_db_conn():
@@ -612,10 +650,10 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     return buf.getvalue()
 
 # ==============================================================================
-# 3B. M-PESA STK PUSH & QUERY VERIFICATION (VIA RAILWAY RELAY OR DIRECT DARAJA)
+# 3B. M-PESA STK PUSH & QUERY VERIFICATION (BUY GOODS TILL 7630133 / HO 7104421)
 # ==============================================================================
 DARAJA_HEADERS = {
-    "User-Agent": "ElimugoPortal/1.0",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     "Accept": "application/json",
     "Content-Type": "application/json",
 }
@@ -629,8 +667,6 @@ def _get_mpesa_config() -> dict:
         "till_number": get_secret("MPESA_TILL_NUMBER", DEFAULT_MPESA_TILL).strip(),
         "passkey": get_secret("MPESA_PASSKEY").strip(),
         "callback_url": get_secret("MPESA_CALLBACK_URL").strip(),
-        "relay_url": get_secret("RAILWAY_WEBHOOK_URL").strip().rstrip("/"),
-        "webhook_secret": get_secret("WEBHOOK_SECRET").strip(),
         "txn_type": (
             get_secret("MPESA_TRANSACTION_TYPE")
             or get_secret("MPESA_TXN_TYPE", "CustomerBuyGoodsOnline")
@@ -647,7 +683,10 @@ def _get_daraja_token(cfg: dict) -> tuple[str | None, str]:
     resp = requests.get(
         base + "/oauth/v1/generate?grant_type=client_credentials",
         auth=(cfg["consumer_key"], cfg["consumer_secret"]),
-        headers={"User-Agent": DARAJA_HEADERS["User-Agent"], "Accept": "application/json"},
+        headers={
+            "User-Agent": DARAJA_HEADERS["User-Agent"],
+            "Accept": "application/json",
+        },
         timeout=15,
     )
     if resp.status_code != 200:
@@ -660,23 +699,6 @@ def _get_daraja_token(cfg: dict) -> tuple[str | None, str]:
 
 def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str]:
     cfg = _get_mpesa_config()
-
-    # Route through Railway webhook server first to avoid Streamlit Cloud WAF 403 blocks
-    if cfg["relay_url"]:
-        try:
-            resp = requests.post(
-                f"{cfg['relay_url']}/mpesa/stkpush",
-                json={"phone_number": phone_254, "amount_kes": amount_kes},
-                headers={"X-Webhook-Secret": cfg["webhook_secret"], "Content-Type": "application/json"},
-                timeout=20,
-            )
-            data = resp.json()
-            if data.get("ok"):
-                return True, data["checkout_id"]
-            return False, data.get("error") or "STK Push failed via Railway relay."
-        except Exception as e:
-            return False, f"Railway STK relay error: {e}"
-
     if not all([cfg["consumer_key"], cfg["consumer_secret"], cfg["passkey"], cfg["callback_url"]]):
         return False, "STK Push not configured yet. Pay via M-Pesa Till below and verify your receipt code."
 
@@ -740,43 +762,32 @@ def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool
         conn.close()
 
     cfg = _get_mpesa_config()
+    if not all([cfg["consumer_key"], cfg["consumer_secret"], cfg["passkey"]]):
+        return False, "Daraja credentials missing."
+
+    base = _get_daraja_base(cfg)
     try:
-        if cfg["relay_url"]:
-            q_resp = requests.post(
-                f"{cfg['relay_url']}/mpesa/stkquery",
-                json={"checkout_id": checkout_id},
-                headers={"X-Webhook-Secret": cfg["webhook_secret"], "Content-Type": "application/json"},
-                timeout=20,
-            )
-            q_data = q_resp.json()
-            if not q_data.get("ok"):
-                return False, q_data.get("error") or "Payment not completed yet."
-        else:
-            if not all([cfg["consumer_key"], cfg["consumer_secret"], cfg["passkey"]]):
-                return False, "Daraja credentials missing."
+        token, err_msg = _get_daraja_token(cfg)
+        if not token:
+            return False, err_msg
 
-            base = _get_daraja_base(cfg)
-            token, err_msg = _get_daraja_token(cfg)
-            if not token:
-                return False, err_msg
+        timestamp = datetime.now(EAT).strftime("%Y%m%d%H%M%S")
+        password = base64.b64encode(f"{cfg['shortcode']}{cfg['passkey']}{timestamp}".encode()).decode()
 
-            timestamp = datetime.now(EAT).strftime("%Y%m%d%H%M%S")
-            password = base64.b64encode(f"{cfg['shortcode']}{cfg['passkey']}{timestamp}".encode()).decode()
-
-            q_resp = requests.post(
-                base + "/mpesa/stkpushquery/v1/query",
-                json={
-                    "BusinessShortCode": cfg["shortcode"],
-                    "Password": password,
-                    "Timestamp": timestamp,
-                    "CheckoutRequestID": checkout_id,
-                },
-                headers={**DARAJA_HEADERS, "Authorization": f"Bearer {token}"},
-                timeout=15,
-            )
-            q_data = q_resp.json()
-            if str(q_data.get("ResultCode")) != "0":
-                return False, q_data.get("ResultDesc") or "Payment not completed yet."
+        q_resp = requests.post(
+            base + "/mpesa/stkpushquery/v1/query",
+            json={
+                "BusinessShortCode": cfg["shortcode"],
+                "Password": password,
+                "Timestamp": timestamp,
+                "CheckoutRequestID": checkout_id,
+            },
+            headers={**DARAJA_HEADERS, "Authorization": f"Bearer {token}"},
+            timeout=15,
+        )
+        q_data = q_resp.json()
+        if str(q_data.get("ResultCode")) != "0":
+            return False, q_data.get("ResultDesc") or "Payment not completed yet."
 
         conn = get_db_conn()
         try:
@@ -1133,6 +1144,7 @@ def render_sidebar_profile_and_wallet(user: dict):
             else:
                 st.caption("No wallet transactions yet.")
 
+        render_terms_and_privacy()
         st.caption(
             f"Support: **{SUPPORT_DISPLAY_PHONE}** | "
             f"[WhatsApp Help](https://wa.me{admin_254})"
@@ -1157,7 +1169,7 @@ def require_teacher_login() -> dict | None:
         render_sidebar_profile_and_wallet(user)
         return user
 
-    st.title("Kenya Schemes of Work Portal (CBC/CBE & 8-4-4)")
+    st.title("Elimugo — Kenya Schemes of Work Portal (CBC/CBE & 8-4-4)")
     st.caption("Pick your Class, Subject, Topics & Sub-Topics to generate KICD-aligned Schemes of Work in PDF & Word")
 
     tab_login, tab_reg, tab_reset = st.tabs([
@@ -1222,9 +1234,15 @@ def require_teacher_login() -> dict | None:
             pass1 = p1.text_input("Create Password *", type="password")
             pass2 = p2.text_input("Confirm Password *", type="password")
 
+            agree_dpa = st.checkbox(
+                "I agree to the Elimugo Terms of Service and consent to the processing of my personal details under the Kenya Data Protection Act (2019). *"
+            )
+
             if st.form_submit_button("Create Account & Claim 1 Free Scheme", type="primary"):
                 norm = normalize_ke_phone(phone)
-                if not full_name.strip() or not norm or not school_name.strip() or not pass1:
+                if not agree_dpa:
+                    st.error("Please tick the checkbox to agree to the Terms of Service & Data Protection Policy.")
+                elif not full_name.strip() or not norm or not school_name.strip() or not pass1:
                     st.warning("Fill in all required fields marked with *.")
                 elif len(norm) != 12 or not norm.startswith("254"):
                     st.error("Enter a valid Kenyan phone number (e.g. 0712345678).")
@@ -1346,6 +1364,7 @@ def require_teacher_login() -> dict | None:
                         st.success("Password updated! Switch to the Sign In tab to log in.")
 
     st.divider()
+    render_terms_and_privacy()
     admin_254 = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
     st.caption(
         f"Need help with login, wallet top-ups, or password reset? "
@@ -1354,6 +1373,7 @@ def require_teacher_login() -> dict | None:
     )
 
     return None
+
 # ==============================================================================
 # 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER
 # ==============================================================================
@@ -1486,7 +1506,6 @@ def spread_topics_across_term(
 
     distributed.sort(key=lambda r: (int(r["week"]), int(r["lesson"])))
     return distributed
-
 # ==============================================================================
 # 7A. INLINE SCHEME CUSTOMIZER
 # ==============================================================================
@@ -1869,7 +1888,6 @@ def render_superadmin_dashboard():
             ("SUPERADMIN_PASSWORD", "Superadmin Auth", bool(get_secret("SUPERADMIN_PASSWORD")), True),
             ("ADMIN_PHONE", f"Admin Phone ({get_secret('ADMIN_PHONE', DEFAULT_ADMIN_PHONE)})", bool(get_secret("ADMIN_PHONE")), True),
             ("MPESA_TILL_NUMBER", f"Buy Goods Till ({get_secret('MPESA_TILL_NUMBER', DEFAULT_MPESA_TILL)})", bool(get_secret("MPESA_TILL_NUMBER")), True),
-            ("RAILWAY_WEBHOOK_URL", "Railway STK & SMS Relay URL", bool(get_secret("RAILWAY_WEBHOOK_URL")), False),
             ("MPESA_ENV", f"Daraja Mode ({get_secret('MPESA_ENV', 'production')})", bool(get_secret("MPESA_ENV")), False),
             ("MPESA_CONSUMER_KEY", "Daraja Consumer Key (STK Push)", bool(get_secret("MPESA_CONSUMER_KEY")), False),
             ("MPESA_CONSUMER_SECRET", "Daraja Consumer Secret (STK Push)", bool(get_secret("MPESA_CONSUMER_SECRET")), False),
@@ -1877,7 +1895,7 @@ def render_superadmin_dashboard():
             ("MPESA_TRANSACTION_TYPE", f"Daraja Txn Type ({get_secret('MPESA_TRANSACTION_TYPE') or get_secret('MPESA_TXN_TYPE', 'CustomerBuyGoodsOnline')})", txn_loaded, False),
             ("MPESA_PASSKEY", "Daraja Passkey (STK Push)", bool(get_secret("MPESA_PASSKEY")), False),
             ("MPESA_CALLBACK_URL", "Daraja Callback URL", bool(get_secret("MPESA_CALLBACK_URL")), False),
-            ("WEBHOOK_SECRET", "Webhook / Relay Secret", bool(get_secret("WEBHOOK_SECRET")), False),
+            ("WEBHOOK_SECRET", "SMS Forwarder Webhook Secret", bool(get_secret("WEBHOOK_SECRET")), False),
             ("AT_API_KEY", "Africa's Talking SMS OTP Key", bool(get_secret("AT_API_KEY")), False),
             ("AT_USERNAME", f"Africa's Talking User ({get_secret('AT_USERNAME', 'Cbcschoolportal')})", bool(get_secret("AT_USERNAME")), False),
         ]
@@ -2430,7 +2448,8 @@ def render_schemes_workspace(teacher: dict):
 # 9. APP ENTRY POINT
 # ==============================================================================
 def main():
-    st.set_page_config(page_title="Kenya Schemes of Work Portal", layout="wide")
+    st.set_page_config(page_title="Elimugo — Kenya Schemes of Work Portal", layout="wide")
+    inject_whitelabel_css()
     init_all_tables()
     if st.session_state.get("is_superadmin"):
         render_superadmin_dashboard()
