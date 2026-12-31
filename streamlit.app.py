@@ -1,14 +1,16 @@
 import io
 import os
+import json
 import base64
-import random
 import hashlib
 import secrets
+from urllib.parse import quote
 from datetime import datetime, timezone, timedelta
 import requests
 import pandas as pd
 import streamlit as st
 import psycopg2
+from psycopg2 import pool
 from psycopg2.extras import RealDictCursor, execute_values
 
 try:
@@ -41,6 +43,12 @@ DEFAULT_MPESA_SHORTCODE = "7104421"
 DEFAULT_MPESA_TILL = "7630133"
 DEFAULT_ADMIN_PHONE = "254704470022"
 SUPPORT_DISPLAY_PHONE = "0704470022"
+
+OTP_COOLDOWN_SECONDS = 60
+OTP_MAX_HOURLY_SENDS = 3
+OTP_MAX_VERIFY_ATTEMPTS = 3
+LOGIN_MAX_ATTEMPTS = 5
+LOGIN_LOCKOUT_SECONDS = 900
 
 CURRICULUM_OPTIONS = ["CBC / CBE", "8-4-4"]
 
@@ -105,49 +113,66 @@ def get_level_badge(curriculum: str, grade: str) -> str:
     return "CBC / CBE Level"
 
 # ==============================================================================
-# 0B. WHITE-LABEL UI & KENYA DATA PROTECTION ACT (2019) COMPLIANCE HELPERS
+# 1. DATABASE CONNECTION POOLING & SCHEMA INITIALIZATION
 # ==============================================================================
-def inject_whitelabel_css():
-    st.markdown("""
-    <style>
-        /* Hide Streamlit toolbar, Share/Deploy buttons, status widget, and footer for visitors */
-        [data-testid="stToolbar"],
-        [data-testid="stDecoration"],
-        [data-testid="stStatusWidget"],
-        #MainMenu,
-        footer {
-            visibility: hidden !important;
-            height: 0% !important;
-            position: fixed !important;
-        }
-        /* Keep header transparent so mobile sidebar toggle arrow (>>) remains usable */
-        header[data-testid="stHeader"] {
-            background: transparent !important;
-        }
-    </style>
-    """, unsafe_allow_html=True)
+class _PooledConn:
+    """Wraps a pooled psycopg2 connection so conn.close() returns it to the pool."""
+    def __init__(self, db_pool, conn):
+        self._pool = db_pool
+        self._conn = conn
+        self._returned = False
 
-def render_terms_and_privacy():
-    with st.expander("📄 Terms of Service & Data Protection Policy (Kenya DPA, 2019)"):
-        st.markdown(f"""
-**Effective Date:** January 1, 2027  
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
 
-By registering an account, topping up your wallet, or generating Schemes of Work on **Elimugo**, you agree to the following terms:
+    def close(self):
+        if self._conn and not self._returned:
+            self._returned = True
+            try:
+                if not self._conn.closed:
+                    self._conn.rollback()
+                    self._pool.putconn(self._conn)
+                else:
+                    self._pool.putconn(self._conn, close=True)
+            except Exception:
+                try:
+                    self._pool.putconn(self._conn, close=True)
+                except Exception:
+                    pass
 
-* **1. Service Description:** Elimugo provides an automated digital tool to generate, customize, and export Kenyan CBC/CBE and 8-4-4 Schemes of Work in PDF and Word formats.
-* **2. Accounts & Acceptable Use:** You agree to provide accurate details during registration. Generated schemes are for your teaching and school administration use; automated scraping or reselling platform access is prohibited.
-* **3. M-Pesa Wallet Top-Ups & Refunds:** Wallet top-ups are processed via M-Pesa Buy Goods (**Till Number: {DEFAULT_MPESA_TILL}**). Because digital documents are generated instantly, wallet top-ups and spent credits are **non-refundable**, except in cases of verified technical failure where credits were deducted in error. If an M-Pesa payment does not reflect within 5 minutes, contact WhatsApp Support (**{SUPPORT_DISPLAY_PHONE}**) with your M-Pesa code.
-* **4. Curriculum Disclaimer:** While aligned with KICD guidelines, teachers and administrators remain responsible for reviewing generated schemes before official submission.
-* **5. Privacy & Data Protection (Kenya Data Protection Act, 2019):** We collect only your name, phone number, school name, optional TSC number/email, M-Pesa transaction references, and saved schemes to authenticate your account, credit payments, and provide support. **We never sell, rent, or share your personal data with third parties.** You may request account and data deletion at any time via WhatsApp Support.
-* **6. Limitation of Liability:** Elimugo is provided "as is." We are not liable for temporary downtime caused by third-party networks, M-Pesa service delays, or internet connectivity issues.
-        """)
-
-# ==============================================================================
-# 1. DATABASE CONNECTION & SCHEMA INITIALIZATION
-# ==============================================================================
-def get_db_conn():
+@st.cache_resource
+def _get_db_pool():
     db_url = get_secret("DATABASE_URL")
-    return psycopg2.connect(db_url, cursor_factory=RealDictCursor)
+    if not db_url:
+        raise RuntimeError("DATABASE_URL is not configured in Secrets or Environment Variables.")
+
+    return pool.ThreadedConnectionPool(
+        minconn=1,
+        maxconn=10,
+        dsn=db_url,
+        cursor_factory=RealDictCursor,
+        connect_timeout=10,
+        keepalives=1,
+        keepalives_idle=30,
+        keepalives_interval=10,
+        keepalives_count=3,
+    )
+
+def get_db_conn():
+    db_pool = _get_db_pool()
+    conn = db_pool.getconn()
+    try:
+        if conn.closed:
+            raise psycopg2.OperationalError("Closed connection")
+        with conn.cursor() as cur:
+            cur.execute("SELECT 1;")
+    except Exception:
+        try:
+            db_pool.putconn(conn, close=True)
+        except Exception:
+            pass
+        conn = db_pool.getconn()
+    return _PooledConn(db_pool, conn)
 
 @st.cache_resource
 def init_all_tables():
@@ -168,12 +193,14 @@ def init_all_tables():
                     wallet_balance_kes NUMERIC(10, 2) DEFAULT 0.00,
                     password_hash TEXT NOT NULL,
                     is_active BOOLEAN DEFAULT TRUE,
+                    terms_accepted_at TIMESTAMP DEFAULT NOW(),
                     created_at TIMESTAMP DEFAULT NOW()
                 );
             """)
             cur.execute("ALTER TABLE cbe_teachers ADD COLUMN IF NOT EXISTS assigned_grades TEXT DEFAULT '';")
             cur.execute("ALTER TABLE cbe_teachers ADD COLUMN IF NOT EXISTS assigned_learning_areas TEXT DEFAULT '';")
             cur.execute("ALTER TABLE cbe_teachers ADD COLUMN IF NOT EXISTS wallet_balance_kes NUMERIC(10, 2) DEFAULT 0.00;")
+            cur.execute("ALTER TABLE cbe_teachers ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMP DEFAULT NOW();")
 
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS cbe_wallet_ledger (
@@ -271,6 +298,19 @@ def init_all_tables():
             cur.execute("ALTER TABLE cbe_curriculum_bank ADD COLUMN IF NOT EXISTS coursebook_3 TEXT DEFAULT '';")
             cur.execute("ALTER TABLE cbe_curriculum_bank ADD COLUMN IF NOT EXISTS reference_pages TEXT DEFAULT '';")
 
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS cbe_otp_requests (
+                    phone_number TEXT PRIMARY KEY,
+                    otp_hash TEXT NOT NULL,
+                    attempts INT DEFAULT 0,
+                    hourly_count INT DEFAULT 1,
+                    window_start TIMESTAMP DEFAULT NOW(),
+                    last_sent_at TIMESTAMP DEFAULT NOW(),
+                    expires_at TIMESTAMP NOT NULL
+                );
+            """)
+            cur.execute("DELETE FROM cbe_otp_requests WHERE expires_at < NOW();")
+
             seed_all_syllabus_entries(conn)
         conn.commit()
     finally:
@@ -278,7 +318,7 @@ def init_all_tables():
     return True
 
 # ==============================================================================
-# 2. AUTH, AFRICA'S TALKING SMS OTP, TEXT SANITIZATION & HELPERS
+# 2. AUTH, AFRICA'S TALKING SMS OTP, DATA PROTECTION & UI HELPERS
 # ==============================================================================
 def hash_password(password: str) -> str:
     salt = secrets.token_hex(16)
@@ -347,6 +387,43 @@ def normalize_ke_phone(phone: str) -> str:
         return digits
     return digits
 
+def get_whatsapp_support_url(message: str = "Hello Elimugo Support, I need assistance with my Schemes of Work account.") -> str:
+    admin_254 = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
+    return "https://" + "wa.me/" + admin_254 + "?text=" + quote(message)
+
+def inject_visitor_ui_css():
+    """Hides Streamlit deploy/toolbar/footer buttons while keeping the mobile sidebar toggle accessible."""
+    st.markdown(
+        """
+        <style>
+        #MainMenu {visibility: hidden;}
+        footer {visibility: hidden;}
+        .stDeployButton, [data-testid="stToolbarActions"] {display: none !important;}
+        [data-testid="stHeader"] {background: transparent;}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+def render_terms_and_privacy_expander(expanded: bool = False):
+    till_number = get_secret("MPESA_TILL_NUMBER", DEFAULT_MPESA_TILL)
+    with st.expander("Terms of Service & Privacy Policy (Kenya Data Protection Act, 2019)", expanded=expanded):
+        st.markdown(
+            f"""
+            **1. Data Protection & Privacy (Kenya Data Protection Act, 2019)**
+            * **Personal Data Collected:** Elimugo collects your full name, phone number, school name, TSC number (optional), email (optional), and generated schemes strictly to operate your account, send SMS password-reset codes, and verify M-Pesa wallet top-ups.
+            * **Lawful Basis & Security:** Data is processed solely with your consent and to deliver requested digital services. Passwords and OTP codes are protected with salted PBKDF2-HMAC-SHA256 hashing over encrypted TLS connections. We never sell or rent teacher personal data to third parties.
+            * **Data Subject Rights:** Under the Kenya Data Protection Act (2019), you have the right to access, export, rectify, or permanently delete your personal data at any time via **My Profile -> Export My Data & Delete Account** in the sidebar or by contacting Support (**{SUPPORT_DISPLAY_PHONE}**).
+
+            **2. M-Pesa Wallet Top-Ups & Non-Refundable Credits**
+            * Wallet top-ups are processed via M-Pesa STK Push or Buy Goods Till **`{till_number}`** at **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}** per scheme session.
+            * Once credited to your Elimugo wallet, top-up balances are **non-refundable** and non-transferable, though unused credits remain valid indefinitely for future schemes.
+
+            **3. KICD Curriculum Disclaimer**
+            * Schemes of work generated on Elimugo are planning aids aligned with KICD CBC/CBE and 8-4-4 syllabus frameworks. Facilitators remain responsible for reviewing and adapting schemes to their school timetable and learners' needs.
+            """
+        )
+
 def parse_csv_list(raw: str) -> list[str]:
     if not raw:
         return []
@@ -374,6 +451,19 @@ def get_teacher_balance(teacher_id: int) -> float:
     finally:
         conn.close()
 
+def get_active_teacher(teacher_id: int) -> dict | None:
+    """Fetches the latest teacher record only if the account is still active."""
+    conn = get_db_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT * FROM cbe_teachers WHERE id = %s AND is_active = TRUE;",
+                (teacher_id,),
+            )
+            row = cur.fetchone()
+            return dict(row) if row else None
+    finally:
+        conn.close()
 # ==============================================================================
 # 3. SCHEME OF WORK PDF & WORD BUILDERS (PAGE NUMBERS, REF PAGES, DEPUTY)
 # ==============================================================================
@@ -827,13 +917,14 @@ def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool
             conn.close()
     except Exception as e:
         return False, f"Verification check failed: {e}"
+
 # ==============================================================================
-# 4. SIDEBAR: MY PROFILE, CHANGE PASSWORD, M-PESA TILL TOP-UP & WALLET HISTORY
+# 4. SIDEBAR: MY PROFILE, DATA EXPORT/DELETE, M-PESA TOP-UP & WALLET HISTORY
 # ==============================================================================
 def render_sidebar_profile_and_wallet(user: dict):
     saved_grades = parse_csv_list(user.get("assigned_grades", ""))
     saved_areas = parse_csv_list(user.get("assigned_learning_areas", ""))
-    balance = get_teacher_balance(user["id"])
+    balance = float(user.get("wallet_balance_kes") or 0.0)
 
     till_number = get_secret("MPESA_TILL_NUMBER", DEFAULT_MPESA_TILL)
     admin_254 = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
@@ -930,6 +1021,105 @@ def render_sidebar_profile_and_wallet(user: dict):
                             st.success("Password updated successfully!")
                         finally:
                             conn.close()
+
+        with st.expander("Export My Data & Delete Account"):
+            st.caption(
+                "Exercise your rights under the **Kenya Data Protection Act (2019)**: "
+                "download a copy of your profile, schemes, and wallet records, or permanently erase your account."
+            )
+
+            if st.button("Prepare My Personal Data (JSON)", use_container_width=True, key="btn_prep_kdpa_export"):
+                conn = get_db_conn()
+                try:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            SELECT id, full_name, phone_number, email, tsc_number, school_name,
+                                   assigned_grades, assigned_learning_areas, wallet_balance_kes,
+                                   terms_accepted_at, created_at
+                            FROM cbe_teachers WHERE id = %s;
+                            """,
+                            (user["id"],),
+                        )
+                        profile_data = dict(cur.fetchone() or {})
+
+                        cur.execute(
+                            """
+                            SELECT txn_type, amount_kes, reference, description, created_at
+                            FROM cbe_wallet_ledger WHERE teacher_id = %s
+                            ORDER BY created_at DESC;
+                            """,
+                            (user["id"],),
+                        )
+                        ledger_data = [dict(r) for r in cur.fetchall()]
+
+                        cur.execute(
+                            """
+                            SELECT curriculum, grade, learning_area, term, year, week, lesson,
+                                   strand, sub_strand, learning_outcomes, key_inquiry_q,
+                                   learning_experiences, core_comp_values_pcis, learning_resources,
+                                   coursebook_1, coursebook_2, coursebook_3, reference_pages,
+                                   assessment_methods, reflection, created_at
+                            FROM cbe_schemes WHERE teacher_id = %s
+                            ORDER BY year DESC, term ASC, week ASC, lesson ASC;
+                            """,
+                            (user["id"],),
+                        )
+                        schemes_data = [dict(r) for r in cur.fetchall()]
+                finally:
+                    conn.close()
+
+                export_payload = {
+                    "exported_at_eat": datetime.now(EAT).isoformat(),
+                    "portal": "Elimugo Kenya Schemes of Work Portal",
+                    "profile": profile_data,
+                    "wallet_transactions": ledger_data,
+                    "saved_schemes": schemes_data,
+                }
+                st.session_state["kdpa_export_json"] = json.dumps(export_payload, indent=2, default=str)
+
+            if st.session_state.get("kdpa_export_json"):
+                st.download_button(
+                    "Download My Data (.json)",
+                    data=st.session_state["kdpa_export_json"],
+                    file_name=f"Elimugo_My_Data_{user['phone_number']}.json",
+                    mime="application/json",
+                    use_container_width=True,
+                    key="btn_dl_kdpa_json",
+                )
+
+            st.divider()
+            st.warning(
+                "**Permanent Account Deletion:** This immediately erases your profile, saved schemes, "
+                "wallet ledger, and any unused wallet credits. This action cannot be undone."
+            )
+            with st.form("delete_account_kdpa_form", clear_on_submit=True):
+                del_pw = st.text_input("Confirm Current Password *", type="password", key="del_acct_pw")
+                del_confirm = st.checkbox(
+                    "I understand that my account, schemes, and remaining wallet credits will be permanently deleted.",
+                    value=False,
+                    key="del_acct_chk",
+                )
+                if st.form_submit_button("Permanently Delete My Account", use_container_width=True):
+                    if not del_confirm:
+                        st.error("Please tick the confirmation box to proceed.")
+                    elif not verify_password(del_pw, user["password_hash"]):
+                        st.error("Incorrect password. Account deletion cancelled.")
+                    else:
+                        conn = get_db_conn()
+                        try:
+                            with conn.cursor() as cur:
+                                cur.execute("DELETE FROM cbe_schemes WHERE teacher_id = %s;", (user["id"],))
+                                cur.execute("DELETE FROM cbe_otp_requests WHERE phone_number = %s;", (user["phone_number"],))
+                                cur.execute("DELETE FROM cbe_wallet_ledger WHERE teacher_id = %s;", (user["id"],))
+                                cur.execute("DELETE FROM cbe_teachers WHERE id = %s;", (user["id"],))
+                            conn.commit()
+                        finally:
+                            conn.close()
+
+                        st.session_state.clear()
+                        st.success("Your account and personal data have been permanently deleted.")
+                        st.rerun()
 
     # --- ACCOUNT WALLET, M-PESA TILL TOP-UP & TRANSACTION HISTORY ---
     with st.sidebar.container(border=True):
@@ -1144,10 +1334,11 @@ def render_sidebar_profile_and_wallet(user: dict):
             else:
                 st.caption("No wallet transactions yet.")
 
-        render_terms_and_privacy()
+        render_terms_and_privacy_expander(expanded=False)
+
         st.caption(
             f"Support: **{SUPPORT_DISPLAY_PHONE}** | "
-            f"[WhatsApp Help](https://wa.me{admin_254})"
+            f"[WhatsApp Help]({get_whatsapp_support_url()})"
         )
 
     if normalize_ke_phone(user.get("phone_number", "")) == admin_254:
@@ -1159,17 +1350,45 @@ def render_sidebar_profile_and_wallet(user: dict):
         st.session_state.pop("teacher_user", None)
         st.session_state.pop("unlocked_schemes", None)
         st.rerun()
-
 # ==============================================================================
 # 5. UNIFIED LOGIN (TEACHERS & SUPERADMIN), REGISTRATION & SMS OTP RESET
 # ==============================================================================
+def _check_login_lockout() -> tuple[bool, int]:
+    """Returns (is_locked, remaining_seconds)."""
+    state = st.session_state.get("login_guard", {"fails": 0, "locked_until": 0.0})
+    now_ts = datetime.now(EAT).timestamp()
+    if state["locked_until"] > now_ts:
+        return True, int(state["locked_until"] - now_ts)
+    return False, 0
+
+def _record_login_failure():
+    now_ts = datetime.now(EAT).timestamp()
+    state = st.session_state.get("login_guard", {"fails": 0, "locked_until": 0.0})
+    if state["locked_until"] <= now_ts and state["fails"] >= LOGIN_MAX_ATTEMPTS:
+        state["fails"] = 0
+    state["fails"] += 1
+    if state["fails"] >= LOGIN_MAX_ATTEMPTS:
+        state["locked_until"] = now_ts + LOGIN_LOCKOUT_SECONDS
+    st.session_state["login_guard"] = state
+
+def _clear_login_failures():
+    st.session_state.pop("login_guard", None)
+
 def require_teacher_login() -> dict | None:
     if "teacher_user" in st.session_state and st.session_state["teacher_user"]:
-        user = st.session_state["teacher_user"]
-        render_sidebar_profile_and_wallet(user)
-        return user
+        cached_user = st.session_state["teacher_user"]
+        fresh_user = get_active_teacher(cached_user["id"])
+        if not fresh_user:
+            st.session_state.pop("teacher_user", None)
+            st.session_state.pop("unlocked_schemes", None)
+            st.session_state.pop("is_superadmin", None)
+            st.error("Your account has been deactivated. Contact Support for assistance.")
+        else:
+            st.session_state["teacher_user"] = fresh_user
+            render_sidebar_profile_and_wallet(fresh_user)
+            return fresh_user
 
-    st.title("Elimugo — Kenya Schemes of Work Portal (CBC/CBE & 8-4-4)")
+    st.title("Kenya Schemes of Work Portal (CBC/CBE & 8-4-4)")
     st.caption("Pick your Class, Subject, Topics & Sub-Topics to generate KICD-aligned Schemes of Work in PDF & Word")
 
     tab_login, tab_reg, tab_reset = st.tabs([
@@ -1179,25 +1398,29 @@ def require_teacher_login() -> dict | None:
     ])
 
     with tab_login:
+        locked, rem_secs = _check_login_lockout()
+        if locked:
+            mins = max(1, (rem_secs + 59) // 60)
+            st.error(f"Too many failed login attempts. Try again in {mins} minute(s).")
+
         with st.form("login_form"):
             login_id = st.text_input("Phone Number or Admin Username", placeholder="e.g. 0712345678")
             pw = st.text_input("Password", type="password")
-            if st.form_submit_button("Sign In", type="primary"):
+            if st.form_submit_button("Sign In", type="primary", disabled=locked):
                 raw_id = login_id.strip()
                 norm = normalize_ke_phone(raw_id)
                 admin_phone = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
                 expected_sa_pw = get_secret("SUPERADMIN_PASSWORD")
 
-                # 1. Check if credentials match Superadmin / Admin
                 is_admin_id = (
                     raw_id.lower() in {"superadmin", "admin"}
                     or (norm and norm == admin_phone)
                 )
                 if is_admin_id and expected_sa_pw and secrets.compare_digest(pw, expected_sa_pw):
+                    _clear_login_failures()
                     st.session_state["is_superadmin"] = True
                     st.rerun()
 
-                # 2. Otherwise check Teacher account in database
                 conn = get_db_conn()
                 try:
                     with conn.cursor() as cur:
@@ -1210,10 +1433,17 @@ def require_teacher_login() -> dict | None:
                     conn.close()
 
                 if teacher and verify_password(pw, teacher["password_hash"]):
+                    _clear_login_failures()
                     st.session_state["teacher_user"] = dict(teacher)
                     st.rerun()
                 else:
-                    st.error("Invalid phone number/username or password.")
+                    _record_login_failure()
+                    fails = st.session_state.get("login_guard", {}).get("fails", 1)
+                    left = max(0, LOGIN_MAX_ATTEMPTS - fails)
+                    if left > 0:
+                        st.error(f"Invalid phone number/username or password. {left} attempt(s) remaining.")
+                    else:
+                        st.error("Too many failed attempts. Login locked for 15 minutes.")
 
     with tab_reg:
         st.info("New Teacher Welcome Offer: Get **1 Free Scheme of Work Download (KES 25 credit)** immediately upon registration!")
@@ -1234,14 +1464,15 @@ def require_teacher_login() -> dict | None:
             pass1 = p1.text_input("Create Password *", type="password")
             pass2 = p2.text_input("Confirm Password *", type="password")
 
-            agree_dpa = st.checkbox(
-                "I agree to the Elimugo Terms of Service and consent to the processing of my personal details under the Kenya Data Protection Act (2019). *"
+            agreed_terms = st.checkbox(
+                "I agree to the Elimugo Terms of Service, Non-Refundable Wallet Credit Policy, and Privacy Policy (Kenya Data Protection Act, 2019). *",
+                value=False,
             )
 
             if st.form_submit_button("Create Account & Claim 1 Free Scheme", type="primary"):
                 norm = normalize_ke_phone(phone)
-                if not agree_dpa:
-                    st.error("Please tick the checkbox to agree to the Terms of Service & Data Protection Policy.")
+                if not agreed_terms:
+                    st.error("Please accept the Terms of Service and Privacy Policy to create an account.")
                 elif not full_name.strip() or not norm or not school_name.strip() or not pass1:
                     st.warning("Fill in all required fields marked with *.")
                 elif len(norm) != 12 or not norm.startswith("254"):
@@ -1263,8 +1494,8 @@ def require_teacher_login() -> dict | None:
                                     INSERT INTO cbe_teachers (
                                         school_id, full_name, phone_number, tsc_number,
                                         school_name, assigned_grades, assigned_learning_areas,
-                                        wallet_balance_kes, password_hash
-                                    ) VALUES (1, %s, %s, %s, %s, %s, %s, %s, %s)
+                                        wallet_balance_kes, password_hash, terms_accepted_at
+                                    ) VALUES (1, %s, %s, %s, %s, %s, %s, %s, %s, NOW())
                                     RETURNING *;
                                     """,
                                     (
@@ -1306,46 +1537,99 @@ def require_teacher_login() -> dict | None:
             reset_phone = st.text_input("Registered Phone Number", placeholder="e.g. 0712345678")
             if st.form_submit_button("Send Verification Code (OTP)", type="primary"):
                 norm = normalize_ke_phone(reset_phone)
-                conn = get_db_conn()
-                try:
-                    with conn.cursor() as cur:
-                        cur.execute(
-                            "SELECT id, full_name FROM cbe_teachers WHERE phone_number = %s AND is_active = TRUE;",
-                            (norm,),
-                        )
-                        found = cur.fetchone()
-                finally:
-                    conn.close()
-
-                if not found:
-                    st.error("No active account found with that phone number.")
+                if len(norm) != 12 or not norm.startswith("254"):
+                    st.error("Enter a valid Kenyan phone number (e.g. 0712345678).")
                 else:
-                    otp = f"{random.randint(100000, 999999)}"
-                    st.session_state["pw_reset_data"] = {
-                        "teacher_id": found["id"],
-                        "phone": norm,
-                        "otp": otp,
-                        "expires_at": datetime.now(EAT).timestamp() + 600,
-                    }
-                    ok, info = send_otp_sms(norm, otp)
-                    if ok:
-                        st.success(f"6-digit reset code sent to +{norm}.")
-                    else:
-                        st.warning(f"{info} You can also contact Support ({SUPPORT_DISPLAY_PHONE}) to reset your password.")
+                    conn = get_db_conn()
+                    try:
+                        with conn.cursor() as cur:
+                            cur.execute("DELETE FROM cbe_otp_requests WHERE expires_at < NOW();")
+                            cur.execute(
+                                "SELECT id, full_name FROM cbe_teachers WHERE phone_number = %s AND is_active = TRUE;",
+                                (norm,),
+                            )
+                            found = cur.fetchone()
 
-        reset_state = st.session_state.get("pw_reset_data")
-        if reset_state:
+                            if not found:
+                                conn.commit()
+                                st.info("If an active account matches that number, a 6-digit reset code will be sent.")
+                            else:
+                                cur.execute(
+                                    """
+                                    SELECT hourly_count,
+                                           EXTRACT(EPOCH FROM (NOW() - last_sent_at)) AS secs_since_last,
+                                           EXTRACT(EPOCH FROM (NOW() - window_start)) AS secs_since_window
+                                    FROM cbe_otp_requests
+                                    WHERE phone_number = %s
+                                    FOR UPDATE;
+                                    """,
+                                    (norm,),
+                                )
+                                rate_row = cur.fetchone()
+
+                                if rate_row and rate_row["secs_since_last"] < OTP_COOLDOWN_SECONDS:
+                                    wait_s = int(OTP_COOLDOWN_SECONDS - rate_row["secs_since_last"])
+                                    conn.commit()
+                                    st.warning(f"Please wait {wait_s} second(s) before requesting another SMS code.")
+                                elif (
+                                    rate_row
+                                    and rate_row["secs_since_window"] < 3600
+                                    and rate_row["hourly_count"] >= OTP_MAX_HOURLY_SENDS
+                                ):
+                                    conn.commit()
+                                    st.error("Maximum OTP requests reached for this hour. Try again later or contact Support.")
+                                else:
+                                    otp = f"{secrets.randbelow(900000) + 100000}"
+                                    otp_hashed = hash_password(otp)
+                                    new_hourly = (
+                                        1
+                                        if (not rate_row or rate_row["secs_since_window"] >= 3600)
+                                        else rate_row["hourly_count"] + 1
+                                    )
+
+                                    cur.execute(
+                                        """
+                                        INSERT INTO cbe_otp_requests (
+                                            phone_number, otp_hash, attempts, hourly_count,
+                                            window_start, last_sent_at, expires_at
+                                        ) VALUES (
+                                            %s, %s, 0, 1, NOW(), NOW(), NOW() + INTERVAL '10 minutes'
+                                        )
+                                        ON CONFLICT (phone_number) DO UPDATE SET
+                                            otp_hash = EXCLUDED.otp_hash,
+                                            attempts = 0,
+                                            hourly_count = %s,
+                                            window_start = CASE
+                                                WHEN EXTRACT(EPOCH FROM (NOW() - cbe_otp_requests.window_start)) >= 3600
+                                                THEN NOW()
+                                                ELSE cbe_otp_requests.window_start
+                                            END,
+                                            last_sent_at = NOW(),
+                                            expires_at = NOW() + INTERVAL '10 minutes';
+                                        """,
+                                        (norm, otp_hashed, new_hourly),
+                                    )
+                                    conn.commit()
+
+                                    st.session_state["pw_reset_phone"] = norm
+                                    ok, info = send_otp_sms(norm, otp)
+                                    if ok:
+                                        st.success(f"6-digit reset code sent to +{norm}.")
+                                    else:
+                                        st.warning(f"{info} You can also contact Support ({SUPPORT_DISPLAY_PHONE}) to reset your password.")
+                    finally:
+                        conn.close()
+
+        active_reset_phone = st.session_state.get("pw_reset_phone")
+        if active_reset_phone:
             with st.form("otp_confirm_form"):
+                st.caption(f"Verifying code for **+{active_reset_phone}** (max {OTP_MAX_VERIFY_ATTEMPTS} attempts)")
                 entered_otp = st.text_input("Enter 6-Digit SMS Code", max_chars=6).strip()
                 new_p1 = st.text_input("New Password (min 6 chars)", type="password")
                 new_p2 = st.text_input("Confirm New Password", type="password")
+
                 if st.form_submit_button("Update Password", type="primary"):
-                    if datetime.now(EAT).timestamp() > reset_state["expires_at"]:
-                        st.session_state.pop("pw_reset_data", None)
-                        st.error("Verification code expired. Please request a new code.")
-                    elif entered_otp != reset_state["otp"]:
-                        st.error("Incorrect verification code.")
-                    elif len(new_p1) < 6:
+                    if len(new_p1) < 6:
                         st.error("Password must be at least 6 characters.")
                     elif new_p1 != new_p2:
                         st.error("Passwords do not match.")
@@ -1354,22 +1638,63 @@ def require_teacher_login() -> dict | None:
                         try:
                             with conn.cursor() as cur:
                                 cur.execute(
-                                    "UPDATE cbe_teachers SET password_hash = %s WHERE id = %s;",
-                                    (hash_password(new_p1), reset_state["teacher_id"]),
+                                    """
+                                    SELECT otp_hash, attempts, (expires_at < NOW()) AS is_expired
+                                    FROM cbe_otp_requests
+                                    WHERE phone_number = %s
+                                    FOR UPDATE;
+                                    """,
+                                    (active_reset_phone,),
                                 )
-                            conn.commit()
+                                otp_row = cur.fetchone()
+
+                                if not otp_row:
+                                    st.session_state.pop("pw_reset_phone", None)
+                                    st.error("No active verification request. Please request a new code.")
+                                elif otp_row["is_expired"]:
+                                    cur.execute("DELETE FROM cbe_otp_requests WHERE phone_number = %s;", (active_reset_phone,))
+                                    conn.commit()
+                                    st.session_state.pop("pw_reset_phone", None)
+                                    st.error("Verification code expired. Please request a new code.")
+                                elif otp_row["attempts"] >= OTP_MAX_VERIFY_ATTEMPTS:
+                                    cur.execute("DELETE FROM cbe_otp_requests WHERE phone_number = %s;", (active_reset_phone,))
+                                    conn.commit()
+                                    st.session_state.pop("pw_reset_phone", None)
+                                    st.error("Too many incorrect attempts. Code invalidated—request a new code.")
+                                elif not verify_password(entered_otp, otp_row["otp_hash"]):
+                                    new_attempts = otp_row["attempts"] + 1
+                                    if new_attempts >= OTP_MAX_VERIFY_ATTEMPTS:
+                                        cur.execute("DELETE FROM cbe_otp_requests WHERE phone_number = %s;", (active_reset_phone,))
+                                        conn.commit()
+                                        st.session_state.pop("pw_reset_phone", None)
+                                        st.error("Too many incorrect attempts. Code invalidated—request a new code.")
+                                    else:
+                                        cur.execute(
+                                            "UPDATE cbe_otp_requests SET attempts = %s WHERE phone_number = %s;",
+                                            (new_attempts, active_reset_phone),
+                                        )
+                                        conn.commit()
+                                        rem = OTP_MAX_VERIFY_ATTEMPTS - new_attempts
+                                        st.error(f"Incorrect verification code. {rem} attempt(s) remaining.")
+                                else:
+                                    cur.execute(
+                                        "UPDATE cbe_teachers SET password_hash = %s WHERE phone_number = %s;",
+                                        (hash_password(new_p1), active_reset_phone),
+                                    )
+                                    cur.execute("DELETE FROM cbe_otp_requests WHERE phone_number = %s;", (active_reset_phone,))
+                                    conn.commit()
+                                    st.session_state.pop("pw_reset_phone", None)
+                                    st.success("Password updated! Switch to the Sign In tab to log in.")
                         finally:
                             conn.close()
-                        st.session_state.pop("pw_reset_data", None)
-                        st.success("Password updated! Switch to the Sign In tab to log in.")
+
+    render_terms_and_privacy_expander(expanded=False)
 
     st.divider()
-    render_terms_and_privacy()
-    admin_254 = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
     st.caption(
         f"Need help with login, wallet top-ups, or password reset? "
         f"Call / SMS **{SUPPORT_DISPLAY_PHONE}** or "
-        f"[Chat with Support on WhatsApp](https://wa.me{admin_254})"
+        f"[Chat with Support on WhatsApp]({get_whatsapp_support_url()})"
     )
 
     return None
@@ -1506,6 +1831,7 @@ def spread_topics_across_term(
 
     distributed.sort(key=lambda r: (int(r["week"]), int(r["lesson"])))
     return distributed
+
 # ==============================================================================
 # 7A. INLINE SCHEME CUSTOMIZER
 # ==============================================================================
@@ -1692,6 +2018,7 @@ def render_superadmin_dashboard():
 
     # --- TAB 1: M-PESA TILL RECONCILIATION ---
     with tab_pay:
+        st.caption("Always confirm the exact KES amount on your M-Pesa Till portal / SMS before clicking Confirm & Credit.")
         conn = get_db_conn()
         try:
             with conn.cursor() as cur:
@@ -1796,7 +2123,7 @@ def render_superadmin_dashboard():
             with conn.cursor() as cur:
                 cur.execute("""
                     SELECT id, full_name, phone_number, school_name, tsc_number,
-                           wallet_balance_kes, is_active, created_at
+                           wallet_balance_kes, is_active, terms_accepted_at, created_at
                     FROM cbe_teachers
                     ORDER BY created_at DESC;
                 """)
@@ -1845,27 +2172,28 @@ def render_superadmin_dashboard():
                 new_pw = st.text_input("New Password (min 6 chars)", type="password")
                 toggle_active = st.checkbox("Account Active", value=bool(sel_t["is_active"]))
                 if st.form_submit_button("Update Password / Status"):
-                    conn = get_db_conn()
-                    try:
-                        with conn.cursor() as cur:
-                            if new_pw.strip():
-                                if len(new_pw.strip()) < 6:
-                                    st.error("Password must be at least 6 characters.")
-                                    return
-                                cur.execute(
-                                    "UPDATE cbe_teachers SET password_hash = %s, is_active = %s WHERE id = %s;",
-                                    (hash_password(new_pw.strip()), toggle_active, sel_t["id"]),
-                                )
-                            else:
-                                cur.execute(
-                                    "UPDATE cbe_teachers SET is_active = %s WHERE id = %s;",
-                                    (toggle_active, sel_t["id"]),
-                                )
-                        conn.commit()
-                        st.success(f"Updated account for {sel_t['full_name']}.")
-                        st.rerun()
-                    finally:
-                        conn.close()
+                    clean_pw = new_pw.strip()
+                    if clean_pw and len(clean_pw) < 6:
+                        st.error("Password must be at least 6 characters.")
+                    else:
+                        conn = get_db_conn()
+                        try:
+                            with conn.cursor() as cur:
+                                if clean_pw:
+                                    cur.execute(
+                                        "UPDATE cbe_teachers SET password_hash = %s, is_active = %s WHERE id = %s;",
+                                        (hash_password(clean_pw), toggle_active, sel_t["id"]),
+                                    )
+                                else:
+                                    cur.execute(
+                                        "UPDATE cbe_teachers SET is_active = %s WHERE id = %s;",
+                                        (toggle_active, sel_t["id"]),
+                                    )
+                            conn.commit()
+                            st.success(f"Updated account for {sel_t['full_name']}.")
+                            st.rerun()
+                        finally:
+                            conn.close()
 
     # --- TAB 3: SYLLABUS & SYSTEM TOOLS ---
     with tab_sys:
@@ -2384,9 +2712,8 @@ def render_schemes_workspace(teacher: dict):
             key=f"dl_docx_{s_key}",
         )
     else:
-        balance = get_teacher_balance(teacher["id"])
+        balance = float(teacher.get("wallet_balance_kes") or 0.0)
         till_number = get_secret("MPESA_TILL_NUMBER", DEFAULT_MPESA_TILL)
-        admin_254 = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
 
         with st.container(border=True):
             st.markdown(f"### Download Scheme of Work — **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**")
@@ -2441,19 +2768,27 @@ def render_schemes_workspace(teacher: dict):
                 st.warning(
                     f"Insufficient balance (need **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**). "
                     f"Top up in the sidebar via **M-Pesa Prompt** or **M-Pesa Buy Goods Till `{till_number}`**. "
-                    f"Need help? Call/SMS **{SUPPORT_DISPLAY_PHONE}** or [WhatsApp Support](https://wa.me{admin_254})."
+                    f"Need help? Call/SMS **{SUPPORT_DISPLAY_PHONE}** or "
+                    f"[WhatsApp Support]({get_whatsapp_support_url('Hello Elimugo Support, I need help topping up my wallet.')})."
                 )
 
 # ==============================================================================
 # 9. APP ENTRY POINT
 # ==============================================================================
 def main():
-    st.set_page_config(page_title="Elimugo — Kenya Schemes of Work Portal", layout="wide")
-    inject_whitelabel_css()
+    st.set_page_config(page_title="Kenya Schemes of Work Portal", layout="wide")
+    inject_visitor_ui_css()
     init_all_tables()
+
     if st.session_state.get("is_superadmin"):
+        cached_teacher = st.session_state.get("teacher_user")
+        if cached_teacher and not get_active_teacher(cached_teacher["id"]):
+            st.session_state.clear()
+            st.error("Your account has been deactivated.")
+            st.rerun()
         render_superadmin_dashboard()
         return
+
     teacher = require_teacher_login()
     if teacher:
         render_schemes_workspace(teacher)
