@@ -1,5 +1,6 @@
 import io
 import os
+import re
 import json
 import base64
 import hashlib
@@ -39,7 +40,6 @@ from syllabus_seeder import (
 EAT = timezone(timedelta(hours=3))
 
 SCHEME_DOWNLOAD_FEE_KES = 25.0
-FULL_YEAR_SCHEME_FEE_KES = 60.0
 DEFAULT_MPESA_SHORTCODE = "7104421"
 DEFAULT_MPESA_TILL = "7630133"
 DEFAULT_ADMIN_PHONE = "254704470022"
@@ -78,6 +78,7 @@ CBC_ALL_LEARNING_AREAS = sorted({
 
 COMMON_LEARNING_AREAS = sorted(set(CBC_ALL_LEARNING_AREAS + EIGHT_FOUR_FOUR_ALL_SUBJECTS))
 
+
 def get_secret(key: str, default: str = "") -> str:
     val = os.getenv(key)
     if val:
@@ -87,12 +88,14 @@ def get_secret(key: str, default: str = "") -> str:
     except Exception:
         return default
 
+
 def get_subjects_for_level(curriculum: str, grade: str) -> list[str]:
     if curriculum == "8-4-4":
         if grade.startswith("Standard"):
             return EIGHT_FOUR_FOUR_PRIMARY_SUBJECTS
         return EIGHT_FOUR_FOUR_SECONDARY_SUBJECTS
     return CBC_LEVEL_SUBJECT_MAP.get(grade, CBC_ALL_LEARNING_AREAS)
+
 
 def get_level_badge(curriculum: str, grade: str) -> str:
     if curriculum == "8-4-4":
@@ -112,6 +115,7 @@ def get_level_badge(curriculum: str, grade: str) -> str:
     if grade in {"Grade 10", "Grade 11", "Grade 12"}:
         return "Senior School Pathways (Grades 10-12)"
     return "CBC / CBE Level"
+
 
 # ==============================================================================
 # 1. DATABASE CONNECTION POOLING & SCHEMA INITIALIZATION
@@ -141,6 +145,7 @@ class _PooledConn:
                 except Exception:
                     pass
 
+
 @st.cache_resource
 def _get_db_pool():
     db_url = get_secret("DATABASE_URL")
@@ -159,6 +164,7 @@ def _get_db_pool():
         keepalives_count=3,
     )
 
+
 def get_db_conn():
     db_pool = _get_db_pool()
     conn = db_pool.getconn()
@@ -174,6 +180,7 @@ def get_db_conn():
             pass
         conn = db_pool.getconn()
     return _PooledConn(db_pool, conn)
+
 
 @st.cache_resource
 def init_all_tables():
@@ -318,6 +325,7 @@ def init_all_tables():
         conn.close()
     return True
 
+
 # ==============================================================================
 # 2. AUTH, AFRICA'S TALKING SMS OTP, DATA PROTECTION & UI HELPERS
 # ==============================================================================
@@ -326,6 +334,7 @@ def hash_password(password: str) -> str:
     dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000)
     return f"{salt}${dk.hex()}"
 
+
 def verify_password(password: str, stored_hash: str) -> bool:
     try:
         salt, expected_hex = stored_hash.split("$", 1)
@@ -333,6 +342,7 @@ def verify_password(password: str, stored_hash: str) -> bool:
         return secrets.compare_digest(dk.hex(), expected_hex)
     except Exception:
         return False
+
 
 def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
     msg = f"Elimugo Portal: Your password reset code is {otp_code}. Valid for 10 minutes."
@@ -378,6 +388,7 @@ def send_otp_sms(phone_254: str, otp_code: str) -> tuple[bool, str]:
     except Exception as e:
         return False, f"SMS request failed: {e}"
 
+
 def normalize_ke_phone(phone: str) -> str:
     digits = "".join(ch for ch in phone if ch.isdigit())
     if digits.startswith("2540") and len(digits) == 13:
@@ -388,9 +399,11 @@ def normalize_ke_phone(phone: str) -> str:
         return digits
     return digits
 
+
 def get_whatsapp_support_url(message: str = "Hello Elimugo Support, I need assistance with my Schemes of Work account.") -> str:
     admin_254 = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
     return "https://" + "wa.me/" + admin_254 + "?text=" + quote(message)
+
 
 def inject_visitor_ui_css():
     """Hides Streamlit deploy/toolbar/footer buttons while keeping the mobile sidebar toggle accessible."""
@@ -406,6 +419,7 @@ def inject_visitor_ui_css():
         unsafe_allow_html=True,
     )
 
+
 def render_terms_and_privacy_expander(expanded: bool = False):
     till_number = get_secret("MPESA_TILL_NUMBER", DEFAULT_MPESA_TILL)
     with st.expander("Terms of Service & Privacy Policy (Kenya Data Protection Act, 2019)", expanded=expanded):
@@ -417,7 +431,7 @@ def render_terms_and_privacy_expander(expanded: bool = False):
             * **Data Subject Rights:** Under the Kenya Data Protection Act (2019), you have the right to access, export, rectify, or permanently delete your personal data at any time via **My Profile -> Export My Data & Delete Account** in the sidebar or by contacting Support (**{SUPPORT_DISPLAY_PHONE}**).
 
             **2. M-Pesa Wallet Top-Ups & Non-Refundable Credits**
-            * Wallet top-ups are processed via M-Pesa STK Push or Buy Goods Till **`{till_number}`** at **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}** per single-term scheme or **KES {FULL_YEAR_SCHEME_FEE_KES:.0f}** for a Full-Year (Terms 1–3) bundle.
+            * Wallet top-ups are processed via M-Pesa STK Push or Buy Goods Till **`{till_number}`** at **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}** per scheme session.
             * Once credited to your Elimugo wallet, top-up balances are **non-refundable** and non-transferable, though unused credits remain valid indefinitely for future schemes.
 
             **3. KICD Curriculum Disclaimer**
@@ -425,10 +439,12 @@ def render_terms_and_privacy_expander(expanded: bool = False):
             """
         )
 
+
 def parse_csv_list(raw: str) -> list[str]:
     if not raw:
         return []
     return [item.strip() for item in raw.split(",") if item.strip()]
+
 
 def clean_txt(val) -> str:
     if val is None:
@@ -442,6 +458,7 @@ def clean_txt(val) -> str:
         s = s.replace(k, v)
     return s.encode("latin-1", errors="replace").decode("latin-1")
 
+
 def get_teacher_balance(teacher_id: int) -> float:
     conn = get_db_conn()
     try:
@@ -451,6 +468,7 @@ def get_teacher_balance(teacher_id: int) -> float:
             return float(row["wallet_balance_kes"] or 0.0) if row else 0.0
     finally:
         conn.close()
+
 
 def get_active_teacher(teacher_id: int) -> dict | None:
     """Fetches the latest teacher record only if the account is still active."""
@@ -465,7 +483,6 @@ def get_active_teacher(teacher_id: int) -> dict | None:
             return dict(row) if row else None
     finally:
         conn.close()
-
 # ==============================================================================
 # 3. SCHEME OF WORK PDF & WORD BUILDERS (PAGE NUMBERS, REF PAGES, DEPUTY)
 # ==============================================================================
@@ -476,6 +493,7 @@ class SchemePDF(FPDF):
         self.set_text_color(100, 100, 100)
         self.cell(0, 5, f"Page {self.page_no()} of {{nb}}", align="R")
         self.set_text_color(0, 0, 0)
+
 
 def _add_docx_page_numbers(paragraph):
     paragraph.alignment = 2
@@ -507,6 +525,7 @@ def _add_docx_page_numbers(paragraph):
             r_suf = paragraph.add_run(suffix)
             r_suf.font.size = Pt(8.5)
 
+
 def format_references_cell(r: dict) -> str:
     books = [
         (r.get("coursebook_1") or "").strip(),
@@ -519,6 +538,7 @@ def format_references_cell(r: dict) -> str:
         lines.append(f"Pages: {ref_pg}")
     return "\n".join(lines)
 
+
 def build_scheme_pdf(rows: list, meta: dict) -> bytes:
     if not HAS_FPDF:
         raise RuntimeError("fpdf2 is not installed. Add 'fpdf2' to requirements.txt.")
@@ -526,50 +546,49 @@ def build_scheme_pdf(rows: list, meta: dict) -> bytes:
     pdf = SchemePDF(orientation="L", unit="mm", format="A4")
     pdf.alias_nb_pages()
     pdf.set_auto_page_break(auto=True, margin=12)
+    pdf.add_page()
 
     curr = meta.get("curriculum", "CBC / CBE")
     lvl = meta.get("level_badge", "")
     lvl_tag = f" | {lvl.upper()}" if lvl else ""
     is_844 = curr == "8-4-4"
     show_cc = bool(meta.get("include_cc_col", True))
-    is_full_year = meta.get("term") == "Full Year (Terms 1 - 3)"
 
-    def render_doc_header(term_label: str):
-        pdf.set_font("Helvetica", "B", 13)
-        pdf.cell(0, 6.5, clean_txt((meta.get("school_name") or "SCHOOL NAME").upper()), ln=True, align="C")
+    pdf.set_font("Helvetica", "B", 13)
+    pdf.cell(0, 6.5, clean_txt((meta.get("school_name") or "SCHOOL NAME").upper()), ln=True, align="C")
 
-        if meta.get("school_motto"):
-            pdf.set_font("Helvetica", "I", 8.5)
-            pdf.cell(0, 4.5, clean_txt(meta["school_motto"]), ln=True, align="C")
+    if meta.get("school_motto"):
+        pdf.set_font("Helvetica", "I", 8.5)
+        pdf.cell(0, 4.5, clean_txt(meta["school_motto"]), ln=True, align="C")
 
-        if meta.get("dept_name"):
-            pdf.set_font("Helvetica", "B", 9)
-            pdf.cell(0, 4.8, clean_txt(meta["dept_name"].upper()), ln=True, align="C")
+    if meta.get("dept_name"):
+        pdf.set_font("Helvetica", "B", 9)
+        pdf.cell(0, 4.8, clean_txt(meta["dept_name"].upper()), ln=True, align="C")
 
-        pdf.set_font("Helvetica", "B", 10.5)
-        pdf.cell(
-            0, 5.8,
-            clean_txt(f"{curr}{lvl_tag} - SCHEME OF WORK: {meta['learning_area'].upper()} ({meta['grade']})"),
-            ln=True, align="C",
-        )
-        pdf.set_font("Helvetica", "", 8.8)
-        tsc_txt = f"   |   TSC No: {meta['tsc_number']}" if meta.get("tsc_number") else ""
-        pdf.cell(
-            0, 5,
-            clean_txt(f"Facilitator: {meta['facilitator']}{tsc_txt}   |   Term: {term_label}   |   Year: {meta['year']}"),
-            ln=True, align="C",
-        )
+    pdf.set_font("Helvetica", "B", 10.5)
+    pdf.cell(
+        0, 5.8,
+        clean_txt(f"{curr}{lvl_tag} - SCHEME OF WORK: {meta['learning_area'].upper()} ({meta['grade']})"),
+        ln=True, align="C",
+    )
+    pdf.set_font("Helvetica", "", 8.8)
+    tsc_txt = f"   |   TSC No: {meta['tsc_number']}" if meta.get("tsc_number") else ""
+    pdf.cell(
+        0, 5,
+        clean_txt(f"Facilitator: {meta['facilitator']}{tsc_txt}   |   Term: {meta['term']}   |   Year: {meta['year']}"),
+        ln=True, align="C",
+    )
 
-        cb_list = [
-            (meta.get("coursebook_1") or "").strip(),
-            (meta.get("coursebook_2") or "").strip(),
-            (meta.get("coursebook_3") or "").strip(),
-        ]
-        active_cbs = [f"Bk {i}: {b}" for i, b in enumerate(cb_list, start=1) if b]
-        if active_cbs:
-            pdf.set_font("Helvetica", "I", 7.8)
-            pdf.cell(0, 4.8, clean_txt("References: " + "  |  ".join(active_cbs)), ln=True, align="C")
-        pdf.ln(2)
+    cb_list = [
+        (meta.get("coursebook_1") or "").strip(),
+        (meta.get("coursebook_2") or "").strip(),
+        (meta.get("coursebook_3") or "").strip(),
+    ]
+    active_cbs = [f"Bk {i}: {b}" for i, b in enumerate(cb_list, start=1) if b]
+    if active_cbs:
+        pdf.set_font("Helvetica", "I", 7.8)
+        pdf.cell(0, 4.8, clean_txt("References: " + "  |  ".join(active_cbs)), ln=True, align="C")
+    pdf.ln(2)
 
     if is_844 and show_cc:
         headers = [
@@ -604,38 +623,29 @@ def build_scheme_pdf(rows: list, meta: dict) -> bytes:
         col_widths = (9, 9, 23, 25, 43, 28, 43, 24, 33, 22, 18)
         aligns = ("C", "C", "L", "L", "L", "L", "L", "L", "L", "L", "L")
 
-    term_groups = (
-        [(t, [r for r in rows if r.get("term") == t]) for t in ("Term 1", "Term 2", "Term 3") if any(r.get("term") == t for r in rows)]
-        if is_full_year
-        else [(meta.get("term", "Term 1"), rows)]
-    )
+    pdf.set_font("Helvetica", size=7.0)
+    with pdf.table(col_widths=col_widths, text_align=aligns, line_height=3.9) as table:
+        hdr_row = table.row()
+        pdf.set_font("Helvetica", "B", 7.0)
+        for h in headers:
+            hdr_row.cell(clean_txt(h))
 
-    for term_label, t_rows in term_groups:
-        pdf.add_page()
-        render_doc_header(term_label)
-        pdf.set_font("Helvetica", size=7.0)
-        with pdf.table(col_widths=col_widths, text_align=aligns, line_height=3.9) as table:
-            hdr_row = table.row()
-            pdf.set_font("Helvetica", "B", 7.0)
-            for h in headers:
-                hdr_row.cell(clean_txt(h))
-
-            pdf.set_font("Helvetica", "", 7.0)
-            for r in t_rows:
-                row = table.row()
-                row.cell(clean_txt(r["week"]))
-                row.cell(clean_txt(r["lesson"]))
-                row.cell(clean_txt(r["strand"]))
-                row.cell(clean_txt(r["sub_strand"]))
-                row.cell(clean_txt(r["learning_outcomes"]))
-                row.cell(clean_txt(r.get("key_inquiry_q", "")))
-                row.cell(clean_txt(r.get("learning_experiences", "")))
-                if show_cc:
-                    row.cell(clean_txt(r.get("core_comp_values_pcis", "")))
-                row.cell(clean_txt(r.get("learning_resources", "")))
-                row.cell(clean_txt(format_references_cell(r)))
-                row.cell(clean_txt(r.get("assessment_methods", "")))
-                row.cell(clean_txt(r.get("reflection", "")))
+        pdf.set_font("Helvetica", "", 7.0)
+        for r in rows:
+            row = table.row()
+            row.cell(clean_txt(r["week"]))
+            row.cell(clean_txt(r["lesson"]))
+            row.cell(clean_txt(r["strand"]))
+            row.cell(clean_txt(r["sub_strand"]))
+            row.cell(clean_txt(r["learning_outcomes"]))
+            row.cell(clean_txt(r.get("key_inquiry_q", "")))
+            row.cell(clean_txt(r.get("learning_experiences", "")))
+            if show_cc:
+                row.cell(clean_txt(r.get("core_comp_values_pcis", "")))
+            row.cell(clean_txt(r.get("learning_resources", "")))
+            row.cell(clean_txt(format_references_cell(r)))
+            row.cell(clean_txt(r.get("assessment_methods", "")))
+            row.cell(clean_txt(r.get("reflection", "")))
 
     if meta.get("include_signoff", True):
         pdf.ln(6)
@@ -651,6 +661,7 @@ def build_scheme_pdf(rows: list, meta: dict) -> bytes:
         pdf.cell(70, 5, "Sign & Stamp: _______________________", border=0, ln=True)
 
     return bytes(pdf.output())
+
 
 def build_scheme_docx(rows: list, meta: dict) -> bytes:
     doc = Document()
@@ -669,7 +680,21 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     lvl_tag = f" | {lvl.upper()}" if lvl else ""
     is_844 = curr == "8-4-4"
     show_cc = bool(meta.get("include_cc_col", True))
-    is_full_year = meta.get("term") == "Full Year (Terms 1 - 3)"
+
+    p = doc.add_paragraph()
+    p.alignment = 1
+    header_lines = [(meta.get("school_name") or "SCHOOL").upper()]
+    if meta.get("school_motto"):
+        header_lines.append(meta["school_motto"])
+    if meta.get("dept_name"):
+        header_lines.append(meta["dept_name"].upper())
+    header_lines.append(f"{curr}{lvl_tag} - SCHEME OF WORK: {meta['learning_area']} ({meta['grade']})")
+
+    run = p.add_run("\n".join(header_lines) + "\n")
+    run.bold = True
+    run.font.size = Pt(11)
+    tsc_txt = f"  |  TSC No: {meta['tsc_number']}" if meta.get("tsc_number") else ""
+    p.add_run(f"Facilitator: {meta['facilitator']}{tsc_txt}  |  Term: {meta['term']}  |  Year: {meta['year']}")
 
     if is_844 and show_cc:
         headers = [
@@ -696,57 +721,32 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
             "References & Page Nos", "Assessment", "Reflection"
         ]
 
-    term_groups = (
-        [(t, [r for r in rows if r.get("term") == t]) for t in ("Term 1", "Term 2", "Term 3") if any(r.get("term") == t for r in rows)]
-        if is_full_year
-        else [(meta.get("term", "Term 1"), rows)]
-    )
+    tbl = doc.add_table(rows=1, cols=len(headers))
+    tbl.style = "Table Grid"
+    for i, h in enumerate(headers):
+        tbl.rows[0].cells[i].text = h
 
-    for grp_idx, (term_label, t_rows) in enumerate(term_groups):
-        if grp_idx > 0:
-            doc.add_page_break()
-
-        p = doc.add_paragraph()
-        p.alignment = 1
-        header_lines = [(meta.get("school_name") or "SCHOOL").upper()]
-        if meta.get("school_motto"):
-            header_lines.append(meta["school_motto"])
-        if meta.get("dept_name"):
-            header_lines.append(meta["dept_name"].upper())
-        header_lines.append(f"{curr}{lvl_tag} - SCHEME OF WORK: {meta['learning_area']} ({meta['grade']})")
-
-        run = p.add_run("\n".join(header_lines) + "\n")
-        run.bold = True
-        run.font.size = Pt(11)
-        tsc_txt = f"  |  TSC No: {meta['tsc_number']}" if meta.get("tsc_number") else ""
-        p.add_run(f"Facilitator: {meta['facilitator']}{tsc_txt}  |  Term: {term_label}  |  Year: {meta['year']}")
-
-        tbl = doc.add_table(rows=1, cols=len(headers))
-        tbl.style = "Table Grid"
-        for i, h in enumerate(headers):
-            tbl.rows[0].cells[i].text = h
-
-        for r in t_rows:
-            cells = tbl.add_row().cells
-            vals = [
-                str(r["week"]),
-                str(r["lesson"]),
-                r["strand"],
-                r["sub_strand"],
-                r["learning_outcomes"],
-                r.get("key_inquiry_q") or "",
-                r.get("learning_experiences") or "",
-            ]
-            if show_cc:
-                vals.append(r.get("core_comp_values_pcis") or "")
-            vals.extend([
-                r.get("learning_resources") or "",
-                format_references_cell(r),
-                r.get("assessment_methods") or "",
-                r.get("reflection") or "",
-            ])
-            for i, v in enumerate(vals):
-                cells[i].text = v
+    for r in rows:
+        cells = tbl.add_row().cells
+        vals = [
+            str(r["week"]),
+            str(r["lesson"]),
+            r["strand"],
+            r["sub_strand"],
+            r["learning_outcomes"],
+            r.get("key_inquiry_q") or "",
+            r.get("learning_experiences") or "",
+        ]
+        if show_cc:
+            vals.append(r.get("core_comp_values_pcis") or "")
+        vals.extend([
+            r.get("learning_resources") or "",
+            format_references_cell(r),
+            r.get("assessment_methods") or "",
+            r.get("reflection") or "",
+        ])
+        for i, v in enumerate(vals):
+            cells[i].text = v
 
     if meta.get("include_signoff", True):
         p_foot = doc.add_paragraph()
@@ -761,6 +761,8 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
+
+
 # ==============================================================================
 # 3B. M-PESA STK PUSH & QUERY VERIFICATION (BUY GOODS TILL 7630133 / HO 7104421)
 # ==============================================================================
@@ -769,6 +771,7 @@ DARAJA_HEADERS = {
     "Accept": "application/json",
     "Content-Type": "application/json",
 }
+
 
 def _get_mpesa_config() -> dict:
     return {
@@ -785,10 +788,12 @@ def _get_mpesa_config() -> dict:
         ).strip(),
     }
 
+
 def _get_daraja_base(cfg: dict) -> str:
     if cfg["env"] in ("live", "production", "prod"):
         return "https://" + ".".join(["api", "safaricom", "co", "ke"])
     return "https://" + ".".join(["sandbox", "safaricom", "co", "ke"])
+
 
 def _get_daraja_token(cfg: dict) -> tuple[str | None, str]:
     base = _get_daraja_base(cfg)
@@ -808,6 +813,7 @@ def _get_daraja_token(cfg: dict) -> tuple[str | None, str]:
         return (token, "") if token else (None, "Daraja returned no access_token.")
     except Exception:
         return None, f"Daraja OAuth non-JSON response: {resp.text[:150]}"
+
 
 def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str]:
     cfg = _get_mpesa_config()
@@ -851,6 +857,7 @@ def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str
         return False, data.get("errorMessage") or data.get("ResponseDescription") or f"STK Push failed: {data}"
     except Exception as e:
         return False, f"M-Pesa request error: {e}"
+
 
 def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool, str]:
     conn = get_db_conn()
@@ -939,7 +946,6 @@ def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool
             conn.close()
     except Exception as e:
         return False, f"Verification check failed: {e}"
-
 # ==============================================================================
 # 4. SIDEBAR: MY PROFILE, DATA EXPORT/DELETE, M-PESA TOP-UP & WALLET HISTORY
 # ==============================================================================
@@ -951,7 +957,6 @@ def render_sidebar_profile_and_wallet(user: dict):
     till_number = get_secret("MPESA_TILL_NUMBER", DEFAULT_MPESA_TILL)
     admin_254 = normalize_ke_phone(get_secret("ADMIN_PHONE", DEFAULT_ADMIN_PHONE))
 
-    # --- MY PROFILE CARD ---
     with st.sidebar.container(border=True):
         st.markdown("### My Profile")
         st.markdown(f"**{user['full_name']}**")
@@ -1143,14 +1148,10 @@ def render_sidebar_profile_and_wallet(user: dict):
                         st.success("Your account and personal data have been permanently deleted.")
                         st.rerun()
 
-    # --- ACCOUNT WALLET, M-PESA TILL TOP-UP & TRANSACTION HISTORY ---
     with st.sidebar.container(border=True):
         st.markdown("### Account Wallet")
         st.metric("Available Balance", f"KES {balance:,.2f}")
-        st.caption(
-            f"Rates: **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}** (Single Term) | "
-            f"**KES {FULL_YEAR_SCHEME_FEE_KES:.0f}** (Full Year Bundle)"
-        )
+        st.caption(f"Download Rate: **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}** per scheme / session")
 
         with st.expander(
             f"Top Up Wallet (Till {till_number})",
@@ -1159,13 +1160,7 @@ def render_sidebar_profile_and_wallet(user: dict):
             st.markdown("**Option A: Instant M-Pesa PIN Prompt**")
             with st.form("stk_push_sb_form"):
                 stk_phone = st.text_input("M-Pesa Phone Number", value=user.get("phone_number", ""))
-                stk_amt = st.number_input(
-                    "Amount (KES)",
-                    min_value=1.0,
-                    max_value=50000.0,
-                    value=FULL_YEAR_SCHEME_FEE_KES,
-                    step=1.0,
-                )
+                stk_amt = st.number_input("Amount (KES)", min_value=1.0, max_value=50000.0, value=100.0, step=1.0)
                 if st.form_submit_button("Send M-Pesa Prompt", type="primary", use_container_width=True):
                     norm_stk = normalize_ke_phone(stk_phone)
                     if len(norm_stk) != 12 or not norm_stk.startswith("254"):
@@ -1218,7 +1213,7 @@ def render_sidebar_profile_and_wallet(user: dict):
             st.info(
                 f"1. **Lipa na M-Pesa -> Buy Goods and Services**\n"
                 f"2. Till Number: **`{till_number}`**\n"
-                f"3. Enter Amount (e.g., **KES {FULL_YEAR_SCHEME_FEE_KES:.0f}** for Full Year) & PIN\n"
+                f"3. Enter Amount (e.g., **KES 100**) & PIN\n"
                 f"4. Enter the **M-Pesa Receipt Code** below."
             )
 
@@ -1232,7 +1227,7 @@ def render_sidebar_profile_and_wallet(user: dict):
                     "Amount Paid (KES) *",
                     min_value=1.0,
                     max_value=50000.0,
-                    value=FULL_YEAR_SCHEME_FEE_KES,
+                    value=100.0,
                     step=1.0,
                 )
                 sender_phone = st.text_input(
@@ -1381,6 +1376,8 @@ def render_sidebar_profile_and_wallet(user: dict):
         st.session_state.pop("teacher_user", None)
         st.session_state.pop("unlocked_schemes", None)
         st.rerun()
+
+
 # ==============================================================================
 # 5. UNIFIED LOGIN (TEACHERS & SUPERADMIN), REGISTRATION & SMS OTP RESET
 # ==============================================================================
@@ -1392,6 +1389,7 @@ def _check_login_lockout() -> tuple[bool, int]:
         return True, int(state["locked_until"] - now_ts)
     return False, 0
 
+
 def _record_login_failure():
     now_ts = datetime.now(EAT).timestamp()
     state = st.session_state.get("login_guard", {"fails": 0, "locked_until": 0.0})
@@ -1402,8 +1400,10 @@ def _record_login_failure():
         state["locked_until"] = now_ts + LOGIN_LOCKOUT_SECONDS
     st.session_state["login_guard"] = state
 
+
 def _clear_login_failures():
     st.session_state.pop("login_guard", None)
+
 
 def require_teacher_login() -> dict | None:
     if "teacher_user" in st.session_state and st.session_state["teacher_user"]:
@@ -1729,9 +1729,8 @@ def require_teacher_login() -> dict | None:
     )
 
     return None
-
 # ==============================================================================
-# 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER
+# 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER (WITH CUSTOM HOLIDAYS)
 # ==============================================================================
 def spread_topics_across_term(
     selected_items: list[dict],
@@ -1742,13 +1741,20 @@ def spread_topics_across_term(
     midterm_week: int | None = None,
     exams_week: int | None = None,
     closing_week: int | None = None,
+    holiday_weeks: list[int] | None = None,
+    holiday_label: str = "Public Holiday / School Break",
     is_844: bool = False,
 ) -> list[dict]:
     if not selected_items:
         return []
 
+    clean_holidays = sorted({
+        int(w) for w in (holiday_weeks or [])
+        if w is not None and int(w) not in {midterm_week, exams_week, closing_week}
+    })
+
     blocked_weeks = {
-        w for w in (midterm_week, exams_week, closing_week)
+        w for w in (midterm_week, exams_week, closing_week, *clean_holidays)
         if w is not None
     }
 
@@ -1812,6 +1818,23 @@ def spread_topics_across_term(
             "assessment_methods": "Diagnostic opener test, oral review",
         })
 
+    clean_hol_title = (holiday_label or "Public Holiday / School Break").strip()
+    for h_wk in clean_holidays:
+        distributed.append({
+            "week": int(h_wk),
+            "lesson": 1,
+            "strand": "PUBLIC HOLIDAY / SCHOOL BREAK",
+            "sub_strand": clean_hol_title,
+            "learning_outcomes": "Scheduled gazetted public holiday / institutional co-curricular break (no regular lessons).",
+            "key_inquiry_q": "-",
+            "learning_experiences": f"Learners observe {clean_hol_title} and engage in independent revision.",
+            "core_comp_values_pcis": "Values: Patriotism, Citizenship, Unity | PCIs: Citizenship & national cohesion",
+            "learning_resources": "Revision assignments, holiday readers",
+            "coursebook_1": "", "coursebook_2": "", "coursebook_3": "",
+            "reference_pages": "",
+            "assessment_methods": "Holiday revision task",
+        })
+
     if midterm_week is not None:
         distributed.append({
             "week": int(midterm_week),
@@ -1863,6 +1886,7 @@ def spread_topics_across_term(
     distributed.sort(key=lambda r: (int(r["week"]), int(r["lesson"])))
     return distributed
 
+
 # ==============================================================================
 # 7A. INLINE SCHEME CUSTOMIZER
 # ==============================================================================
@@ -1903,7 +1927,6 @@ def render_scheme_customizer(
         for r in scheme_rows:
             row_dict = {
                 "id": r["id"],
-                "Term": r.get("term") or "Term 1",
                 "Week": int(r["week"]),
                 "Lesson": int(r["lesson"]),
                 "Topic / Strand": r["strand"],
@@ -1928,10 +1951,9 @@ def render_scheme_customizer(
             df_edit,
             hide_index=True,
             use_container_width=True,
-            disabled=["id", "Term"],
+            disabled=["id"],
             column_config={
                 "id": None,
-                "Term": st.column_config.TextColumn(width="small"),
                 "Week": st.column_config.NumberColumn(min_value=1, max_value=14, step=1, width="small"),
                 "Lesson": st.column_config.NumberColumn(min_value=1, max_value=12, step=1, width="small"),
             },
@@ -1997,6 +2019,7 @@ def render_scheme_customizer(
         "include_cc_col": include_cc_col,
     }
 
+
 # ==============================================================================
 # 7B. UNIFIED SUPERADMIN / ADMIN CONTROL CENTER
 # ==============================================================================
@@ -2025,30 +2048,21 @@ def render_superadmin_dashboard():
             cur.execute("SELECT COUNT(*) AS cnt, COALESCE(SUM(wallet_balance_kes), 0) AS total_bal FROM cbe_teachers;")
             t_stats = cur.fetchone()
 
+            cur.execute("SELECT COUNT(*) AS cnt FROM cbe_schemes;")
+            s_stats = cur.fetchone()
+
             cur.execute("""
                 SELECT COALESCE(SUM(amount_kes), 0) AS rev
                 FROM cbe_wallet_ledger
                 WHERE txn_type = 'CREDIT' AND reference NOT LIKE 'WELCOME-%%';
             """)
             r_stats = cur.fetchone()
-
-            cur.execute("""
-                SELECT
-                    COUNT(*) FILTER (WHERE txn_type = 'DEBIT' AND amount_kes = %s) AS single_unlocks,
-                    COUNT(*) FILTER (WHERE txn_type = 'DEBIT' AND amount_kes = %s) AS full_year_unlocks
-                FROM cbe_wallet_ledger;
-            """, (SCHEME_DOWNLOAD_FEE_KES, FULL_YEAR_SCHEME_FEE_KES))
-            u_stats = cur.fetchone()
     finally:
         conn.close()
 
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Registered Teachers", int(t_stats["cnt"]))
-    m2.metric(
-        "Unlocks (Term / Full Year)",
-        f"{int(u_stats['single_unlocks'])} / {int(u_stats['full_year_unlocks'])}",
-        help=f"Single Term (KES {SCHEME_DOWNLOAD_FEE_KES:.0f}) vs Full Year (KES {FULL_YEAR_SCHEME_FEE_KES:.0f})",
-    )
+    m2.metric("Generated Scheme Rows", int(s_stats["cnt"]))
     m3.metric("Verified M-Pesa Revenue", f"KES {float(r_stats['rev']):,.2f}")
     m4.metric("Total Unspent Wallets", f"KES {float(t_stats['total_bal']):,.2f}")
 
@@ -2058,7 +2072,6 @@ def render_superadmin_dashboard():
         "Syllabus & System Tools",
     ])
 
-    # --- TAB 1: M-PESA TILL RECONCILIATION ---
     with tab_pay:
         st.caption("Always confirm the exact KES amount on your M-Pesa Till portal / SMS before clicking Confirm & Credit.")
         conn = get_db_conn()
@@ -2158,7 +2171,6 @@ def render_superadmin_dashboard():
                         finally:
                             conn.close()
 
-    # --- TAB 2: MANAGE TEACHERS & WALLETS ---
     with tab_teachers:
         conn = get_db_conn()
         try:
@@ -2186,44 +2198,26 @@ def render_superadmin_dashboard():
 
             c1, c2 = st.columns(2)
             with c1.form("sa_credit_form"):
-                credit_presets = {
-                    f"Single Term Credit — KES {SCHEME_DOWNLOAD_FEE_KES:.0f}": SCHEME_DOWNLOAD_FEE_KES,
-                    f"Full Year Bundle Credit — KES {FULL_YEAR_SCHEME_FEE_KES:.0f}": FULL_YEAR_SCHEME_FEE_KES,
-                    f"2 Full Years Bundle — KES {FULL_YEAR_SCHEME_FEE_KES * 2:.0f}": FULL_YEAR_SCHEME_FEE_KES * 2,
-                    "Custom Amount (Enter Below)": 0.0,
-                }
-                chosen_preset = st.selectbox("Quick Package Credit", list(credit_presets.keys()))
-                custom_amt = st.number_input(
-                    "Custom Credit Amount (KES)",
-                    min_value=5.0,
-                    max_value=10000.0,
-                    value=FULL_YEAR_SCHEME_FEE_KES,
-                    step=5.0,
-                )
+                add_amt = st.number_input("Credit Amount (KES)", min_value=25.0, max_value=10000.0, value=25.0, step=25.0)
                 note = st.text_input("Reason / Reference", value="Superadmin Manual Top-Up")
                 if st.form_submit_button("Credit Teacher Wallet", type="primary"):
-                    final_credit = (
-                        float(custom_amt)
-                        if credit_presets[chosen_preset] == 0.0
-                        else float(credit_presets[chosen_preset])
-                    )
                     conn = get_db_conn()
                     try:
                         with conn.cursor() as cur:
                             ref_code = f"SA-{sel_t['id']}-{datetime.now(EAT).strftime('%Y%m%d%H%M%S')}"
                             cur.execute(
                                 "UPDATE cbe_teachers SET wallet_balance_kes = COALESCE(wallet_balance_kes, 0) + %s WHERE id = %s;",
-                                (final_credit, sel_t["id"]),
+                                (float(add_amt), sel_t["id"]),
                             )
                             cur.execute(
                                 """
                                 INSERT INTO cbe_wallet_ledger (teacher_id, txn_type, amount_kes, reference, description)
                                 VALUES (%s, 'CREDIT', %s, %s, %s);
                                 """,
-                                (sel_t["id"], final_credit, ref_code, f"{note.strip()} (KES {final_credit:.0f})"),
+                                (sel_t["id"], float(add_amt), ref_code, note.strip()),
                             )
                         conn.commit()
-                        st.success(f"Credited KES {final_credit:,.2f} to {sel_t['full_name']}.")
+                        st.success(f"Credited KES {add_amt:,.2f} to {sel_t['full_name']}.")
                         st.rerun()
                     finally:
                         conn.close()
@@ -2255,7 +2249,6 @@ def render_superadmin_dashboard():
                         finally:
                             conn.close()
 
-    # --- TAB 3: SYLLABUS & SYSTEM TOOLS ---
     with tab_sys:
         st.subheader("Curriculum Bank Maintenance (CBC PP1–Grade 12 & 8-4-4 Form 3–4)")
         if st.button("Force Re-Sync Syllabus Bank & Clean Legacy Rows", type="primary", key="sa_resync_syllabus"):
@@ -2351,23 +2344,7 @@ def render_schemes_workspace(teacher: dict):
     )
     c2.caption(f"Showing **{len(subject_pool)}** level subjects")
 
-    s_term = c3.selectbox(
-        "Term / Package",
-        [
-            "Term 1",
-            "Term 2",
-            "Term 3",
-            "Full Year (Terms 1 - 3)",
-        ],
-        key="sw_term",
-    )
-    is_full_year = s_term == "Full Year (Terms 1 - 3)"
-    active_fee_kes = FULL_YEAR_SCHEME_FEE_KES if is_full_year else SCHEME_DOWNLOAD_FEE_KES
-    if is_full_year:
-        c3.caption(f"Whole-Year Bundle: **KES {FULL_YEAR_SCHEME_FEE_KES:.0f}** (Save KES 15!)")
-    else:
-        c3.caption(f"Single-Term Rate: **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**")
-
+    s_term = c3.selectbox("Term", ["Term 1", "Term 2", "Term 3"], key="sw_term")
     s_year = c4.number_input("Year", min_value=2024, max_value=2035, value=datetime.now(EAT).year, key="sw_year")
 
     subject_default_cc = get_subject_cc_values_pcis(s_area)
@@ -2594,6 +2571,21 @@ def render_schemes_workspace(teacher: dict):
             key="sp_close_wk",
         )
 
+        h_col1, h_col2 = st.columns([1.4, 2.6])
+        holiday_wks = h_col1.multiselect(
+            "Custom Holiday / Break Week(s)",
+            options=list(range(1, 15)),
+            default=[],
+            key="sp_holiday_wks",
+            help="Select any week(s) reserved for public holidays, sports, or school events.",
+        )
+        holiday_lbl = h_col2.text_input(
+            "Holiday / Event Name",
+            value="Public Holiday / School Break",
+            placeholder="e.g. Good Friday & Easter Monday / Mashujaa Day / Sports Week",
+            key="sp_holiday_lbl",
+        )
+
         replace_term = st.checkbox(
             f"Replace existing {s_term} {s_year} rows before generating scheme",
             value=True,
@@ -2611,60 +2603,48 @@ def render_schemes_workspace(teacher: dict):
             elif int(end_wk) < int(start_wk):
                 st.error("End Teaching Week must be greater than or equal to Start Teaching Week.")
             else:
-                target_terms = ["Term 1", "Term 2", "Term 3"] if is_full_year else [s_term]
-                records = []
+                spread_rows = spread_topics_across_term(
+                    selected_items=chosen_items,
+                    start_week=int(start_wk),
+                    end_week=int(end_wk),
+                    lessons_per_week=int(lpw),
+                    include_opener=inc_opener,
+                    midterm_week=None if mid_choice == "None" else int(mid_choice),
+                    exams_week=None if exam_choice == "None" else int(exam_choice),
+                    closing_week=None if close_choice == "None" else int(close_choice),
+                    holiday_weeks=holiday_wks,
+                    holiday_label=holiday_lbl,
+                    is_844=is_844,
+                )
 
-                if is_full_year:
-                    n_total = len(chosen_items)
-                    chunk_size = max(1, (n_total + 2) // 3)
-                    term_slices = [
-                        chosen_items[0:chunk_size],
-                        chosen_items[chunk_size:chunk_size * 2],
-                        chosen_items[chunk_size * 2:],
-                    ]
-                else:
-                    term_slices = [chosen_items]
-
-                for t_name, t_items in zip(target_terms, term_slices):
-                    if not t_items:
-                        continue
-                    spread_rows = spread_topics_across_term(
-                        selected_items=t_items,
-                        start_week=int(start_wk),
-                        end_week=int(end_wk),
-                        lessons_per_week=int(lpw),
-                        include_opener=inc_opener,
-                        midterm_week=None if mid_choice == "None" else int(mid_choice),
-                        exams_week=None if exam_choice == "None" else int(exam_choice),
-                        closing_week=None if close_choice == "None" else int(close_choice),
-                        is_844=is_844,
+                records = [
+                    (
+                        teacher.get("school_id", 1),
+                        teacher["id"],
+                        selected_curr,
+                        teacher["full_name"],
+                        s_grade.strip(),
+                        s_area.strip(),
+                        s_term,
+                        int(s_year),
+                        int(r["week"]),
+                        int(r["lesson"]),
+                        r["strand"],
+                        r["sub_strand"],
+                        r["learning_outcomes"],
+                        r.get("key_inquiry_q") or "",
+                        r.get("learning_experiences") or "",
+                        (r.get("core_comp_values_pcis") or subject_default_cc),
+                        r.get("learning_resources") or "",
+                        r.get("coursebook_1") or "",
+                        r.get("coursebook_2") or "",
+                        r.get("coursebook_3") or "",
+                        r.get("reference_pages") or "",
+                        r.get("assessment_methods") or "",
+                        "",
                     )
-                    for r in spread_rows:
-                        records.append((
-                            teacher.get("school_id", 1),
-                            teacher["id"],
-                            selected_curr,
-                            teacher["full_name"],
-                            s_grade.strip(),
-                            s_area.strip(),
-                            t_name,
-                            int(s_year),
-                            int(r["week"]),
-                            int(r["lesson"]),
-                            r["strand"],
-                            r["sub_strand"],
-                            r["learning_outcomes"],
-                            r.get("key_inquiry_q") or "",
-                            r.get("learning_experiences") or "",
-                            (r.get("core_comp_values_pcis") or subject_default_cc),
-                            r.get("learning_resources") or "",
-                            r.get("coursebook_1") or "",
-                            r.get("coursebook_2") or "",
-                            r.get("coursebook_3") or "",
-                            r.get("reference_pages") or "",
-                            r.get("assessment_methods") or "",
-                            "",
-                        ))
+                    for r in spread_rows
+                ]
 
                 conn = get_db_conn()
                 try:
@@ -2677,7 +2657,7 @@ def render_schemes_workspace(teacher: dict):
                                   AND COALESCE(curriculum, 'CBC / CBE') = %s
                                   AND grade = %s
                                   AND learning_area ILIKE %s
-                                  AND term = ANY(%s)
+                                  AND term = %s
                                   AND year = %s;
                                 """,
                                 (
@@ -2685,7 +2665,7 @@ def render_schemes_workspace(teacher: dict):
                                     selected_curr,
                                     s_grade.strip(),
                                     s_area.strip(),
-                                    target_terms,
+                                    s_term,
                                     int(s_year),
                                 ),
                             )
@@ -2710,7 +2690,6 @@ def render_schemes_workspace(teacher: dict):
                     conn.close()
 
     st.divider()
-    query_terms = ["Term 1", "Term 2", "Term 3"] if is_full_year else [s_term]
     conn = get_db_conn()
     try:
         with conn.cursor() as cur:
@@ -2721,13 +2700,11 @@ def render_schemes_workspace(teacher: dict):
                   AND COALESCE(curriculum, 'CBC / CBE') = %s
                   AND grade = %s
                   AND learning_area ILIKE %s
-                  AND term = ANY(%s)
+                  AND term = %s
                   AND year = %s
-                ORDER BY
-                    CASE term WHEN 'Term 1' THEN 1 WHEN 'Term 2' THEN 2 WHEN 'Term 3' THEN 3 ELSE 4 END,
-                    week ASC, lesson ASC;
+                ORDER BY week ASC, lesson ASC;
                 """,
-                (teacher["id"], selected_curr, s_grade.strip(), s_area.strip(), query_terms, int(s_year)),
+                (teacher["id"], selected_curr, s_grade.strip(), s_area.strip(), s_term, int(s_year)),
             )
             scheme_rows = cur.fetchall()
     finally:
@@ -2741,9 +2718,8 @@ def render_schemes_workspace(teacher: dict):
     for row in scheme_rows:
         col_row_txt, col_del = st.columns([8, 1])
         pg_note = f" `[Pages: {row['reference_pages']}]`" if row.get("reference_pages") else ""
-        term_prefix = f"[{row['term']}] " if is_full_year else ""
         col_row_txt.write(
-            f"{term_prefix}**Wk {row['week']} Lsn {row['lesson']}** | {row['strand']} -> *{row['sub_strand']}*{pg_note}"
+            f"**Wk {row['week']} Lsn {row['lesson']}** | {row['strand']} -> *{row['sub_strand']}*{pg_note}"
         )
 
         if col_del.button("Delete", key=f"del_sw_{row['id']}"):
@@ -2786,7 +2762,7 @@ def render_schemes_workspace(teacher: dict):
         dl1, dl2 = st.columns(2)
         if HAS_FPDF:
             dl1.download_button(
-                f"Download Scheme of Work (PDF — {s_term})",
+                "Download Scheme of Work (PDF)",
                 data=build_scheme_pdf(scheme_rows, meta),
                 file_name=f"Scheme_{s_grade}_{s_area}_{s_term}.pdf".replace(" ", "_"),
                 mime="application/pdf",
@@ -2798,7 +2774,7 @@ def render_schemes_workspace(teacher: dict):
             dl1.warning("PDF export requires `fpdf2` in requirements.txt.")
 
         dl2.download_button(
-            f"Download Scheme of Work (Word .docx — {s_term})",
+            "Download Scheme of Work (Word .docx)",
             data=build_scheme_docx(scheme_rows, meta),
             file_name=f"Scheme_{s_grade}_{s_area}_{s_term}.docx".replace(" ", "_"),
             mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -2810,18 +2786,15 @@ def render_schemes_workspace(teacher: dict):
         till_number = get_secret("MPESA_TILL_NUMBER", DEFAULT_MPESA_TILL)
 
         with st.container(border=True):
-            st.markdown(f"### Download {s_term} Scheme of Work — **KES {active_fee_kes:.0f}**")
-            if is_full_year:
-                st.write(f"Your Wallet Balance: **KES {balance:,.2f}** (Full Year Terms 1–3 bundle = **KES {FULL_YEAR_SCHEME_FEE_KES:.0f}**, save KES 15 vs buying 3 separate terms)")
-            else:
-                st.write(f"Your Wallet Balance: **KES {balance:,.2f}** (1 single-term scheme = **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}** per session)")
+            st.markdown(f"### Download Scheme of Work — **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**")
+            st.write(f"Your Wallet Balance: **KES {balance:,.2f}** (1 scheme = KES {SCHEME_DOWNLOAD_FEE_KES:.0f} per session)")
 
-            if balance >= active_fee_kes:
-                if not is_full_year and balance == SCHEME_DOWNLOAD_FEE_KES:
-                    btn_text = "Claim Your 1st Free Scheme Download (KES 25 Welcome Credit)"
-                else:
-                    btn_text = f"Unlock {s_term} Download (Deduct KES {active_fee_kes:.0f} from Wallet)"
-
+            if balance >= SCHEME_DOWNLOAD_FEE_KES:
+                btn_text = (
+                    "Claim Your 1st Free Scheme Download (KES 25 Welcome Credit)"
+                    if balance == SCHEME_DOWNLOAD_FEE_KES
+                    else f"Unlock Download (Deduct KES {SCHEME_DOWNLOAD_FEE_KES:.0f} from Wallet)"
+                )
                 if st.button(btn_text, type="primary", key=f"unlock_{s_key}"):
                     conn = get_db_conn()
                     try:
@@ -2833,7 +2806,7 @@ def render_schemes_workspace(teacher: dict):
                                 WHERE id = %s AND COALESCE(wallet_balance_kes, 0) >= %s
                                 RETURNING wallet_balance_kes;
                                 """,
-                                (active_fee_kes, teacher["id"], active_fee_kes),
+                                (SCHEME_DOWNLOAD_FEE_KES, teacher["id"], SCHEME_DOWNLOAD_FEE_KES),
                             )
                             upd = cur.fetchone()
                             if not upd:
@@ -2850,7 +2823,7 @@ def render_schemes_workspace(teacher: dict):
                                 """,
                                 (
                                     teacher["id"],
-                                    active_fee_kes,
+                                    SCHEME_DOWNLOAD_FEE_KES,
                                     debit_ref,
                                     f"Scheme Download: {s_grade} {s_area} ({s_term} {s_year})",
                                 ),
@@ -2862,13 +2835,523 @@ def render_schemes_workspace(teacher: dict):
                     finally:
                         conn.close()
             else:
-                shortfall = active_fee_kes - balance
                 st.warning(
-                    f"Insufficient balance (need **KES {active_fee_kes:.0f}**, short by **KES {shortfall:,.0f}**). "
+                    f"Insufficient balance (need **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**). "
                     f"Top up in the sidebar via **M-Pesa Prompt** or **M-Pesa Buy Goods Till `{till_number}`**. "
                     f"Need help? Call/SMS **{SUPPORT_DISPLAY_PHONE}** or "
                     f"[WhatsApp Support]({get_whatsapp_support_url('Hello Elimugo Support, I need help topping up my wallet.')})."
                 )
+
+
+# ==============================================================================
+# 8B. ELIMUGO CHATBOT — AI SCHEME BUILDER & PORTAL ASSISTANT
+# ==============================================================================
+SUBJECT_ALIASES = {
+    "math": "Mathematics",
+    "maths": "Mathematics",
+    "kisw": "Kiswahili",
+    "eng": "English",
+    "chem": "Chemistry",
+    "bio": "Biology",
+    "phyc": "Physics",
+    "phys": "Physics",
+    "agric": "Agriculture",
+    "cre": "Christian Religious Education",
+    "ire": "Islamic Religious Education",
+    "hre": "Hindu Religious Education",
+    "bst": "Business Studies",
+    "comp": "Computer Studies",
+    "geo": "Geography",
+    "hist": "History and Government",
+    "pretech": "Pre-Technical Studies",
+    "pre-tech": "Pre-Technical Studies",
+    "integrated science": "Integrated Science",
+    "social studies": "Social Studies",
+    "creative arts": "Creative Arts and Sports",
+}
+
+
+def _extract_scheme_plan(prompt: str, existing_plan: dict | None = None) -> dict | None:
+    """Extracts or updates a scheme plan from natural teacher instructions."""
+    q = prompt.lower().strip()
+
+    refinement_words = [
+        "coursebook", "book", "textbook", "klb", "oxford", "longhorn", "moran", "spotlight",
+        "skip", "midterm", "mid-term", "exam", "opener", "lessons", "weeks", "term",
+        "holiday", "holidays", "break",
+    ]
+    is_refinement = existing_plan is not None and any(w in q for w in refinement_words)
+
+    build_triggers = [
+        "prepare", "generate", "create", "build", "make", "draft",
+        "scheme", "schemes", "spread", "plan",
+    ]
+    if not is_refinement and not any(t in q for t in build_triggers):
+        return None
+
+    plan = dict(existing_plan) if is_refinement else {
+        "curriculum": st.session_state.get("active_curriculum", "CBC / CBE"),
+        "grade": None,
+        "learning_area": None,
+        "term": st.session_state.get("sw_term", "Term 1"),
+        "year": int(st.session_state.get("sw_year", datetime.now(EAT).year)),
+        "start_week": 1,
+        "end_week": 11,
+        "lessons_per_week": 4,
+        "include_opener": True,
+        "midterm_week": 6,
+        "exams_week": 12,
+        "closing_week": 13,
+        "holiday_weeks": [],
+        "holiday_label": "Public Holiday / School Break",
+        "custom_coursebook": "",
+    }
+
+    for f in EIGHT_FOUR_FOUR_FORMS:
+        if f.lower() in q or f.lower().replace(" ", "") in q:
+            plan["curriculum"] = "8-4-4"
+            plan["grade"] = f
+            break
+
+    if not plan["grade"]:
+        for g in sorted(CBC_GRADES, key=len, reverse=True):
+            if g.lower() in q or g.lower().replace(" ", "") in q:
+                plan["curriculum"] = "CBC / CBE"
+                plan["grade"] = g
+                break
+
+    if not plan["grade"]:
+        curr = plan["curriculum"]
+        plan["grade"] = st.session_state.get(f"sw_grade_{curr}", "Grade 7")
+
+    subject_pool = get_subjects_for_level(plan["curriculum"], plan["grade"])
+    found_area = None
+    for subj in sorted(subject_pool, key=len, reverse=True):
+        if subj.lower() in q:
+            found_area = subj
+            break
+
+    if not found_area:
+        for alias, target in SUBJECT_ALIASES.items():
+            if re.search(rf"\b{re.escape(alias)}\b", q):
+                for s in subject_pool:
+                    if target.lower() in s.lower():
+                        found_area = s
+                        break
+            if found_area:
+                break
+
+    if found_area:
+        plan["learning_area"] = found_area
+    elif not plan["learning_area"]:
+        curr, grd = plan["curriculum"], plan["grade"]
+        plan["learning_area"] = st.session_state.get(f"sw_area_sel_{curr}_{grd}", subject_pool[0])
+
+    term_match = re.search(r"term\s*([123])", q)
+    if term_match:
+        plan["term"] = f"Term {term_match.group(1)}"
+
+    wk_match = re.search(r"(\d{1,2})\s*weeks?", q)
+    if wk_match:
+        plan["end_week"] = max(1, min(14, int(wk_match.group(1))))
+        plan["exams_week"] = min(14, plan["end_week"] + 1) if plan["end_week"] < 14 else None
+        plan["closing_week"] = min(14, plan["exams_week"] + 1) if (plan["exams_week"] and plan["exams_week"] < 14) else None
+
+    lpw_match = re.search(r"(\d{1,2})\s*lessons?", q)
+    if lpw_match:
+        plan["lessons_per_week"] = max(1, min(12, int(lpw_match.group(1))))
+
+    mid_match = re.search(r"(?:mid[\s-]*term|skip)\s*(?:week|wk)?\s*(\d{1,2})", q)
+    if mid_match:
+        plan["midterm_week"] = int(mid_match.group(1))
+    elif "no midterm" in q or "no mid-term" in q:
+        plan["midterm_week"] = None
+
+    exam_match = re.search(r"exam[s]?\s*(?:week|wk)?\s*(\d{1,2})", q)
+    if exam_match:
+        plan["exams_week"] = int(exam_match.group(1))
+        plan["closing_week"] = plan["exams_week"] + 1 if plan["exams_week"] < 14 else None
+
+    if "no opener" in q:
+        plan["include_opener"] = False
+
+    hol_matches = re.findall(r"holiday[s]?\s*(?:on\s*)?(?:week|wk)[s]?\s*(\d{1,2})", q)
+    if hol_matches:
+        plan["holiday_weeks"] = sorted({int(w) for w in hol_matches if 1 <= int(w) <= 14})
+    elif "no holiday" in q or "clear holiday" in q:
+        plan["holiday_weeks"] = []
+
+    hol_name_match = re.search(
+        r"holiday[s]?\s*(?:week|wk)?\s*\d{1,2}\s*(?:for|:|-)\s*([A-Za-z0-9\s\-\&\'\(\)]{3,50})",
+        prompt,
+        re.IGNORECASE,
+    )
+    if hol_name_match:
+        plan["holiday_label"] = hol_name_match.group(1).strip().rstrip(".")
+
+    cb_match = re.search(r"(?:use|coursebook|book|textbook)\s*[:=-]?\s*([A-Za-z0-9\s\-\&\.\(\)]{4,60})", prompt, re.IGNORECASE)
+    if cb_match:
+        plan["custom_coursebook"] = cb_match.group(1).strip().rstrip(".")
+
+    return plan
+
+
+def _ai_draft_syllabus_entries(plan: dict, user_prompt: str) -> list[dict]:
+    """Uses Gemini or OpenAI if configured to generate KICD entries when not yet in the DB."""
+    gemini_key = get_secret("GEMINI_API_KEY") or get_secret("GOOGLE_API_KEY")
+    openai_key = get_secret("OPENAI_API_KEY")
+    if not (gemini_key or openai_key):
+        return []
+
+    is_844 = plan["curriculum"] == "8-4-4"
+    ai_prompt = (
+        f"Generate 6 KICD-aligned {plan['curriculum']} syllabus entries for {plan['grade']} {plan['learning_area']} ({plan['term']}). "
+        f"Teacher request: '{user_prompt}'. "
+        "Return ONLY a JSON array of objects with keys: "
+        "strand, sub_strand, learning_outcomes, key_inquiry_q, learning_experiences, "
+        "core_comp_values_pcis, learning_resources, assessment_methods. "
+        + ("Use 8-4-4 Topic/Sub-Topic/Specific Objectives style." if is_844 else "Use CBC Strand/Sub-Strand/Specific Learning Outcomes style.")
+    )
+
+    raw_text = ""
+    try:
+        if gemini_key:
+            url = f"https://googleapis.com{gemini_key}"
+            resp = requests.post(
+                url,
+                json={"contents": [{"parts": [{"text": ai_prompt}]}], "generationConfig": {"temperature": 0.4}},
+                timeout=20,
+            )
+            if resp.status_code == 200:
+                raw_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+        elif openai_key:
+            resp = requests.post(
+                "https://openai.com",
+                headers={"Authorization": f"Bearer {openai_key}", "Content-Type": "application/json"},
+                json={"model": "gpt-4o-mini", "messages": [{"role": "user", "content": ai_prompt}], "temperature": 0.4},
+                timeout=20,
+            )
+            if resp.status_code == 200:
+                raw_text = resp.json()["choices"][0]["message"]["content"]
+
+        match = re.search(r"\[.*\]", raw_text, re.DOTALL)
+        if match:
+            data = json.loads(match.group(0))
+            if isinstance(data, list):
+                return data
+    except Exception:
+        pass
+    return []
+
+
+def _build_scheme_draft(plan: dict, user_prompt: str) -> tuple[list[dict], str]:
+    conn = get_db_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT * FROM cbe_curriculum_bank
+                WHERE curriculum = %s AND grade = %s AND learning_area ILIKE %s
+                ORDER BY COALESCE(seq_order, id) ASC, id ASC;
+                """,
+                (plan["curriculum"], plan["grade"], plan["learning_area"]),
+            )
+            items = [dict(r) for r in cur.fetchall()]
+    finally:
+        conn.close()
+
+    source_label = "KICD Curriculum Bank"
+    if not items:
+        items = _ai_draft_syllabus_entries(plan, user_prompt)
+        source_label = "Elimugo AI KICD Drafter"
+
+    if not items:
+        return [], ""
+
+    if plan.get("custom_coursebook"):
+        for it in items:
+            it["coursebook_1"] = plan["custom_coursebook"]
+
+    spread_rows = spread_topics_across_term(
+        selected_items=items,
+        start_week=plan["start_week"],
+        end_week=plan["end_week"],
+        lessons_per_week=plan["lessons_per_week"],
+        include_opener=plan["include_opener"],
+        midterm_week=plan["midterm_week"],
+        exams_week=plan["exams_week"],
+        closing_week=plan["closing_week"],
+        holiday_weeks=plan.get("holiday_weeks", []),
+        holiday_label=plan.get("holiday_label", "Public Holiday / School Break"),
+        is_844=(plan["curriculum"] == "8-4-4"),
+    )
+    return spread_rows, source_label
+
+
+def _commit_chatbot_scheme(teacher: dict, bundle: dict):
+    plan = bundle["plan"]
+    rows = bundle["rows"]
+    default_cc = get_subject_cc_values_pcis(plan["learning_area"])
+
+    records = [
+        (
+            teacher.get("school_id", 1),
+            teacher["id"],
+            plan["curriculum"],
+            teacher["full_name"],
+            plan["grade"],
+            plan["learning_area"],
+            plan["term"],
+            int(plan["year"]),
+            int(r["week"]),
+            int(r["lesson"]),
+            r["strand"],
+            r["sub_strand"],
+            r["learning_outcomes"],
+            r.get("key_inquiry_q") or "",
+            r.get("learning_experiences") or "",
+            (r.get("core_comp_values_pcis") or default_cc),
+            r.get("learning_resources") or "",
+            r.get("coursebook_1") or "",
+            r.get("coursebook_2") or "",
+            r.get("coursebook_3") or "",
+            r.get("reference_pages") or "",
+            r.get("assessment_methods") or "",
+            "",
+        )
+        for r in rows
+    ]
+
+    conn = get_db_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                DELETE FROM cbe_schemes
+                WHERE teacher_id = %s
+                  AND COALESCE(curriculum, 'CBC / CBE') = %s
+                  AND grade = %s
+                  AND learning_area ILIKE %s
+                  AND term = %s
+                  AND year = %s;
+                """,
+                (
+                    teacher["id"],
+                    plan["curriculum"],
+                    plan["grade"],
+                    plan["learning_area"],
+                    plan["term"],
+                    int(plan["year"]),
+                ),
+            )
+            execute_values(
+                cur,
+                """
+                INSERT INTO cbe_schemes (
+                    school_id, teacher_id, curriculum, facilitator_name, grade, learning_area,
+                    term, year, week, lesson, strand, sub_strand, learning_outcomes,
+                    key_inquiry_q, learning_experiences, core_comp_values_pcis, learning_resources,
+                    coursebook_1, coursebook_2, coursebook_3, reference_pages,
+                    assessment_methods, reflection
+                ) VALUES %s;
+                """,
+                records,
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+    curr, grade = plan["curriculum"], plan["grade"]
+    st.session_state["active_curriculum"] = curr
+    st.session_state[f"sw_grade_{curr}"] = grade
+    st.session_state[f"sw_area_sel_{curr}_{grade}"] = plan["learning_area"]
+    st.session_state["sw_term"] = plan["term"]
+    st.session_state["sw_year"] = int(plan["year"])
+
+
+def _answer_portal_question(prompt: str, teacher: dict | None) -> str:
+    q = prompt.lower().strip()
+    till = get_secret("MPESA_TILL_NUMBER", DEFAULT_MPESA_TILL)
+    name = teacher["full_name"].split()[0] if teacher else "Mwalimu"
+    bal = float(teacher.get("wallet_balance_kes") or 0.0) if teacher else 0.0
+
+    if any(w in q for w in ["pay", "mpesa", "m-pesa", "till", "top up", "topup", "deposit", "wallet", "balance"]):
+        bal_txt = f"Your wallet balance is **KES {bal:,.2f}**. " if teacher else ""
+        return (
+            f"Habari {name}! {bal_txt}Top up via:\n"
+            f"1. **Instant M-Pesa PIN Prompt** in the left sidebar under **Account Wallet**.\n"
+            f"2. Or **Lipa na M-Pesa -> Buy Goods Till `{till}`**, then enter your 10-character receipt code.\n"
+            f"3. Each scheme session costs **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}** (1st scheme is FREE for new accounts)."
+        )
+
+    if any(w in q for w in ["free", "price", "cost", "how much", "charges", "fee"]):
+        return (
+            f"New accounts get **1 Free Scheme Download (KES {SCHEME_DOWNLOAD_FEE_KES:.0f} welcome credit)** immediately! "
+            f"After that, each scheme session costs **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}** and includes both **PDF** and **Word (.docx)**."
+        )
+
+    if any(w in q for w in ["password", "forgot", "reset", "login", "otp", "code"]):
+        return (
+            f"Click the **Reset Password** tab on the login page to get a **6-digit SMS code**. "
+            f"If it doesn't arrive within 1 minute, tap **WhatsApp Support ({SUPPORT_DISPLAY_PHONE})** below."
+        )
+
+    return (
+        f"Habari {name}! Tell me the **Class/Form, Subject, Term, and Weeks** to build a scheme instantly — for example:\n"
+        f"• *'Prepare Grade 7 Integrated Science Term 1 for 11 weeks, 4 lessons'*\n"
+        f"• *'Create Form 4 Chemistry Term 1 scheme for 10 weeks, holiday week 5 for Mashujaa Day'*\n"
+        f"• *'Use KLB Chemistry Book 4'* (to update a draft)\n\n"
+        f"Or ask about **M-Pesa Till `{till}`**, **1st Free Scheme**, or **Password Reset**."
+    )
+
+
+def render_elimugo_chatbot(teacher: dict | None = None):
+    st.markdown(
+        """
+        <style>
+        div[data-testid="stPopover"] {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            z-index: 9999;
+        }
+        div[data-testid="stPopover"] > button {
+            background: linear-gradient(135deg, #008037 0%, #00a84f 100%) !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 999px !important;
+            padding: 0.62rem 1.25rem !important;
+            font-weight: 700 !important;
+            box-shadow: 0 6px 18px rgba(0, 128, 55, 0.35) !important;
+        }
+        div[data-testid="stPopover"] > button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(0, 128, 55, 0.45) !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if "elimugo_chat_msgs" not in st.session_state:
+        first_name = teacher["full_name"].split()[0] if teacher else "Mwalimu"
+        st.session_state["elimugo_chat_msgs"] = [
+            {
+                "role": "assistant",
+                "text": (
+                    f"Habari {first_name}! I'm **Elimugo Assistant**. "
+                    f"Tell me your **Class/Form, Subject, Term & Weeks** (plus any holiday weeks) to prepare your Scheme of Work, "
+                    f"or ask about **M-Pesa Till** top-ups & downloads!"
+                ),
+            }
+        ]
+
+    with st.popover("Elimugo Assistant"):
+        st.markdown("#### Elimugo Chatbot")
+        st.caption("KICD Scheme Builder & M-Pesa Support")
+
+        q1, q2 = st.columns(2)
+        quick_q = None
+        if q1.button("Build Active Subject", use_container_width=True, key="el_chat_build_cur"):
+            curr = st.session_state.get("active_curriculum", "CBC / CBE")
+            g = st.session_state.get(f"sw_grade_{curr}", "Grade 7")
+            a = st.session_state.get(f"sw_area_sel_{curr}_{g}", "Integrated Science")
+            t = st.session_state.get("sw_term", "Term 1")
+            quick_q = f"Prepare {g} {a} {t} scheme for 11 weeks, 4 lessons"
+
+        if q2.button("M-Pesa Top-Up Help", use_container_width=True, key="el_chat_mpesa"):
+            quick_q = "How do I top up my wallet via M-Pesa?"
+
+        with st.container(height=270, border=True):
+            for m in st.session_state["elimugo_chat_msgs"]:
+                with st.chat_message(m["role"]):
+                    st.markdown(m["text"])
+
+        pending = st.session_state.get("elimugo_pending_scheme")
+        if pending:
+            p = pending["plan"]
+            if teacher:
+                if st.button(
+                    f"Save & Open {p['grade']} {p['learning_area']} ({len(pending['rows'])} Lessons)",
+                    type="primary",
+                    use_container_width=True,
+                    key="el_chat_save_btn",
+                ):
+                    _commit_chatbot_scheme(teacher, pending)
+                    st.session_state.pop("elimugo_pending_scheme", None)
+                    st.session_state["elimugo_chat_msgs"].append({
+                        "role": "assistant",
+                        "text": (
+                            f"Saved! **{p['grade']} {p['learning_area']} ({p['term']} {p['year']})** is now loaded in your "
+                            f"workspace—scroll down to edit rows or download **PDF / Word (.docx)**."
+                        ),
+                    })
+                    st.rerun()
+            else:
+                st.info("Sign in or create a free account above to save and download this scheme!")
+
+        with st.form("elimugo_chatbot_form", clear_on_submit=True):
+            inp_col, btn_col = st.columns([4.5, 1.5])
+            typed_q = inp_col.text_input(
+                "Message Elimugo...",
+                placeholder="e.g. Grade 8 Maths Term 1, 11 weeks, holiday wk 5...",
+                label_visibility="collapsed",
+            )
+            sent = btn_col.form_submit_button("Send", type="primary", use_container_width=True)
+
+        active_q = quick_q or (typed_q.strip() if sent and typed_q.strip() else None)
+        if active_q:
+            st.session_state["elimugo_chat_msgs"].append({"role": "user", "text": active_q})
+
+            existing_plan = pending["plan"] if pending else None
+            plan = _extract_scheme_plan(active_q, existing_plan)
+
+            if plan:
+                rows, src = _build_scheme_draft(plan, active_q)
+                if rows:
+                    st.session_state["elimugo_pending_scheme"] = {"plan": plan, "rows": rows}
+                    topics = ", ".join(list(dict.fromkeys(r["strand"] for r in rows))[:4])
+                    cb_note = f"\n• **Coursebook:** {plan['custom_coursebook']}" if plan.get("custom_coursebook") else ""
+                    hol_note = (
+                        f"\n• **Holiday Week(s):** Wk {', '.join(map(str, plan['holiday_weeks']))} ({plan.get('holiday_label', 'Public Holiday')})"
+                        if plan.get("holiday_weeks") else ""
+                    )
+                    reply = (
+                        f"Prepared **{plan['curriculum']} — {plan['grade']} {plan['learning_area']}** "
+                        f"(**{plan['term']} {plan['year']}**):\n"
+                        f"• **Schedule:** {len(rows)} lessons ({plan['lessons_per_week']}/wk, Weeks {plan['start_week']}–{plan['end_week']})\n"
+                        f"• **Topics:** {topics}...{cb_note}{hol_note}\n"
+                        f"• **Source:** {src}\n\n"
+                        f"Tap **Save & Open** below, or reply with changes (e.g. *'use KLB Book 4'* or *'holiday week 8'*)."
+                    )
+                else:
+                    reply = (
+                        f"No default syllabus rows found for **{plan['grade']} — {plan['learning_area']}** yet. "
+                        f"Add `GEMINI_API_KEY` or `OPENAI_API_KEY` in Secrets to auto-draft custom subjects, "
+                        f"or use **Add Custom Strand / Sub-Strand** in the workspace."
+                    )
+            else:
+                reply = _answer_portal_question(active_q, teacher)
+
+            st.session_state["elimugo_chat_msgs"].append({"role": "assistant", "text": reply})
+            st.rerun()
+
+        f1, f2 = st.columns([2.4, 1])
+        wa_msg = (
+            f"Hello Elimugo Support, I am {teacher['full_name']} ({teacher['phone_number']}) and I need help."
+            if teacher
+            else "Hello Elimugo Support, I need assistance with Elimugo Schemes of Work."
+        )
+        f1.link_button(
+            f"WhatsApp Support ({SUPPORT_DISPLAY_PHONE})",
+            url=get_whatsapp_support_url(wa_msg),
+            use_container_width=True,
+        )
+        if f2.button("Clear", use_container_width=True, key="el_chat_clear"):
+            st.session_state.pop("elimugo_chat_msgs", None)
+            st.session_state.pop("elimugo_pending_scheme", None)
+            st.rerun()
+
 
 # ==============================================================================
 # 9. APP ENTRY POINT
@@ -2890,6 +3373,9 @@ def main():
     teacher = require_teacher_login()
     if teacher:
         render_schemes_workspace(teacher)
+
+    render_elimugo_chatbot(teacher)
+
 
 if __name__ == "__main__":
     main()
