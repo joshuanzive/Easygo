@@ -39,6 +39,7 @@ from syllabus_seeder import (
 EAT = timezone(timedelta(hours=3))
 
 SCHEME_DOWNLOAD_FEE_KES = 25.0
+FULL_YEAR_SCHEME_FEE_KES = 60.0
 DEFAULT_MPESA_SHORTCODE = "7104421"
 DEFAULT_MPESA_TILL = "7630133"
 DEFAULT_ADMIN_PHONE = "254704470022"
@@ -416,7 +417,7 @@ def render_terms_and_privacy_expander(expanded: bool = False):
             * **Data Subject Rights:** Under the Kenya Data Protection Act (2019), you have the right to access, export, rectify, or permanently delete your personal data at any time via **My Profile -> Export My Data & Delete Account** in the sidebar or by contacting Support (**{SUPPORT_DISPLAY_PHONE}**).
 
             **2. M-Pesa Wallet Top-Ups & Non-Refundable Credits**
-            * Wallet top-ups are processed via M-Pesa STK Push or Buy Goods Till **`{till_number}`** at **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}** per scheme session.
+            * Wallet top-ups are processed via M-Pesa STK Push or Buy Goods Till **`{till_number}`** at **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}** per single-term scheme or **KES {FULL_YEAR_SCHEME_FEE_KES:.0f}** for a Full-Year (Terms 1–3) bundle.
             * Once credited to your Elimugo wallet, top-up balances are **non-refundable** and non-transferable, though unused credits remain valid indefinitely for future schemes.
 
             **3. KICD Curriculum Disclaimer**
@@ -464,6 +465,7 @@ def get_active_teacher(teacher_id: int) -> dict | None:
             return dict(row) if row else None
     finally:
         conn.close()
+
 # ==============================================================================
 # 3. SCHEME OF WORK PDF & WORD BUILDERS (PAGE NUMBERS, REF PAGES, DEPUTY)
 # ==============================================================================
@@ -524,49 +526,50 @@ def build_scheme_pdf(rows: list, meta: dict) -> bytes:
     pdf = SchemePDF(orientation="L", unit="mm", format="A4")
     pdf.alias_nb_pages()
     pdf.set_auto_page_break(auto=True, margin=12)
-    pdf.add_page()
 
     curr = meta.get("curriculum", "CBC / CBE")
     lvl = meta.get("level_badge", "")
     lvl_tag = f" | {lvl.upper()}" if lvl else ""
     is_844 = curr == "8-4-4"
     show_cc = bool(meta.get("include_cc_col", True))
+    is_full_year = meta.get("term") == "Full Year (Terms 1 - 3)"
 
-    pdf.set_font("Helvetica", "B", 13)
-    pdf.cell(0, 6.5, clean_txt((meta.get("school_name") or "SCHOOL NAME").upper()), ln=True, align="C")
+    def render_doc_header(term_label: str):
+        pdf.set_font("Helvetica", "B", 13)
+        pdf.cell(0, 6.5, clean_txt((meta.get("school_name") or "SCHOOL NAME").upper()), ln=True, align="C")
 
-    if meta.get("school_motto"):
-        pdf.set_font("Helvetica", "I", 8.5)
-        pdf.cell(0, 4.5, clean_txt(meta["school_motto"]), ln=True, align="C")
+        if meta.get("school_motto"):
+            pdf.set_font("Helvetica", "I", 8.5)
+            pdf.cell(0, 4.5, clean_txt(meta["school_motto"]), ln=True, align="C")
 
-    if meta.get("dept_name"):
-        pdf.set_font("Helvetica", "B", 9)
-        pdf.cell(0, 4.8, clean_txt(meta["dept_name"].upper()), ln=True, align="C")
+        if meta.get("dept_name"):
+            pdf.set_font("Helvetica", "B", 9)
+            pdf.cell(0, 4.8, clean_txt(meta["dept_name"].upper()), ln=True, align="C")
 
-    pdf.set_font("Helvetica", "B", 10.5)
-    pdf.cell(
-        0, 5.8,
-        clean_txt(f"{curr}{lvl_tag} - SCHEME OF WORK: {meta['learning_area'].upper()} ({meta['grade']})"),
-        ln=True, align="C",
-    )
-    pdf.set_font("Helvetica", "", 8.8)
-    tsc_txt = f"   |   TSC No: {meta['tsc_number']}" if meta.get("tsc_number") else ""
-    pdf.cell(
-        0, 5,
-        clean_txt(f"Facilitator: {meta['facilitator']}{tsc_txt}   |   Term: {meta['term']}   |   Year: {meta['year']}"),
-        ln=True, align="C",
-    )
+        pdf.set_font("Helvetica", "B", 10.5)
+        pdf.cell(
+            0, 5.8,
+            clean_txt(f"{curr}{lvl_tag} - SCHEME OF WORK: {meta['learning_area'].upper()} ({meta['grade']})"),
+            ln=True, align="C",
+        )
+        pdf.set_font("Helvetica", "", 8.8)
+        tsc_txt = f"   |   TSC No: {meta['tsc_number']}" if meta.get("tsc_number") else ""
+        pdf.cell(
+            0, 5,
+            clean_txt(f"Facilitator: {meta['facilitator']}{tsc_txt}   |   Term: {term_label}   |   Year: {meta['year']}"),
+            ln=True, align="C",
+        )
 
-    cb_list = [
-        (meta.get("coursebook_1") or "").strip(),
-        (meta.get("coursebook_2") or "").strip(),
-        (meta.get("coursebook_3") or "").strip(),
-    ]
-    active_cbs = [f"Bk {i}: {b}" for i, b in enumerate(cb_list, start=1) if b]
-    if active_cbs:
-        pdf.set_font("Helvetica", "I", 7.8)
-        pdf.cell(0, 4.8, clean_txt("References: " + "  |  ".join(active_cbs)), ln=True, align="C")
-    pdf.ln(2)
+        cb_list = [
+            (meta.get("coursebook_1") or "").strip(),
+            (meta.get("coursebook_2") or "").strip(),
+            (meta.get("coursebook_3") or "").strip(),
+        ]
+        active_cbs = [f"Bk {i}: {b}" for i, b in enumerate(cb_list, start=1) if b]
+        if active_cbs:
+            pdf.set_font("Helvetica", "I", 7.8)
+            pdf.cell(0, 4.8, clean_txt("References: " + "  |  ".join(active_cbs)), ln=True, align="C")
+        pdf.ln(2)
 
     if is_844 and show_cc:
         headers = [
@@ -601,29 +604,38 @@ def build_scheme_pdf(rows: list, meta: dict) -> bytes:
         col_widths = (9, 9, 23, 25, 43, 28, 43, 24, 33, 22, 18)
         aligns = ("C", "C", "L", "L", "L", "L", "L", "L", "L", "L", "L")
 
-    pdf.set_font("Helvetica", size=7.0)
-    with pdf.table(col_widths=col_widths, text_align=aligns, line_height=3.9) as table:
-        hdr_row = table.row()
-        pdf.set_font("Helvetica", "B", 7.0)
-        for h in headers:
-            hdr_row.cell(clean_txt(h))
+    term_groups = (
+        [(t, [r for r in rows if r.get("term") == t]) for t in ("Term 1", "Term 2", "Term 3") if any(r.get("term") == t for r in rows)]
+        if is_full_year
+        else [(meta.get("term", "Term 1"), rows)]
+    )
 
-        pdf.set_font("Helvetica", "", 7.0)
-        for r in rows:
-            row = table.row()
-            row.cell(clean_txt(r["week"]))
-            row.cell(clean_txt(r["lesson"]))
-            row.cell(clean_txt(r["strand"]))
-            row.cell(clean_txt(r["sub_strand"]))
-            row.cell(clean_txt(r["learning_outcomes"]))
-            row.cell(clean_txt(r.get("key_inquiry_q", "")))
-            row.cell(clean_txt(r.get("learning_experiences", "")))
-            if show_cc:
-                row.cell(clean_txt(r.get("core_comp_values_pcis", "")))
-            row.cell(clean_txt(r.get("learning_resources", "")))
-            row.cell(clean_txt(format_references_cell(r)))
-            row.cell(clean_txt(r.get("assessment_methods", "")))
-            row.cell(clean_txt(r.get("reflection", "")))
+    for term_label, t_rows in term_groups:
+        pdf.add_page()
+        render_doc_header(term_label)
+        pdf.set_font("Helvetica", size=7.0)
+        with pdf.table(col_widths=col_widths, text_align=aligns, line_height=3.9) as table:
+            hdr_row = table.row()
+            pdf.set_font("Helvetica", "B", 7.0)
+            for h in headers:
+                hdr_row.cell(clean_txt(h))
+
+            pdf.set_font("Helvetica", "", 7.0)
+            for r in t_rows:
+                row = table.row()
+                row.cell(clean_txt(r["week"]))
+                row.cell(clean_txt(r["lesson"]))
+                row.cell(clean_txt(r["strand"]))
+                row.cell(clean_txt(r["sub_strand"]))
+                row.cell(clean_txt(r["learning_outcomes"]))
+                row.cell(clean_txt(r.get("key_inquiry_q", "")))
+                row.cell(clean_txt(r.get("learning_experiences", "")))
+                if show_cc:
+                    row.cell(clean_txt(r.get("core_comp_values_pcis", "")))
+                row.cell(clean_txt(r.get("learning_resources", "")))
+                row.cell(clean_txt(format_references_cell(r)))
+                row.cell(clean_txt(r.get("assessment_methods", "")))
+                row.cell(clean_txt(r.get("reflection", "")))
 
     if meta.get("include_signoff", True):
         pdf.ln(6)
@@ -657,21 +669,7 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     lvl_tag = f" | {lvl.upper()}" if lvl else ""
     is_844 = curr == "8-4-4"
     show_cc = bool(meta.get("include_cc_col", True))
-
-    p = doc.add_paragraph()
-    p.alignment = 1
-    header_lines = [(meta.get("school_name") or "SCHOOL").upper()]
-    if meta.get("school_motto"):
-        header_lines.append(meta["school_motto"])
-    if meta.get("dept_name"):
-        header_lines.append(meta["dept_name"].upper())
-    header_lines.append(f"{curr}{lvl_tag} - SCHEME OF WORK: {meta['learning_area']} ({meta['grade']})")
-
-    run = p.add_run("\n".join(header_lines) + "\n")
-    run.bold = True
-    run.font.size = Pt(11)
-    tsc_txt = f"  |  TSC No: {meta['tsc_number']}" if meta.get("tsc_number") else ""
-    p.add_run(f"Facilitator: {meta['facilitator']}{tsc_txt}  |  Term: {meta['term']}  |  Year: {meta['year']}")
+    is_full_year = meta.get("term") == "Full Year (Terms 1 - 3)"
 
     if is_844 and show_cc:
         headers = [
@@ -698,32 +696,57 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
             "References & Page Nos", "Assessment", "Reflection"
         ]
 
-    tbl = doc.add_table(rows=1, cols=len(headers))
-    tbl.style = "Table Grid"
-    for i, h in enumerate(headers):
-        tbl.rows[0].cells[i].text = h
+    term_groups = (
+        [(t, [r for r in rows if r.get("term") == t]) for t in ("Term 1", "Term 2", "Term 3") if any(r.get("term") == t for r in rows)]
+        if is_full_year
+        else [(meta.get("term", "Term 1"), rows)]
+    )
 
-    for r in rows:
-        cells = tbl.add_row().cells
-        vals = [
-            str(r["week"]),
-            str(r["lesson"]),
-            r["strand"],
-            r["sub_strand"],
-            r["learning_outcomes"],
-            r.get("key_inquiry_q") or "",
-            r.get("learning_experiences") or "",
-        ]
-        if show_cc:
-            vals.append(r.get("core_comp_values_pcis") or "")
-        vals.extend([
-            r.get("learning_resources") or "",
-            format_references_cell(r),
-            r.get("assessment_methods") or "",
-            r.get("reflection") or "",
-        ])
-        for i, v in enumerate(vals):
-            cells[i].text = v
+    for grp_idx, (term_label, t_rows) in enumerate(term_groups):
+        if grp_idx > 0:
+            doc.add_page_break()
+
+        p = doc.add_paragraph()
+        p.alignment = 1
+        header_lines = [(meta.get("school_name") or "SCHOOL").upper()]
+        if meta.get("school_motto"):
+            header_lines.append(meta["school_motto"])
+        if meta.get("dept_name"):
+            header_lines.append(meta["dept_name"].upper())
+        header_lines.append(f"{curr}{lvl_tag} - SCHEME OF WORK: {meta['learning_area']} ({meta['grade']})")
+
+        run = p.add_run("\n".join(header_lines) + "\n")
+        run.bold = True
+        run.font.size = Pt(11)
+        tsc_txt = f"  |  TSC No: {meta['tsc_number']}" if meta.get("tsc_number") else ""
+        p.add_run(f"Facilitator: {meta['facilitator']}{tsc_txt}  |  Term: {term_label}  |  Year: {meta['year']}")
+
+        tbl = doc.add_table(rows=1, cols=len(headers))
+        tbl.style = "Table Grid"
+        for i, h in enumerate(headers):
+            tbl.rows[0].cells[i].text = h
+
+        for r in t_rows:
+            cells = tbl.add_row().cells
+            vals = [
+                str(r["week"]),
+                str(r["lesson"]),
+                r["strand"],
+                r["sub_strand"],
+                r["learning_outcomes"],
+                r.get("key_inquiry_q") or "",
+                r.get("learning_experiences") or "",
+            ]
+            if show_cc:
+                vals.append(r.get("core_comp_values_pcis") or "")
+            vals.extend([
+                r.get("learning_resources") or "",
+                format_references_cell(r),
+                r.get("assessment_methods") or "",
+                r.get("reflection") or "",
+            ])
+            for i, v in enumerate(vals):
+                cells[i].text = v
 
     if meta.get("include_signoff", True):
         p_foot = doc.add_paragraph()
@@ -738,7 +761,6 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
-
 # ==============================================================================
 # 3B. M-PESA STK PUSH & QUERY VERIFICATION (BUY GOODS TILL 7630133 / HO 7104421)
 # ==============================================================================
@@ -1125,7 +1147,10 @@ def render_sidebar_profile_and_wallet(user: dict):
     with st.sidebar.container(border=True):
         st.markdown("### Account Wallet")
         st.metric("Available Balance", f"KES {balance:,.2f}")
-        st.caption(f"Download Rate: **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}** per scheme / session")
+        st.caption(
+            f"Rates: **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}** (Single Term) | "
+            f"**KES {FULL_YEAR_SCHEME_FEE_KES:.0f}** (Full Year Bundle)"
+        )
 
         with st.expander(
             f"Top Up Wallet (Till {till_number})",
@@ -1134,7 +1159,13 @@ def render_sidebar_profile_and_wallet(user: dict):
             st.markdown("**Option A: Instant M-Pesa PIN Prompt**")
             with st.form("stk_push_sb_form"):
                 stk_phone = st.text_input("M-Pesa Phone Number", value=user.get("phone_number", ""))
-                stk_amt = st.number_input("Amount (KES)", min_value=1.0, max_value=50000.0, value=100.0, step=1.0)
+                stk_amt = st.number_input(
+                    "Amount (KES)",
+                    min_value=1.0,
+                    max_value=50000.0,
+                    value=FULL_YEAR_SCHEME_FEE_KES,
+                    step=1.0,
+                )
                 if st.form_submit_button("Send M-Pesa Prompt", type="primary", use_container_width=True):
                     norm_stk = normalize_ke_phone(stk_phone)
                     if len(norm_stk) != 12 or not norm_stk.startswith("254"):
@@ -1187,7 +1218,7 @@ def render_sidebar_profile_and_wallet(user: dict):
             st.info(
                 f"1. **Lipa na M-Pesa -> Buy Goods and Services**\n"
                 f"2. Till Number: **`{till_number}`**\n"
-                f"3. Enter Amount (e.g., **KES 100**) & PIN\n"
+                f"3. Enter Amount (e.g., **KES {FULL_YEAR_SCHEME_FEE_KES:.0f}** for Full Year) & PIN\n"
                 f"4. Enter the **M-Pesa Receipt Code** below."
             )
 
@@ -1201,7 +1232,7 @@ def render_sidebar_profile_and_wallet(user: dict):
                     "Amount Paid (KES) *",
                     min_value=1.0,
                     max_value=50000.0,
-                    value=100.0,
+                    value=FULL_YEAR_SCHEME_FEE_KES,
                     step=1.0,
                 )
                 sender_phone = st.text_input(
@@ -1872,6 +1903,7 @@ def render_scheme_customizer(
         for r in scheme_rows:
             row_dict = {
                 "id": r["id"],
+                "Term": r.get("term") or "Term 1",
                 "Week": int(r["week"]),
                 "Lesson": int(r["lesson"]),
                 "Topic / Strand": r["strand"],
@@ -1896,9 +1928,10 @@ def render_scheme_customizer(
             df_edit,
             hide_index=True,
             use_container_width=True,
-            disabled=["id"],
+            disabled=["id", "Term"],
             column_config={
                 "id": None,
+                "Term": st.column_config.TextColumn(width="small"),
                 "Week": st.column_config.NumberColumn(min_value=1, max_value=14, step=1, width="small"),
                 "Lesson": st.column_config.NumberColumn(min_value=1, max_value=12, step=1, width="small"),
             },
@@ -1992,21 +2025,30 @@ def render_superadmin_dashboard():
             cur.execute("SELECT COUNT(*) AS cnt, COALESCE(SUM(wallet_balance_kes), 0) AS total_bal FROM cbe_teachers;")
             t_stats = cur.fetchone()
 
-            cur.execute("SELECT COUNT(*) AS cnt FROM cbe_schemes;")
-            s_stats = cur.fetchone()
-
             cur.execute("""
                 SELECT COALESCE(SUM(amount_kes), 0) AS rev
                 FROM cbe_wallet_ledger
                 WHERE txn_type = 'CREDIT' AND reference NOT LIKE 'WELCOME-%%';
             """)
             r_stats = cur.fetchone()
+
+            cur.execute("""
+                SELECT
+                    COUNT(*) FILTER (WHERE txn_type = 'DEBIT' AND amount_kes = %s) AS single_unlocks,
+                    COUNT(*) FILTER (WHERE txn_type = 'DEBIT' AND amount_kes = %s) AS full_year_unlocks
+                FROM cbe_wallet_ledger;
+            """, (SCHEME_DOWNLOAD_FEE_KES, FULL_YEAR_SCHEME_FEE_KES))
+            u_stats = cur.fetchone()
     finally:
         conn.close()
 
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Registered Teachers", int(t_stats["cnt"]))
-    m2.metric("Generated Scheme Rows", int(s_stats["cnt"]))
+    m2.metric(
+        "Unlocks (Term / Full Year)",
+        f"{int(u_stats['single_unlocks'])} / {int(u_stats['full_year_unlocks'])}",
+        help=f"Single Term (KES {SCHEME_DOWNLOAD_FEE_KES:.0f}) vs Full Year (KES {FULL_YEAR_SCHEME_FEE_KES:.0f})",
+    )
     m3.metric("Verified M-Pesa Revenue", f"KES {float(r_stats['rev']):,.2f}")
     m4.metric("Total Unspent Wallets", f"KES {float(t_stats['total_bal']):,.2f}")
 
@@ -2144,26 +2186,44 @@ def render_superadmin_dashboard():
 
             c1, c2 = st.columns(2)
             with c1.form("sa_credit_form"):
-                add_amt = st.number_input("Credit Amount (KES)", min_value=25.0, max_value=10000.0, value=25.0, step=25.0)
+                credit_presets = {
+                    f"Single Term Credit — KES {SCHEME_DOWNLOAD_FEE_KES:.0f}": SCHEME_DOWNLOAD_FEE_KES,
+                    f"Full Year Bundle Credit — KES {FULL_YEAR_SCHEME_FEE_KES:.0f}": FULL_YEAR_SCHEME_FEE_KES,
+                    f"2 Full Years Bundle — KES {FULL_YEAR_SCHEME_FEE_KES * 2:.0f}": FULL_YEAR_SCHEME_FEE_KES * 2,
+                    "Custom Amount (Enter Below)": 0.0,
+                }
+                chosen_preset = st.selectbox("Quick Package Credit", list(credit_presets.keys()))
+                custom_amt = st.number_input(
+                    "Custom Credit Amount (KES)",
+                    min_value=5.0,
+                    max_value=10000.0,
+                    value=FULL_YEAR_SCHEME_FEE_KES,
+                    step=5.0,
+                )
                 note = st.text_input("Reason / Reference", value="Superadmin Manual Top-Up")
                 if st.form_submit_button("Credit Teacher Wallet", type="primary"):
+                    final_credit = (
+                        float(custom_amt)
+                        if credit_presets[chosen_preset] == 0.0
+                        else float(credit_presets[chosen_preset])
+                    )
                     conn = get_db_conn()
                     try:
                         with conn.cursor() as cur:
                             ref_code = f"SA-{sel_t['id']}-{datetime.now(EAT).strftime('%Y%m%d%H%M%S')}"
                             cur.execute(
                                 "UPDATE cbe_teachers SET wallet_balance_kes = COALESCE(wallet_balance_kes, 0) + %s WHERE id = %s;",
-                                (float(add_amt), sel_t["id"]),
+                                (final_credit, sel_t["id"]),
                             )
                             cur.execute(
                                 """
                                 INSERT INTO cbe_wallet_ledger (teacher_id, txn_type, amount_kes, reference, description)
                                 VALUES (%s, 'CREDIT', %s, %s, %s);
                                 """,
-                                (sel_t["id"], float(add_amt), ref_code, note.strip()),
+                                (sel_t["id"], final_credit, ref_code, f"{note.strip()} (KES {final_credit:.0f})"),
                             )
                         conn.commit()
-                        st.success(f"Credited KES {add_amt:,.2f} to {sel_t['full_name']}.")
+                        st.success(f"Credited KES {final_credit:,.2f} to {sel_t['full_name']}.")
                         st.rerun()
                     finally:
                         conn.close()
@@ -2291,7 +2351,23 @@ def render_schemes_workspace(teacher: dict):
     )
     c2.caption(f"Showing **{len(subject_pool)}** level subjects")
 
-    s_term = c3.selectbox("Term", ["Term 1", "Term 2", "Term 3"], key="sw_term")
+    s_term = c3.selectbox(
+        "Term / Package",
+        [
+            "Term 1",
+            "Term 2",
+            "Term 3",
+            "Full Year (Terms 1 - 3)",
+        ],
+        key="sw_term",
+    )
+    is_full_year = s_term == "Full Year (Terms 1 - 3)"
+    active_fee_kes = FULL_YEAR_SCHEME_FEE_KES if is_full_year else SCHEME_DOWNLOAD_FEE_KES
+    if is_full_year:
+        c3.caption(f"Whole-Year Bundle: **KES {FULL_YEAR_SCHEME_FEE_KES:.0f}** (Save KES 15!)")
+    else:
+        c3.caption(f"Single-Term Rate: **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**")
+
     s_year = c4.number_input("Year", min_value=2024, max_value=2035, value=datetime.now(EAT).year, key="sw_year")
 
     subject_default_cc = get_subject_cc_values_pcis(s_area)
@@ -2535,46 +2611,60 @@ def render_schemes_workspace(teacher: dict):
             elif int(end_wk) < int(start_wk):
                 st.error("End Teaching Week must be greater than or equal to Start Teaching Week.")
             else:
-                spread_rows = spread_topics_across_term(
-                    selected_items=chosen_items,
-                    start_week=int(start_wk),
-                    end_week=int(end_wk),
-                    lessons_per_week=int(lpw),
-                    include_opener=inc_opener,
-                    midterm_week=None if mid_choice == "None" else int(mid_choice),
-                    exams_week=None if exam_choice == "None" else int(exam_choice),
-                    closing_week=None if close_choice == "None" else int(close_choice),
-                    is_844=is_844,
-                )
+                target_terms = ["Term 1", "Term 2", "Term 3"] if is_full_year else [s_term]
+                records = []
 
-                records = [
-                    (
-                        teacher.get("school_id", 1),
-                        teacher["id"],
-                        selected_curr,
-                        teacher["full_name"],
-                        s_grade.strip(),
-                        s_area.strip(),
-                        s_term,
-                        int(s_year),
-                        int(r["week"]),
-                        int(r["lesson"]),
-                        r["strand"],
-                        r["sub_strand"],
-                        r["learning_outcomes"],
-                        r.get("key_inquiry_q") or "",
-                        r.get("learning_experiences") or "",
-                        (r.get("core_comp_values_pcis") or subject_default_cc),
-                        r.get("learning_resources") or "",
-                        r.get("coursebook_1") or "",
-                        r.get("coursebook_2") or "",
-                        r.get("coursebook_3") or "",
-                        r.get("reference_pages") or "",
-                        r.get("assessment_methods") or "",
-                        "",
+                if is_full_year:
+                    n_total = len(chosen_items)
+                    chunk_size = max(1, (n_total + 2) // 3)
+                    term_slices = [
+                        chosen_items[0:chunk_size],
+                        chosen_items[chunk_size:chunk_size * 2],
+                        chosen_items[chunk_size * 2:],
+                    ]
+                else:
+                    term_slices = [chosen_items]
+
+                for t_name, t_items in zip(target_terms, term_slices):
+                    if not t_items:
+                        continue
+                    spread_rows = spread_topics_across_term(
+                        selected_items=t_items,
+                        start_week=int(start_wk),
+                        end_week=int(end_wk),
+                        lessons_per_week=int(lpw),
+                        include_opener=inc_opener,
+                        midterm_week=None if mid_choice == "None" else int(mid_choice),
+                        exams_week=None if exam_choice == "None" else int(exam_choice),
+                        closing_week=None if close_choice == "None" else int(close_choice),
+                        is_844=is_844,
                     )
-                    for r in spread_rows
-                ]
+                    for r in spread_rows:
+                        records.append((
+                            teacher.get("school_id", 1),
+                            teacher["id"],
+                            selected_curr,
+                            teacher["full_name"],
+                            s_grade.strip(),
+                            s_area.strip(),
+                            t_name,
+                            int(s_year),
+                            int(r["week"]),
+                            int(r["lesson"]),
+                            r["strand"],
+                            r["sub_strand"],
+                            r["learning_outcomes"],
+                            r.get("key_inquiry_q") or "",
+                            r.get("learning_experiences") or "",
+                            (r.get("core_comp_values_pcis") or subject_default_cc),
+                            r.get("learning_resources") or "",
+                            r.get("coursebook_1") or "",
+                            r.get("coursebook_2") or "",
+                            r.get("coursebook_3") or "",
+                            r.get("reference_pages") or "",
+                            r.get("assessment_methods") or "",
+                            "",
+                        ))
 
                 conn = get_db_conn()
                 try:
@@ -2587,7 +2677,7 @@ def render_schemes_workspace(teacher: dict):
                                   AND COALESCE(curriculum, 'CBC / CBE') = %s
                                   AND grade = %s
                                   AND learning_area ILIKE %s
-                                  AND term = %s
+                                  AND term = ANY(%s)
                                   AND year = %s;
                                 """,
                                 (
@@ -2595,7 +2685,7 @@ def render_schemes_workspace(teacher: dict):
                                     selected_curr,
                                     s_grade.strip(),
                                     s_area.strip(),
-                                    s_term,
+                                    target_terms,
                                     int(s_year),
                                 ),
                             )
@@ -2620,6 +2710,7 @@ def render_schemes_workspace(teacher: dict):
                     conn.close()
 
     st.divider()
+    query_terms = ["Term 1", "Term 2", "Term 3"] if is_full_year else [s_term]
     conn = get_db_conn()
     try:
         with conn.cursor() as cur:
@@ -2630,11 +2721,13 @@ def render_schemes_workspace(teacher: dict):
                   AND COALESCE(curriculum, 'CBC / CBE') = %s
                   AND grade = %s
                   AND learning_area ILIKE %s
-                  AND term = %s
+                  AND term = ANY(%s)
                   AND year = %s
-                ORDER BY week ASC, lesson ASC;
+                ORDER BY
+                    CASE term WHEN 'Term 1' THEN 1 WHEN 'Term 2' THEN 2 WHEN 'Term 3' THEN 3 ELSE 4 END,
+                    week ASC, lesson ASC;
                 """,
-                (teacher["id"], selected_curr, s_grade.strip(), s_area.strip(), s_term, int(s_year)),
+                (teacher["id"], selected_curr, s_grade.strip(), s_area.strip(), query_terms, int(s_year)),
             )
             scheme_rows = cur.fetchall()
     finally:
@@ -2648,8 +2741,9 @@ def render_schemes_workspace(teacher: dict):
     for row in scheme_rows:
         col_row_txt, col_del = st.columns([8, 1])
         pg_note = f" `[Pages: {row['reference_pages']}]`" if row.get("reference_pages") else ""
+        term_prefix = f"[{row['term']}] " if is_full_year else ""
         col_row_txt.write(
-            f"**Wk {row['week']} Lsn {row['lesson']}** | {row['strand']} -> *{row['sub_strand']}*{pg_note}"
+            f"{term_prefix}**Wk {row['week']} Lsn {row['lesson']}** | {row['strand']} -> *{row['sub_strand']}*{pg_note}"
         )
 
         if col_del.button("Delete", key=f"del_sw_{row['id']}"):
@@ -2692,7 +2786,7 @@ def render_schemes_workspace(teacher: dict):
         dl1, dl2 = st.columns(2)
         if HAS_FPDF:
             dl1.download_button(
-                "Download Scheme of Work (PDF)",
+                f"Download Scheme of Work (PDF — {s_term})",
                 data=build_scheme_pdf(scheme_rows, meta),
                 file_name=f"Scheme_{s_grade}_{s_area}_{s_term}.pdf".replace(" ", "_"),
                 mime="application/pdf",
@@ -2704,7 +2798,7 @@ def render_schemes_workspace(teacher: dict):
             dl1.warning("PDF export requires `fpdf2` in requirements.txt.")
 
         dl2.download_button(
-            "Download Scheme of Work (Word .docx)",
+            f"Download Scheme of Work (Word .docx — {s_term})",
             data=build_scheme_docx(scheme_rows, meta),
             file_name=f"Scheme_{s_grade}_{s_area}_{s_term}.docx".replace(" ", "_"),
             mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -2716,15 +2810,18 @@ def render_schemes_workspace(teacher: dict):
         till_number = get_secret("MPESA_TILL_NUMBER", DEFAULT_MPESA_TILL)
 
         with st.container(border=True):
-            st.markdown(f"### Download Scheme of Work — **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**")
-            st.write(f"Your Wallet Balance: **KES {balance:,.2f}** (1 scheme = KES {SCHEME_DOWNLOAD_FEE_KES:.0f} per session)")
+            st.markdown(f"### Download {s_term} Scheme of Work — **KES {active_fee_kes:.0f}**")
+            if is_full_year:
+                st.write(f"Your Wallet Balance: **KES {balance:,.2f}** (Full Year Terms 1–3 bundle = **KES {FULL_YEAR_SCHEME_FEE_KES:.0f}**, save KES 15 vs buying 3 separate terms)")
+            else:
+                st.write(f"Your Wallet Balance: **KES {balance:,.2f}** (1 single-term scheme = **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}** per session)")
 
-            if balance >= SCHEME_DOWNLOAD_FEE_KES:
-                btn_text = (
-                    "Claim Your 1st Free Scheme Download (KES 25 Welcome Credit)"
-                    if balance == SCHEME_DOWNLOAD_FEE_KES
-                    else f"Unlock Download (Deduct KES {SCHEME_DOWNLOAD_FEE_KES:.0f} from Wallet)"
-                )
+            if balance >= active_fee_kes:
+                if not is_full_year and balance == SCHEME_DOWNLOAD_FEE_KES:
+                    btn_text = "Claim Your 1st Free Scheme Download (KES 25 Welcome Credit)"
+                else:
+                    btn_text = f"Unlock {s_term} Download (Deduct KES {active_fee_kes:.0f} from Wallet)"
+
                 if st.button(btn_text, type="primary", key=f"unlock_{s_key}"):
                     conn = get_db_conn()
                     try:
@@ -2736,7 +2833,7 @@ def render_schemes_workspace(teacher: dict):
                                 WHERE id = %s AND COALESCE(wallet_balance_kes, 0) >= %s
                                 RETURNING wallet_balance_kes;
                                 """,
-                                (SCHEME_DOWNLOAD_FEE_KES, teacher["id"], SCHEME_DOWNLOAD_FEE_KES),
+                                (active_fee_kes, teacher["id"], active_fee_kes),
                             )
                             upd = cur.fetchone()
                             if not upd:
@@ -2753,7 +2850,7 @@ def render_schemes_workspace(teacher: dict):
                                 """,
                                 (
                                     teacher["id"],
-                                    SCHEME_DOWNLOAD_FEE_KES,
+                                    active_fee_kes,
                                     debit_ref,
                                     f"Scheme Download: {s_grade} {s_area} ({s_term} {s_year})",
                                 ),
@@ -2765,8 +2862,9 @@ def render_schemes_workspace(teacher: dict):
                     finally:
                         conn.close()
             else:
+                shortfall = active_fee_kes - balance
                 st.warning(
-                    f"Insufficient balance (need **KES {SCHEME_DOWNLOAD_FEE_KES:.0f}**). "
+                    f"Insufficient balance (need **KES {active_fee_kes:.0f}**, short by **KES {shortfall:,.0f}**). "
                     f"Top up in the sidebar via **M-Pesa Prompt** or **M-Pesa Buy Goods Till `{till_number}`**. "
                     f"Need help? Call/SMS **{SUPPORT_DISPLAY_PHONE}** or "
                     f"[WhatsApp Support]({get_whatsapp_support_url('Hello Elimugo Support, I need help topping up my wallet.')})."
