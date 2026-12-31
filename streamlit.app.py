@@ -610,11 +610,12 @@ def build_scheme_docx(rows: list, meta: dict) -> bytes:
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
+
 # ==============================================================================
-# 3B. M-PESA STK PUSH & QUERY VERIFICATION (BUY GOODS TILL 7630133 / HO 7104421)
+# 3B. M-PESA STK PUSH & QUERY VERIFICATION (VIA RAILWAY RELAY OR DIRECT DARAJA)
 # ==============================================================================
 DARAJA_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "User-Agent": "ElimugoPortal/1.0",
     "Accept": "application/json",
     "Content-Type": "application/json",
 }
@@ -628,6 +629,8 @@ def _get_mpesa_config() -> dict:
         "till_number": get_secret("MPESA_TILL_NUMBER", DEFAULT_MPESA_TILL).strip(),
         "passkey": get_secret("MPESA_PASSKEY").strip(),
         "callback_url": get_secret("MPESA_CALLBACK_URL").strip(),
+        "relay_url": get_secret("RAILWAY_WEBHOOK_URL").strip().rstrip("/"),
+        "webhook_secret": get_secret("WEBHOOK_SECRET").strip(),
         "txn_type": (
             get_secret("MPESA_TRANSACTION_TYPE")
             or get_secret("MPESA_TXN_TYPE", "CustomerBuyGoodsOnline")
@@ -644,10 +647,7 @@ def _get_daraja_token(cfg: dict) -> tuple[str | None, str]:
     resp = requests.get(
         base + "/oauth/v1/generate?grant_type=client_credentials",
         auth=(cfg["consumer_key"], cfg["consumer_secret"]),
-        headers={
-            "User-Agent": DARAJA_HEADERS["User-Agent"],
-            "Accept": "application/json",
-        },
+        headers={"User-Agent": DARAJA_HEADERS["User-Agent"], "Accept": "application/json"},
         timeout=15,
     )
     if resp.status_code != 200:
@@ -660,6 +660,23 @@ def _get_daraja_token(cfg: dict) -> tuple[str | None, str]:
 
 def trigger_mpesa_stk_push(phone_254: str, amount_kes: float) -> tuple[bool, str]:
     cfg = _get_mpesa_config()
+
+    # Route through Railway webhook server first to avoid Streamlit Cloud WAF 403 blocks
+    if cfg["relay_url"]:
+        try:
+            resp = requests.post(
+                f"{cfg['relay_url']}/mpesa/stkpush",
+                json={"phone_number": phone_254, "amount_kes": amount_kes},
+                headers={"X-Webhook-Secret": cfg["webhook_secret"], "Content-Type": "application/json"},
+                timeout=20,
+            )
+            data = resp.json()
+            if data.get("ok"):
+                return True, data["checkout_id"]
+            return False, data.get("error") or "STK Push failed via Railway relay."
+        except Exception as e:
+            return False, f"Railway STK relay error: {e}"
+
     if not all([cfg["consumer_key"], cfg["consumer_secret"], cfg["passkey"], cfg["callback_url"]]):
         return False, "STK Push not configured yet. Pay via M-Pesa Till below and verify your receipt code."
 
@@ -723,32 +740,43 @@ def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool
         conn.close()
 
     cfg = _get_mpesa_config()
-    if not all([cfg["consumer_key"], cfg["consumer_secret"], cfg["passkey"]]):
-        return False, "Daraja credentials missing."
-
-    base = _get_daraja_base(cfg)
     try:
-        token, err_msg = _get_daraja_token(cfg)
-        if not token:
-            return False, err_msg
+        if cfg["relay_url"]:
+            q_resp = requests.post(
+                f"{cfg['relay_url']}/mpesa/stkquery",
+                json={"checkout_id": checkout_id},
+                headers={"X-Webhook-Secret": cfg["webhook_secret"], "Content-Type": "application/json"},
+                timeout=20,
+            )
+            q_data = q_resp.json()
+            if not q_data.get("ok"):
+                return False, q_data.get("error") or "Payment not completed yet."
+        else:
+            if not all([cfg["consumer_key"], cfg["consumer_secret"], cfg["passkey"]]):
+                return False, "Daraja credentials missing."
 
-        timestamp = datetime.now(EAT).strftime("%Y%m%d%H%M%S")
-        password = base64.b64encode(f"{cfg['shortcode']}{cfg['passkey']}{timestamp}".encode()).decode()
+            base = _get_daraja_base(cfg)
+            token, err_msg = _get_daraja_token(cfg)
+            if not token:
+                return False, err_msg
 
-        q_resp = requests.post(
-            base + "/mpesa/stkpushquery/v1/query",
-            json={
-                "BusinessShortCode": cfg["shortcode"],
-                "Password": password,
-                "Timestamp": timestamp,
-                "CheckoutRequestID": checkout_id,
-            },
-            headers={**DARAJA_HEADERS, "Authorization": f"Bearer {token}"},
-            timeout=15,
-        )
-        q_data = q_resp.json()
-        if str(q_data.get("ResultCode")) != "0":
-            return False, q_data.get("ResultDesc") or "Payment not completed yet."
+            timestamp = datetime.now(EAT).strftime("%Y%m%d%H%M%S")
+            password = base64.b64encode(f"{cfg['shortcode']}{cfg['passkey']}{timestamp}".encode()).decode()
+
+            q_resp = requests.post(
+                base + "/mpesa/stkpushquery/v1/query",
+                json={
+                    "BusinessShortCode": cfg["shortcode"],
+                    "Password": password,
+                    "Timestamp": timestamp,
+                    "CheckoutRequestID": checkout_id,
+                },
+                headers={**DARAJA_HEADERS, "Authorization": f"Bearer {token}"},
+                timeout=15,
+            )
+            q_data = q_resp.json()
+            if str(q_data.get("ResultCode")) != "0":
+                return False, q_data.get("ResultDesc") or "Payment not completed yet."
 
         conn = get_db_conn()
         try:
@@ -788,7 +816,6 @@ def verify_and_credit_stk_query(checkout_id: str, teacher_id: int) -> tuple[bool
             conn.close()
     except Exception as e:
         return False, f"Verification check failed: {e}"
-
 # ==============================================================================
 # 4. SIDEBAR: MY PROFILE, CHANGE PASSWORD, M-PESA TILL TOP-UP & WALLET HISTORY
 # ==============================================================================
@@ -1120,6 +1147,7 @@ def render_sidebar_profile_and_wallet(user: dict):
         st.session_state.pop("teacher_user", None)
         st.session_state.pop("unlocked_schemes", None)
         st.rerun()
+
 # ==============================================================================
 # 5. UNIFIED LOGIN (TEACHERS & SUPERADMIN), REGISTRATION & SMS OTP RESET
 # ==============================================================================
@@ -1326,7 +1354,6 @@ def require_teacher_login() -> dict | None:
     )
 
     return None
-
 # ==============================================================================
 # 6. TEACHER-CONTROLLED TERM SYLLABUS SPREADER
 # ==============================================================================
@@ -1591,6 +1618,7 @@ def render_scheme_customizer(
         "include_signoff": include_signoff,
         "include_cc_col": include_cc_col,
     }
+
 # ==============================================================================
 # 7B. UNIFIED SUPERADMIN / ADMIN CONTROL CENTER
 # ==============================================================================
@@ -1841,6 +1869,7 @@ def render_superadmin_dashboard():
             ("SUPERADMIN_PASSWORD", "Superadmin Auth", bool(get_secret("SUPERADMIN_PASSWORD")), True),
             ("ADMIN_PHONE", f"Admin Phone ({get_secret('ADMIN_PHONE', DEFAULT_ADMIN_PHONE)})", bool(get_secret("ADMIN_PHONE")), True),
             ("MPESA_TILL_NUMBER", f"Buy Goods Till ({get_secret('MPESA_TILL_NUMBER', DEFAULT_MPESA_TILL)})", bool(get_secret("MPESA_TILL_NUMBER")), True),
+            ("RAILWAY_WEBHOOK_URL", "Railway STK & SMS Relay URL", bool(get_secret("RAILWAY_WEBHOOK_URL")), False),
             ("MPESA_ENV", f"Daraja Mode ({get_secret('MPESA_ENV', 'production')})", bool(get_secret("MPESA_ENV")), False),
             ("MPESA_CONSUMER_KEY", "Daraja Consumer Key (STK Push)", bool(get_secret("MPESA_CONSUMER_KEY")), False),
             ("MPESA_CONSUMER_SECRET", "Daraja Consumer Secret (STK Push)", bool(get_secret("MPESA_CONSUMER_SECRET")), False),
@@ -1848,7 +1877,7 @@ def render_superadmin_dashboard():
             ("MPESA_TRANSACTION_TYPE", f"Daraja Txn Type ({get_secret('MPESA_TRANSACTION_TYPE') or get_secret('MPESA_TXN_TYPE', 'CustomerBuyGoodsOnline')})", txn_loaded, False),
             ("MPESA_PASSKEY", "Daraja Passkey (STK Push)", bool(get_secret("MPESA_PASSKEY")), False),
             ("MPESA_CALLBACK_URL", "Daraja Callback URL", bool(get_secret("MPESA_CALLBACK_URL")), False),
-            ("WEBHOOK_SECRET", "SMS Forwarder Webhook Secret", bool(get_secret("WEBHOOK_SECRET")), False),
+            ("WEBHOOK_SECRET", "Webhook / Relay Secret", bool(get_secret("WEBHOOK_SECRET")), False),
             ("AT_API_KEY", "Africa's Talking SMS OTP Key", bool(get_secret("AT_API_KEY")), False),
             ("AT_USERNAME", f"Africa's Talking User ({get_secret('AT_USERNAME', 'Cbcschoolportal')})", bool(get_secret("AT_USERNAME")), False),
         ]
@@ -1869,7 +1898,6 @@ def render_superadmin_dashboard():
 
         st.dataframe(pd.DataFrame(env_rows), use_container_width=True, hide_index=True)
         st.divider()
-
 # ==============================================================================
 # 8. MAIN SCHEMES OF WORK WORKSPACE (4-STEP DROPDOWN + TERM SPREADER)
 # ==============================================================================
